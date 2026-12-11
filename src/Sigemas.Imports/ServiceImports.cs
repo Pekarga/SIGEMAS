@@ -176,5 +176,25 @@ public sealed class ServiceImports(SigemasContext db)
             }
     }
 
+    /// <summary>Remplace la grille de ce nom (administrateur) ; renvoie le nombre d'indices chargés.</summary>
+    public int ImporterGrille(string nomGrille, string nomFichier, byte[] contenu, string? onglet)
+    {
+        Droits.ExigerAdministrateur(db);
+        if (string.IsNullOrWhiteSpace(nomGrille)) throw new ErreurMetier("Donnez un nom à la grille.");
+        if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
+        nomGrille = nomGrille.Trim();
+        var indices = ImportGrille.Lire(contenu, onglet);
+        using var transaction = db.Database.BeginTransaction();
+        db.IndicesGrille.RemoveRange(db.IndicesGrille.Where(g => g.Grille == nomGrille));
+        db.SaveChanges();
+        db.IndicesGrille.AddRange(indices.Select(i => new IndiceGrille { Grille = nomGrille, Grade = i.Grade, Indice = i.Indice }));
+        db.SaveChanges();
+        new ServiceJournal(db).Ecrire(ActionJournal.Import, "Grille", nomGrille, null,
+            $"{Path.GetFileName(nomFichier)} : {indices.Count} indices, empreinte {Convert.ToHexString(SHA256.HashData(contenu))[..16]}");
+        db.SaveChanges();
+        transaction.Commit();
+        return indices.Count;
+    }
+
     private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
 }

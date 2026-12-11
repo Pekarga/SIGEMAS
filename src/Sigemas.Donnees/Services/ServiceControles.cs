@@ -56,6 +56,14 @@ public sealed class ServiceControles(SigemasContext db)
             anomalies.Add(Alerte("CI-05", string.Create(Fr,
                 $"Ratio d'imposition {bulletin.Ratio * 100:0.0} % hors de la plage {p.RatioMin * 100:0} % à {p.RatioMax * 100:0} %."), s.Id));
         }
+        // CI-02 : nouvel indice présent dans la grille de la catégorie (lettre du grade). Alerte et non blocage tant que
+        // les grilles particulières (enseignants, santé, magistrats…) ne sont pas chargées ; sans grille, pas de contrôle.
+        var grades = db.IndicesGrille.AsNoTracking().Select(g => new { g.Grade, g.Indice }).ToList();
+        if (grades.Count > 0)
+            foreach (var (s, m) in mouvements)
+                if (m is ChangementIndice ci && ci.Categorie != Categorie.Autre
+                    && !grades.Any(g => g.Grade.StartsWith(ci.Categorie.ToString(), StringComparison.Ordinal) && g.Indice == ci.NouvelIndice))
+                    anomalies.Add(Alerte("CI-02", $"Indice {ci.NouvelIndice} absent de la grille de la catégorie {ci.Categorie}.", s.Id));
         return anomalies;
     }
 

@@ -401,6 +401,33 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("FichiersImportes");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.IndiceGrille", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Grille")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Indice")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Grille", "Grade", "Indice")
+                        .IsUnique();
+
+                    b.ToTable("IndicesGrille");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
                 {
                     b.Property<int>("Id")
