@@ -1,0 +1,61 @@
+Ordre;Population;Rubrique;Code;Libelle
+10;Permanent;Taxes et impôts directs;629131;Impôts sur salaires part patronale
+20;Permanent;Taxes et impôts directs;629132;Taxes d'apprentissage
+30;Permanent;Taxes et impôts directs;629133;Taxes de la Formation Continue
+40;Permanent;Taxes et impôts directs;629134;Impôts sur salaires part salariée
+50;Permanent;Taxes et impôts directs;629139;Autres taxes sur salaires
+60;Permanent;Pensions de retraites des fonctionnaires et autres agents de l'Etat;648110;Pensions de retraite des fonctionnaires CGRAE / Part Salarié
+70;Permanent;Pensions de retraites des fonctionnaires et autres agents de l'Etat;648120;Pensions de retraite des fonctionnaires CGRAE / Part Employeur
+80;Permanent;Pensions de retraites des fonctionnaires et autres agents de l'Etat;648210;Pensions de retraite des autres agents de l'Etat CNPS / Part Employeur
+90;Permanent;Pensions de retraites des fonctionnaires et autres agents de l'Etat;648220;Pensions de retraite des autres agents de l'Etat CNPS / Part Salarié
+100;Permanent;Cotisations sociales;664200;Cotisations retraite des personnels militaires
+110;Permanent;Cotisations sociales;664300;Cotisations CNPS des agents contractuels et décisionnaires
+120;Permanent;Cotisations sociales;664310;Cotisations CNPS des agents contractuels et décisionnaires Part Salarié
+130;Permanent;Cotisations sociales;664320;Cotisations CNPS des agents contractuels et décisionnaires Part Employeur
+140;Permanent;Cotisations sociales;664900;Cotisations sociales non ventilées
+150;Permanent;Traitement et salaires en espèces;661100;Fonctionnaires de catégorie A
+160;Permanent;Traitement et salaires en espèces;661200;Fonctionnaires de catégorie B
+170;Permanent;Traitement et salaires en espèces;661300;Fonctionnaires de catégorie C
+180;Permanent;Traitement et salaires en espèces;661400;Fonctionnaires de catégorie D
+190;Permanent;Traitement et salaires en espèces;661900;Autres catégories de fonctionnaires et agents de l'Etat
+200;Permanent;Primes et indemnités;663100;Indemnités de fonction
+210;Permanent;Primes et indemnités;663200;Indemnités de logement
+220;Permanent;Primes et indemnités;663300;Indemnités de résidence
+230;Permanent;Primes et indemnités;663400;Indemnités de responsabilité
+240;Permanent;Primes et indemnités;663500;Indemnités de transport
+250;Permanent;Primes et indemnités;663800;Indemnités d'utilisation des véhicules personnels des agents de l'Etat
+260;Permanent;Primes et indemnités;663910;Prime de recherche
+270;Permanent;Primes et indemnités;663920;Prime académique
+280;Permanent;Primes et indemnités;663930;Prime d'encadrement
+290;Permanent;Primes et indemnités;663940;Emoluments hospitaliers
+300;Permanent;Primes et indemnités;663950;Emoluments hospitaliers particuliers
+310;Permanent;Primes et indemnités;663960;Différentiel santé
+320;Permanent;Primes et indemnités;663970;Indemnité Para-Médicale
+330;Permanent;Primes et indemnités;663980;Indemnité forfaitaire santé
+340;Permanent;Primes et indemnités;663990;Autres primes et indemnités
+350;Permanent;Avantages en nature au personnel;665500;Participation aux abonnements payés aux transporteurs pour le personnel
+360;Permanent;Avantages en nature au personnel;665600;Assurances maladie en faveur du personnel
+370;Permanent;Avantages en nature au personnel;665800;Frais d'obsèques du personnel
+380;Permanent;Avantages en nature au personnel;665910;Primes de risque
+390;Permanent;Avantages en nature au personnel;665920;Prime de patrouille
+400;Permanent;Avantages en nature au personnel;665930;Indemnités de Saturnisme
+410;Permanent;Avantages en nature au personnel;665940;Primes de téléphone
+420;Permanent;Avantages en nature au personnel;665950;Primes d'intéressement
+430;Permanent;Avantages en nature au personnel;665960;Indemnités de Performance
+440;Permanent;Avantages en nature au personnel;665970;Capital décès
+450;Permanent;Avantages en nature au personnel;665980;Indemnités de judicature
+460;Permanent;Prestations sociales;666100;Allocations familiales
+470;Permanent;Autres Dépenses de personnel;669900;Autres dépenses de personnel
+480;Contractuel;Salaires et appointements du personnel sous contrat;662110;Rémunérations du personnel sous contrat et des décisionnaires
+490;Contractuel;Salaires et appointements du personnel sous contrat;662200;Rémunérations du personnel occasionnel
+500;Contractuel;Salaires et appointements du personnel sous contrat;662500;Rémunérations de techniciens et experts étrangers
+510;Contractuel;Primes et indemnités;663300;Indemnités de résidence
+520;Contractuel;Primes et indemnités;663500;Indemnités de transport
+530;Contractuel;Primes et indemnités;663990;Autres primes et indemnités
+540;Contractuel;Avantages en nature au personnel;665800;Frais d'obsèques du personnel
+550;Contractuel;Avantages en nature au personnel;665700;Assurances maladie en faveur du personnel
+560;Contractuel;Avantages en nature au personnel;665910;Primes de risque
+570;Contractuel;Avantages en nature au personnel;665950;Primes d'intéressement
+580;Contractuel;Avantages en nature au personnel;665960;Indemnités de Performance
+590;Contractuel;Avantages en nature au personnel;666100;Allocations familiales
+600;Contractuel;Autres Dépenses de personnel;669900;Autres dépenses de personnel
