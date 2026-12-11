@@ -1,4 +1,4 @@
-# SIGEMAS Lot 1 : noyau de calcul et données — plan d'implémentation
+# SIGEMAS L1 moteur de calcul et données du socle (L0) — plan d'implémentation
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -6,23 +6,22 @@
 
 **Architecture:** Deux bibliothèques .NET. `Sigemas.Noyau` est pur (aucune dépendance) : types du domaine, calcul de chaque mouvement en ventilation par compte, consolidation en fiche EPN. `Sigemas.Donnees` persiste référentiels, campagnes, agents, mouvements et budgets avec EF Core, et expose les services qui chargent les données, appellent le noyau et appliquent les règles de validation et de clôture. L'interface WPF, les imports et les exports viendront dans les lots suivants et consommeront ces deux bibliothèques.
 
-**Tech Stack:** .NET 10 (LTS), C#, EF Core 10 (fournisseur SQLite pour ce lot), xUnit, GitHub Actions (ubuntu-latest).
+**Tech Stack:** .NET 10 (LTS), C#, EF Core 10 (SQL Server Express en production, LocalDB en démonstration ; SQLite en mémoire pour les tests seulement), xUnit, GitHub Actions (ubuntu-latest).
 
-**Spec:** `docs/specs/2026-12-11-cahier-des-charges.md` (copie du Claude Doc https://claude.ai/artifact/Nmw4cPnTxpQMt1AMvJbwkZ).
+**Spec:** `docs/specs/2026-12-11-cahier-des-charges.md` (copie du Claude Doc https://claude.ai/artifact/Nmw4cPnTxpQMt1AMvJbwkZ). Architecture : ADR « SIGEMAS : architecture technique » https://claude.ai/artifact/Udcink7tvMFxPtg1tK7Dva (ADR-001 .NET 10 + WPF, ADR-002 SQL Server Express + EF Core).
 
-## Découpage du projet en lots
+## Place de ce plan dans les lots de l'ADR
 
-Le cahier des charges couvre plusieurs sous-systèmes indépendants. Chaque lot a son propre plan et produit un logiciel testable.
+Le cahier des charges couvre plusieurs sous-systèmes ; l'ADR les découpe en lots L0 à L6, chacun avec son propre plan.
 
-| Lot | Contenu | Modules |
+| Lot ADR | Ce plan couvre | Reste pour un plan suivant |
 | --- | --- | --- |
-| **1 (ce plan)** | Noyau de calcul, base de données, services métier | M1 (sauf grilles), M2, M3, M4/M5 (calcul), M7, M8 (données de la fiche), RG-09, RG-11 |
-| 2 | Application WPF, connexion, profils, affectations, validation des fiches, journal, SQL Server partagé | §2, M12, §6 Sécurité/Données |
-| 3 | Imports SIGOBE/Solde (Excel, PDF), budgets N, grilles indiciaires, reprise des classeurs 2027 | M1 grilles, M6, §6 Reprise |
-| 4 | États et exports Excel, PDF, Word (fiche, détail, courrier de mesures nouvelles) | M8 rendu, M9, §5 |
-| 5 | Synthèses ministère et national, cadrage, historique et comparaison pluriannuelle | M10, M11, RG-10 |
+| L0 Socle | Solution, base, référentiels (sections, programmes, EPN, nomenclature), paramètres de campagne, ouverture et clôture de campagne | Connexion, profils, journal par déclencheurs SQL, grilles indiciaires |
+| **L1 Moteur de calcul** | **Tout** : RG-01 à RG-08, durées, rappel et encours, ventilation par compte, fiche EPN en données | Test de non-régression sur l'EPN pilote quand ses classeurs remplis seront fournis |
+| L2 Saisie | Stockage des agents et mouvements, pièce justificative obligatoire (RG-09) | Écrans WPF, verrou d'édition par EPN, validation des fiches |
+| L3 à L6 | Rien | Fiche Excel/PDF, imports, synthèses, courrier, historique |
 
-Hors lot 1 aussi : recrutements de contractuels (les taux CNPS ne figurent pas dans le cahier des charges), historique d'exécution sur 5 ans et ressources propres de la fiche.
+Hors de ce plan aussi : recrutements de contractuels (les taux CNPS ne figurent pas dans le cahier des charges), historique d'exécution sur 5 ans et ressources propres de la fiche.
 
 ## Global Constraints
 
@@ -35,7 +34,9 @@ Hors lot 1 aussi : recrutements de contractuels (les taux CNPS ne figurent pas d
 - Exercice : N+1 = exercice projeté ; date de référence rappel = 31/12/N ; date de référence encours = 31/12/N+1.
 - Un compte budgétaire est identifié par son code ET sa population (Permanent ou Contractuel) : 663300, 663500, 663990, 665800, 665910, 665950, 665960, 666100 et 669900 existent dans les deux populations.
 - La nomenclature de référence est `docs/superpowers/plans/data/nomenclature.csv` (60 comptes, extraite du classeur « Entrées 2027 », avec 629134 ajouté selon RG-08).
-- Tests : `dotnet test` vert sur Linux, sans base externe (SQLite en mémoire).
+- Base cible SQL Server (ADR-002) : les migrations EF sont générées pour SQL Server ; les tests utilisent SQLite en mémoire avec `EnsureCreated()`, donc le modèle n'emploie rien de propre à l'un ou l'autre fournisseur.
+- Tests : `dotnet test` vert sur Linux, sans base externe.
+- Données rattachées à la campagne (ADR-002) : EPN, agents, mouvements et budgets portent `CampagneId` ; sections, programmes et nomenclature sont communs.
 
 ## Review Focus
 
@@ -404,11 +405,11 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 ### Task 6 : Base de données, référentiels et campagnes (M1, M2, M3)
 
 **Files:**
-- Create: `src/Sigemas.Donnees/Sigemas.Donnees.csproj` (références : `Sigemas.Noyau`, `Microsoft.EntityFrameworkCore.Sqlite` 10.0.*, `Microsoft.EntityFrameworkCore.Design` 10.0.*)
+- Create: `src/Sigemas.Donnees/Sigemas.Donnees.csproj` (références : `Sigemas.Noyau`, `Microsoft.EntityFrameworkCore.SqlServer` 10.0.*, `Microsoft.EntityFrameworkCore.Design` 10.0.*) ; le projet de tests ajoute `Microsoft.EntityFrameworkCore.Sqlite` 10.0.*
 - Create: `src/Sigemas.Donnees/Entites/{Section,Programme,Epn,Compte,Campagne,Agent,MouvementSaisi,LigneBudgetSaisie}.cs`, `src/Sigemas.Donnees/SigemasContext.cs`
 - Create: `src/Sigemas.Donnees/Seed/nomenclature.csv` (copie exacte de `docs/superpowers/plans/data/nomenclature.csv`, `EmbeddedResource`), `src/Sigemas.Donnees/Seed/ChargeurNomenclature.cs`
 - Create: `src/Sigemas.Donnees/Services/ServiceCampagne.cs`
-- Create: `src/Sigemas.Donnees/Migrations/` (`dotnet ef migrations add Initiale`)
+- Create: `src/Sigemas.Donnees/Migrations/` (`dotnet ef migrations add Initiale`, fournisseur SQL Server) et `src/Sigemas.Donnees/FabriqueConceptionSigemas.cs` (`IDesignTimeDbContextFactory`, chaîne LocalDB `Server=(localdb)\\MSSQLLocalDB;Database=Sigemas;Trusted_Connection=True`)
 - Test: `tests/Sigemas.Donnees.Tests/Sigemas.Donnees.Tests.csproj`, `tests/Sigemas.Donnees.Tests/BaseDeTest.cs`, `tests/Sigemas.Donnees.Tests/ReferentielsTests.cs`, `tests/Sigemas.Donnees.Tests/CampagneTests.cs`
 
 **Interfaces:**
@@ -416,16 +417,16 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 - Produces :
   - Entités (classes, clé `int Id` sauf indication) :
     - `Section { Code (ex. "333"), Libelle }` ; `Programme { SectionId, Code, Libelle }`
-    - `Epn { Sigle, Code, Nom, TypeEpn Type (enum EPA, EPIC), SectionId, ProgrammeId?, ChargeEtude? }`, `Code` unique
+    - `Epn : IAppartientACampagne { CampagneId, Sigle, Code, Nom, TypeEpn Type (enum EPA, EPIC), SectionId, ProgrammeId?, ChargeEtude? }`, `(CampagneId, Code)` unique
     - `Compte { Code, Population, Libelle, Rubrique, Ordre }`, clé composite `(Code, Population)`, `CompteBudgetaire VersNoyau()`
     - `Campagne { ExerciceN1 (unique), StatutCampagne Statut (Ouverte, Cloturee), ParametresCampagne Parametres }` ; paramètres stockés en JSON (`MontantsForfaitaires` compris)
-    - `Agent { EpnId, Matricule, Nom, Emploi, Categorie, Indice, SoldeBase, Its, BrutImposable, List<IndemniteMensuelle> Indemnites (JSON) }`, `(EpnId, Matricule)` unique, non rattaché à une campagne (M3)
+    - `Agent : IAppartientACampagne { CampagneId, EpnId, Matricule, Nom, Emploi, Categorie, Indice, SoldeBase, Its, BrutImposable, List<IndemniteMensuelle> Indemnites (JSON) }`, `(EpnId, Matricule)` unique
     - `MouvementSaisi`, `LigneBudgetSaisie` : déclarés ici, détaillés en Task 7
   - `interface IAppartientACampagne { int CampagneId { get; } }`
-  - `static SigemasContext SigemasContext.Sqlite(string chaineConnexion)`
+  - `SigemasContext(DbContextOptions<SigemasContext> options)` ; `static void SigemasContext.Configurer(DbContextOptionsBuilder b)` ajoute les intercepteurs du projet (Task 7) ; `static SigemasContext SigemasContext.SqlServer(string chaineConnexion)`
   - `static IReadOnlyList<CompteBudgetaire> ChargeurNomenclature.Lire()` (depuis la ressource) et `static void ChargeurNomenclature.Initialiser(SigemasContext db)` (insère si la table est vide)
-  - `ServiceCampagne(SigemasContext db)` : `Campagne Ouvrir(int exerciceN1)` (paramètres copiés de la campagne précédente la plus récente via `PourExercice`, sinon `ParametresCampagne.Initiaux` ; refuse si l'exercice existe déjà) ; `void Cloturer(int campagneId)`
-  - `BaseDeTest` (tests) : connexion SQLite `DataSource=:memory:` ouverte, `Database.Migrate()`, nomenclature initialisée
+  - `ServiceCampagne(SigemasContext db)` : `Campagne Ouvrir(int exerciceN1)` (paramètres copiés de la campagne précédente la plus récente via `PourExercice`, sinon `ParametresCampagne.Initiaux` ; copie aussi ses EPN et leurs agents ; refuse si l'exercice existe déjà) ; `void Cloturer(int campagneId)`
+  - `BaseDeTest` (tests) : connexion SQLite `DataSource=:memory:` ouverte, options `UseSqlite` + `SigemasContext.Configurer`, `Database.EnsureCreated()`, nomenclature initialisée
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -441,6 +442,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 [Fact] public void Ouvrir_PremiereCampagne_ParametresInitiaux();      // PointIndice == 233.456m
 [Fact] public void Ouvrir_CampagneSuivante_CopieLesParametres();      // 2027 PointIndice 240 → 2028 PointIndice 240, Statut Ouverte
+[Fact] public void Ouvrir_CampagneSuivante_CopieEpnEtAgents();       // 1 EPN + 2 agents en 2027 → mêmes codes et matricules en 2028, nouveaux Id
 [Fact] public void Ouvrir_ExerciceExistant_Refuse();                  // ErreurMetier
 [Fact] public void Agent_MatriculeEnDoubleDansLeMemeEpn_Refuse();    // DbUpdateException
 [Fact] public void Agent_IndemnitesConserveesApresRelecture();
@@ -448,11 +450,11 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 - [ ] **Step 2 : Lancer** `dotnet test tests/Sigemas.Donnees.Tests` → échec de compilation.
 
-- [ ] **Step 3 : Implémenter** entités, configuration EF (`OnModelCreating`, précision `decimal(18,3)` pour les montants, `decimal(18,6)` pour les taux), chargeur, service, puis générer la migration `Initiale`.
+- [ ] **Step 3 : Implémenter** entités, configuration EF (`OnModelCreating`, précision `decimal(18,3)` pour les montants, `decimal(18,6)` pour les taux), chargeur, service, puis générer la migration `Initiale` (SQL Server ; la génération ne demande pas de serveur).
 
 - [ ] **Step 4 : Lancer** `dotnet test` (solution) → PASS.
 
-- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): base SQLite, référentiels, agents et campagnes"`
+- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): base, référentiels, agents et campagnes"`
 
 ---
 
@@ -461,16 +463,17 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 **Files:**
 - Modify: `src/Sigemas.Donnees/Entites/MouvementSaisi.cs`, `src/Sigemas.Donnees/Entites/LigneBudgetSaisie.cs`, `src/Sigemas.Donnees/SigemasContext.cs`
 - Create: `src/Sigemas.Donnees/GardeCampagneCloturee.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`
-- Create: migration `MouvementsEtBudgets`
+- Create: `src/Sigemas.Donnees/Entites/PieceJustificative.cs`, migration `MouvementsEtBudgets`
 - Test: `tests/Sigemas.Donnees.Tests/MouvementsTests.cs`, `tests/Sigemas.Donnees.Tests/ClotureTests.cs`
 
 **Interfaces:**
 - Consumes: `Mouvement` et ses records (Tasks 3, 4), `ServiceCampagne`, `IAppartientACampagne`.
 - Produces :
-  - `MouvementSaisi : IAppartientACampagne { CampagneId, EpnId, AgentId?, TypeMouvement Type, Sens Sens, StatutMouvement Statut (Brouillon, Valide), string? PieceJustificative, string DonneesJson, DateTime CreeLe }` ; `Mouvement VersNoyau()` désérialise `DonneesJson` (System.Text.Json polymorphe, discriminant `"$genre"` : `ChangementIndice`, `SituationAgent`, `VariationIndemnite`, `MontantForfaitaire`)
+  - `MouvementSaisi : IAppartientACampagne { CampagneId, EpnId, AgentId?, TypeMouvement Type, Sens Sens, StatutMouvement Statut (Brouillon, Valide), PieceJustificative? Piece, string DonneesJson, DateTime CreeLe }`
+  - `PieceJustificative { MouvementId, string NomFichier, byte[] Contenu }` : le fichier est stocké dans la base (ADR-002) ; `Mouvement VersNoyau()` désérialise `DonneesJson` (System.Text.Json polymorphe, discriminant `"$genre"` : `ChangementIndice`, `SituationAgent`, `VariationIndemnite`, `MontantForfaitaire`)
   - `LigneBudgetSaisie : IAppartientACampagne { CampagneId, EpnId, Code, Population, Vote, Actuel, Execution, Demande, Ajustement, Observation? }`, unique `(CampagneId, EpnId, Code, Population)`, `LigneBudget VersNoyau()`
-  - `GardeCampagneCloturee : SaveChangesInterceptor` : avant enregistrement, toute entité `IAppartientACampagne` ajoutée, modifiée ou supprimée dont la campagne est `Cloturee`, ou toute `Campagne` déjà clôturée en base qui est modifiée, lève `ErreurMetier("La campagne {ExerciceN1} est clôturée : modification impossible.")` ; enregistré dans `SigemasContext.Sqlite`
-  - `ServiceMouvements(SigemasContext db)` : `MouvementSaisi Ajouter(int campagneId, int epnId, int? agentId, Mouvement m)` (statut Brouillon ; calcule une fois `MoteurCalcul.Calculer` pour rejeter tout de suite une saisie invalide) ; `void JoindrePiece(int mouvementId, string chemin)` ; `void Valider(int mouvementId)` (RG-09 : sans pièce → `ErreurMetier("Pièce justificative obligatoire pour valider le mouvement.")`) ; `void Supprimer(int mouvementId)`
+  - `GardeCampagneCloturee : SaveChangesInterceptor` : avant enregistrement, toute entité `IAppartientACampagne` ajoutée, modifiée ou supprimée dont la campagne est `Cloturee`, ou toute `Campagne` déjà clôturée en base qui est modifiée, lève `ErreurMetier("La campagne {ExerciceN1} est clôturée : modification impossible.")` ; ajouté par `SigemasContext.Configurer`
+  - `ServiceMouvements(SigemasContext db)` : `MouvementSaisi Ajouter(int campagneId, int epnId, int? agentId, Mouvement m)` (statut Brouillon ; calcule une fois `MoteurCalcul.Calculer` pour rejeter tout de suite une saisie invalide) ; `void JoindrePiece(int mouvementId, string nomFichier, byte[] contenu)` (contenu vide → `ErreurMetier`) ; `void Valider(int mouvementId)` (RG-09 : sans pièce → `ErreurMetier("Pièce justificative obligatoire pour valider le mouvement.")`) ; `void Supprimer(int mouvementId)`
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -487,6 +490,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 [Fact] public void CampagneCloturee_AjoutMouvement_Refuse();
 [Fact] public void CampagneCloturee_ModificationBudget_Refuse();
 [Fact] public void CampagneCloturee_ModificationParametres_Refuse();
+[Fact] public void CampagneCloturee_ModificationAgent_Refuse();
 [Fact] public void CampagneCloturee_LectureAutorisee();
 ```
 
@@ -545,9 +549,10 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 ## Points ouverts du cahier des charges et choix de ce plan
 
-| Point (§7) | Choix appliqué dans ce lot |
+| Point | Choix appliqué dans ce plan |
 | --- | --- |
-| Retraites et décès de N+1 | Seuls les départs de N, 12 mois d'encours (`SituationAgent` en sortie) |
-| FDFP | Aucune ligne ; le classeur calcule 1,6 % mais ne l'additionne pas au total |
-| Base partagée | SQLite ici ; SQL Server et ses migrations au lot 2, le modèle n'utilise rien de propre à SQLite |
+| Retraites et décès de N+1 (§7) | Seuls les départs de N, 12 mois d'encours (`SituationAgent` en sortie) |
+| FDFP (§7) | Aucune ligne ; le classeur calcule 1,6 % mais ne l'ajoute pas au total |
 | Encours d'un mouvement dont l'effet tombe en N+1 | Durée de l'effet au 31/12/N+1 (le cahier ne le précise pas) |
+| Montants figés à la clôture (ADR-002) | Pas dans ce plan : la fiche est recalculée à la demande ; l'enregistrement des montants vient avec L6 |
+| Contrôle au franc près contre l'EPN pilote (ADR, L1) | Les valeurs de référence des tests reproduisent les formules des classeurs ; les classeurs fournis sont vides, le test sur l'EPN pilote s'ajoutera quand ses données seront disponibles |
