@@ -10,6 +10,7 @@
         <TabControl SelectedIndex="{Binding Onglet}">
             <TabItem Header="Agents"><v:AgentsVue DataContext="{Binding Agents}" Margin="8" /></TabItem>
             <TabItem Header="Mouvements"><v:MouvementsVue DataContext="{Binding Mouvements}" Margin="8" /></TabItem>
+            <TabItem Header="Fiche et validation"><v:FicheVue DataContext="{Binding Fiche}" Margin="8" /></TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>

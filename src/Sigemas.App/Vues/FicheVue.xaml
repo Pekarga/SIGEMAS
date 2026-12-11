@@ -1,0 +1,50 @@
+<UserControl x:Class="Sigemas.App.Vues.FicheVue"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="200" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Statut de la fiche : " FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding StatutFiche}" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <Button Content="Actualiser" Command="{Binding ActualiserCommand}" />
+            <Button Content="Valider la fiche" Command="{Binding ValiderCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
+            <Button Content="Rouvrir la fiche…" Command="{Binding RouvrirCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
+        </StackPanel>
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Lignes}" AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Compte" Binding="{Binding Compte.Cle.Code}" />
+                <DataGridTextColumn Header="Population" Binding="{Binding Compte.Cle.Population}" />
+                <DataGridTextColumn Header="Libellé" Binding="{Binding Compte.Libelle}" Width="*" />
+                <DataGridTextColumn Header="Actuel N" Binding="{Binding Actuel, StringFormat=N0, ConverterCulture=fr-FR}" />
+                <DataGridTextColumn Header="Sorties" Binding="{Binding Sorties, StringFormat=N0, ConverterCulture=fr-FR}" />
+                <DataGridTextColumn Header="Entrées" Binding="{Binding Entrees, StringFormat=N0, ConverterCulture=fr-FR}" />
+                <DataGridTextColumn Header="Ajustement" Binding="{Binding Ajustement, StringFormat=N0, ConverterCulture=fr-FR}" />
+                <DataGridTextColumn Header="Projet N+1" Binding="{Binding Projet, StringFormat=N0, ConverterCulture=fr-FR}" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <DockPanel Grid.Row="2" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                <TextBlock Text="Contrôles et alertes" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Button Content="Justifier l'alerte…" Command="{Binding CommenterCommand}" />
+                <TextBlock Text="{Binding Total.Projet, StringFormat='Total projet N+1 : {0:N0} FCFA', ConverterCulture=fr-FR}" VerticalAlignment="Center" FontWeight="SemiBold" />
+            </StackPanel>
+            <DataGrid ItemsSource="{Binding Alertes}" SelectedItem="{Binding AlerteChoisie}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" Margin="0,4,0,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Contrôle" Binding="{Binding Anomalie.Code}" />
+                    <DataGridTextColumn Header="Niveau" Binding="{Binding Anomalie.Niveau}" />
+                    <DataGridTextColumn Header="Message" Binding="{Binding Anomalie.Message}" Width="2*" />
+                    <DataGridTextColumn Header="Justification" Binding="{Binding Commentaire}" Width="*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+        <TextBlock Grid.Row="3" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+    </Grid>
+</UserControl>

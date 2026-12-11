@@ -50,6 +50,7 @@ public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialo
 
     public AgentsViewModel Agents => field ??= new AgentsViewModel(Fabrique, CampagneId, EpnId);
     public MouvementsViewModel Mouvements => field ??= new MouvementsViewModel(Fabrique, Dialogues, CampagneId, EpnId);
+    public FicheViewModel Fiche => field ??= new FicheViewModel(Fabrique, Dialogues, CampagneId, EpnId);
 
     /// <summary>Onglet affiché (0 agents, 1 mouvements, 2 fiche) : chaque onglet relit ce que les autres ont pu changer.</summary>
     [ObservableProperty] private int _onglet;
@@ -57,6 +58,7 @@ public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialo
     partial void OnOngletChanged(int value)
     {
         if (value == 1) Mouvements.RafraichirAgents();
+        if (value == 2) Fiche.ActualiserCommand.Execute(null);
     }
 
     [RelayCommand]
