@@ -66,6 +66,7 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
+        </DockPanel>
 
     </Grid>
 </UserControl>
