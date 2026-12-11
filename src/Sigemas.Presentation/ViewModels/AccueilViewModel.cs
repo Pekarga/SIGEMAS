@@ -207,8 +207,13 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         Information = null;
         if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
+        if (ExerciceChoisi.Statut == StatutExercice.Clos) throw new ErreurMetier($"L'exercice {ExerciceChoisi.ExerciceN1} est déjà clôturé.");
+        IReadOnlyList<string> nonValidees;
+        using (var db = _fabrique.Ouvrir()) nonValidees = new ServiceExercice(db).FichesNonValidees(ExerciceChoisi.Id);
+        var avertissement = nonValidees.Count == 0 ? ""
+            : $"{Environment.NewLine}{Environment.NewLine}ATTENTION : {nonValidees.Count} fiche(s) non validée(s), figée(s) en l'état : {string.Join(", ", nonValidees)}.";
         if (!Dialogues.Confirmer($"Clôturer l'exercice {ExerciceChoisi.ExerciceN1} ? Les fiches seront figées et plus aucune saisie ne sera possible. "
-            + "Cette opération ne peut pas être annulée.")) return;
+            + "Cette opération ne peut pas être annulée." + avertissement)) return;
         var id = ExerciceChoisi.Id;
         int figees;
         using (var db = _fabrique.Ouvrir())

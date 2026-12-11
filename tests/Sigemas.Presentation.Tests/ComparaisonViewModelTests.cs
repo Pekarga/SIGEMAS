@@ -147,4 +147,24 @@ public class ComparaisonViewModelTests : BaseEcran, IDisposable
         using var db = Fabrique("admin").Ouvrir();
         Assert.Equal(StatutExercice.Ouvert, db.Exercices.Single().Statut);
     }
+
+    [Fact]
+    public void Accueil_CloturerPrevientDesFichesNonValidees()
+    {
+        var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
+        Dialogues.Reponse = false;
+        vm.CloturerExerciceCommand.Execute(null);
+        Assert.Contains("2 fiche(s) non validée(s), figée(s) en l'état : ENSEA, INPHB.", Dialogues.DerniereQuestion);
+    }
+
+    [Fact]
+    public void Accueil_CloturerUnExerciceDejaClos_Refuse()
+    {
+        var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
+        vm.CloturerExerciceCommand.Execute(null);
+        vm.Information = null;
+        vm.CloturerExerciceCommand.Execute(null);
+        Assert.Equal("L'exercice 2027 est déjà clôturé.", vm.Erreur);
+        Assert.Null(vm.Information);
+    }
 }

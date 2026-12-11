@@ -40,6 +40,17 @@ public class ServiceExercice(SigemasContext db)
         return exercice;
     }
 
+    /// <summary>Codes des EPN dont la fiche n'est pas validée : la clôture les fige en l'état (mouvements avec pièce seulement).</summary>
+    public IReadOnlyList<string> FichesNonValidees(int exerciceId)
+    {
+        Droits.Exiger(db);
+        var dernieres = db.VersionsFiche.AsNoTracking().Where(v => v.ExerciceId == exerciceId).AsEnumerable()
+            .GroupBy(v => v.EpnId).ToDictionary(g => g.Key, g => g.MaxBy(v => v.Numero)!.Statut);
+        return db.Epns.AsNoTracking().Where(e => e.ExerciceId == exerciceId).AsEnumerable()
+            .Where(e => !dernieres.TryGetValue(e.Id, out var statut) || statut != StatutFiche.Validee)
+            .Select(e => e.Code).Order(StringComparer.Ordinal).ToList();
+    }
+
     public void Cloturer(int exerciceId)
     {
         Droits.ExigerAdministrateur(db);
