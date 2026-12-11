@@ -21,23 +21,79 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<LigneBudgetSaisie> LignesBudget => Set<LigneBudgetSaisie>();
     public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
     public DbSet<Affectation> Affectations => Set<Affectation>();
+    public DbSet<EntreeJournal> Journal => Set<EntreeJournal>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
 
-    internal bool EnInstallation { get; private set; }
+    /// <summary>Horloge de l'horodatage du journal (remplaçable dans les tests).</summary>
+    public TimeProvider Horloge { get; set; } = TimeProvider.System;
+
+    /// <summary>Identité sous laquelle on écrit sans session (installation, tentative de connexion).</summary>
+    internal (string Utilisateur, string Poste)? Identite { get; private set; }
 
     /// <summary>Écritures de l'installation (nomenclature, premier administrateur), sans session.</summary>
     internal void ExecuterEnInstallation(Action action)
+        => ExecuterSousIdentite(JournalChaine.UtilisateurInstallation, Environment.MachineName, action);
+
+    internal void ExecuterSousIdentite(string utilisateur, string poste, Action action)
     {
-        EnInstallation = true;
+        Identite = (utilisateur, poste);
         try { action(); }
-        finally { EnInstallation = false; }
+        finally { Identite = null; }
+    }
+
+    private bool _enregistrementEnCours;
+
+    /// <summary>Enregistre les changements et, dans la même transaction, leurs lignes de journal chaînées.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        if (_enregistrementEnCours) return base.SaveChanges(acceptAllChangesOnSuccess);
+        var brouillons = JournalChaine.Capturer(this);
+        if (brouillons.Count == 0) return base.SaveChanges(acceptAllChangesOnSuccess);
+        return DansTransaction(() =>
+        {
+            var n = base.SaveChanges(acceptAllChangesOnSuccess);
+            JournalChaine.Ecrire(this, brouillons);
+            base.SaveChanges(acceptAllChangesOnSuccess);
+            return n;
+        });
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        => Task.FromResult(SaveChanges(acceptAllChangesOnSuccess));
+
+    /// <summary>Écrit des lignes de journal qui ne correspondent à aucun changement d'entité (connexion, export…).</summary>
+    internal void Journaliser(params BrouillonJournal[] brouillons)
+    {
+        if (Identite is null) Droits.Exiger(this);
+        DansTransaction(() =>
+        {
+            JournalChaine.Ecrire(this, brouillons);
+            return base.SaveChanges(true);
+        });
+    }
+
+    private int DansTransaction(Func<int> travail)
+    {
+        var transaction = Database.CurrentTransaction is null ? Database.BeginTransaction() : null;
+        _enregistrementEnCours = true;
+        try
+        {
+            var n = travail();
+            transaction?.Commit();
+            return n;
+        }
+        finally
+        {
+            _enregistrementEnCours = false;
+            transaction?.Dispose();
+        }
     }
 
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
-        => builder.AddInterceptors(new GardeSession(), new GardeCampagneCloturee());
+        => builder.AddInterceptors(new GardeCampagneCloturee());
 
     /// <summary>
     /// Contexte sur la base SQLite locale du poste (un fichier par installation).
@@ -97,6 +153,15 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.HasIndex(x => x.Identifiant).IsUnique();
             e.Property(x => x.Identifiant).HasMaxLength(60);
             e.HasOne<Utilisateur>().WithMany().HasForeignKey(x => x.ChefEquipeId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<EntreeJournal>(e =>
+        {
+            e.ToTable("Journal");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.HorodatageUtc).HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+            e.Property(x => x.Empreinte).HasMaxLength(64);
+            e.Property(x => x.EmpreintePrecedente).HasMaxLength(64);
+            e.HasIndex(x => new { x.CodeEpn, x.HorodatageUtc });
         });
         m.Entity<Affectation>(e =>
         {

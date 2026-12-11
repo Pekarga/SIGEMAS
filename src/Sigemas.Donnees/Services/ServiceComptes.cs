@@ -78,9 +78,11 @@ public class ServiceComptes(SigemasContext db)
     {
         var id = Normaliser(identifiant);
         var u = db.Utilisateurs.AsNoTracking().SingleOrDefault(x => x.Identifiant == id);
-        if (u is null || !u.Actif || !MotDePasse.Verifier(motDePasse, u.HacheMotDePasse))
-            throw new ErreurMetier(RefusConnexion);
-        return OuvrirSession(u, poste);
+        var reussie = u is not null && u.Actif && MotDePasse.Verifier(motDePasse, u.HacheMotDePasse);
+        db.ExecuterSousIdentite(id, poste, () => db.Journaliser(new BrouillonJournal(
+            reussie ? ActionJournal.Connexion : ActionJournal.EchecConnexion, nameof(Utilisateur), () => id, () => null, null, null)));
+        if (!reussie) throw new ErreurMetier(RefusConnexion);
+        return OuvrirSession(u!, poste);
     }
 
     /// <summary>Session d'un utilisateur actif, sans mot de passe (usage interne et tests).</summary>

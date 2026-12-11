@@ -147,6 +147,61 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Comptes");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.EntreeJournal", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AncienneValeur")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeEpn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Empreinte")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmpreintePrecedente")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("HorodatageUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdObjet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NouvelleValeur")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Poste")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TypeObjet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Utilisateur")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeEpn", "HorodatageUtc");
+
+                    b.ToTable("Journal", (string)null);
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Epn", b =>
                 {
                     b.Property<int>("Id")
