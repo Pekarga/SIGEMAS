@@ -18,6 +18,8 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<MouvementSaisi> Mouvements => Set<MouvementSaisi>();
     public DbSet<PieceJustificative> Pieces => Set<PieceJustificative>();
     public DbSet<LigneBudgetSaisie> LignesBudget => Set<LigneBudgetSaisie>();
+    public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
+    public DbSet<Affectation> Affectations => Set<Affectation>();
 
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
@@ -75,6 +77,18 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         });
 
         ConfigurerSaisies(m);
+
+        m.Entity<Utilisateur>(e =>
+        {
+            e.HasIndex(x => x.Identifiant).IsUnique();
+            e.Property(x => x.Identifiant).HasMaxLength(60);
+            e.HasOne<Utilisateur>().WithMany().HasForeignKey(x => x.ChefEquipeId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<Affectation>(e =>
+        {
+            e.HasIndex(x => new { x.UtilisateurId, x.CodeEpn }).IsUnique();
+            e.HasOne<Utilisateur>().WithMany().HasForeignKey(x => x.UtilisateurId);
+        });
     }
 
     private static void ConfigurerSaisies(ModelBuilder m)

@@ -17,6 +17,27 @@ namespace Sigemas.Donnees.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Affectation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodeEpn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UtilisateurId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UtilisateurId", "CodeEpn")
+                        .IsUnique();
+
+                    b.ToTable("Affectations");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
                 {
                     b.Property<int>("Id")
@@ -355,6 +376,58 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Sections");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Utilisateur", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ChefEquipeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HacheMotDePasse")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Identifiant")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NomComplet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Profil")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChefEquipeId");
+
+                    b.HasIndex("Identifiant")
+                        .IsUnique();
+
+                    b.ToTable("Utilisateurs");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Affectation", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Utilisateur", null)
+                        .WithMany()
+                        .HasForeignKey("UtilisateurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
                 {
                     b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
@@ -453,6 +526,14 @@ namespace Sigemas.Donnees.Migrations
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Utilisateur", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Utilisateur", null)
+                        .WithMany()
+                        .HasForeignKey("ChefEquipeId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.MouvementSaisi", b =>
