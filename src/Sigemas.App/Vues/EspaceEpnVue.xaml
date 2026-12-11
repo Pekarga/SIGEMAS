@@ -7,8 +7,9 @@
             <Button DockPanel.Dock="Left" Content="← Changer d'EPN" Command="{Binding RetourCommand}" />
             <TextBlock Text="{Binding Titre}" Style="{StaticResource Titre}" Margin="8,2,0,12" />
         </DockPanel>
-        <TabControl>
+        <TabControl SelectedIndex="{Binding Onglet}">
             <TabItem Header="Agents"><v:AgentsVue DataContext="{Binding Agents}" Margin="8" /></TabItem>
+            <TabItem Header="Mouvements"><v:MouvementsVue DataContext="{Binding Mouvements}" Margin="8" /></TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>
