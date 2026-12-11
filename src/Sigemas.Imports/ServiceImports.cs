@@ -26,6 +26,13 @@ public static class Correspondances
         return attendues.Select((d, i) => (d, i)).ToDictionary(x => x.d, x => (estPdf ? 1 : 3) + x.i);
     }
 
+    /// <summary>Correspondances proposées pour le fichier lu.</summary>
+    /// <remarks>Situation d'exécution annexe SIGOBE : exécution = liquidations visées par le contrôle financier.</remarks>
+    public static IReadOnlyDictionary<Donnee, int> ParDefaut(TypeImport type, TableauLu tableau)
+        => type == TypeImport.Budget && tableau.Modele == ModeleFichier.SigobeAnnexe
+            ? new Dictionary<Donnee, int> { [Donnee.Vote] = 1, [Donnee.Actuel] = 2, [Donnee.Execution] = 6 }
+            : ParDefaut(type, tableau.EstPdf);
+
     public static string Libelle(Donnee d) => d switch
     {
         Donnee.Vote => "Budget voté N",
@@ -94,6 +101,7 @@ public sealed class ServiceImports(SigemasContext db)
                 : null;
             lignes.Add(new LigneAnalysee(premiere.Numero, premiere.Code, premiere.Population, premiere.Libelle, montants, rejet));
         }
+        remarques.InsertRange(0, RemarquesEnTete(exerciceId, epnId, type, tableau, choisies.ContainsKey(Donnee.Execution)));
         if (tableau.OngletsAvecComptes > 1)
             remarques.Insert(0, $"Le classeur a {tableau.OngletsAvecComptes} onglets avec des comptes : vérifiez l'onglet choisi (« {tableau.Onglet} »).");
         var totauxRetenus = choisies.Keys.ToDictionary(d => d, d => lignes.Where(l => l.Rejet is null).Sum(l => l.Montants[d]));
@@ -107,6 +115,22 @@ public sealed class ServiceImports(SigemasContext db)
 
         return new AnalyseImport(type, Path.GetFileName(nomFichier), empreinte, tableau.Lignes.Count, lignes.OrderBy(l => l.Numero).ToList(),
             totauxFichier, totauxRetenus, dejaImporte, remarques);
+    }
+
+    /// <summary>Ce que l'en-tête d'un état SIGOBE contredit : autre EPN, autre exercice, date comptable autre que le 30/06, état des recettes.</summary>
+    private IEnumerable<string> RemarquesEnTete(int exerciceId, int epnId, TypeImport type, TableauLu tableau, bool execution)
+    {
+        if (tableau.Modele == ModeleFichier.SigobeRecettes)
+            yield return "Ce fichier est la situation d'exécution des recettes : la fiche n'en reprend rien. Importez la situation d'exécution annexe (dépenses).";
+        if (tableau.EnTete is not { } t || type != TypeImport.Budget) yield break;
+        var epn = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => new { e.Code, e.Nom }).Single();
+        if (t.CodeEpn is not null && !string.Equals(t.CodeEpn, epn.Code, StringComparison.OrdinalIgnoreCase))
+            yield return $"Le fichier porte sur l'EPN {t.CodeEpn} ({t.NomEpn}) et non sur {epn.Code} : vérifiez l'EPN choisi.";
+        var n1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
+        if (t.Exercice is int annee && annee != n1 - 1)
+            yield return $"Le fichier porte sur l'exercice {annee} ; l'exercice {n1} attend l'exécution {n1 - 1}.";
+        if (execution && t.DateComptable is DateOnly d && (d.Day, d.Month) != (30, 6))
+            yield return $"Exécution à la date comptable du {d:dd/MM/yyyy} : la fiche la présente comme l'exécution au 30/06 et l'estimation au 31/12 la double.";
     }
 
     /// <summary>CI-06 : rejoue l'analyse sur le contenu et refuse si elle diffère de celle affichée, puis écrit.</summary>

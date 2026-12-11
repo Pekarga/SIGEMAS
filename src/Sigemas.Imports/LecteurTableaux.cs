@@ -15,7 +15,13 @@ public sealed record LigneLue(int Numero, string Code, Population Population, st
 /// <param name="Colonnes">Colonnes contenant des montants : numéro → intitulé affiché (« C · Budget voté 2026 », « Colonne 2 »).</param>
 /// <param name="OngletsAvecComptes">Nombre d'onglets du classeur contenant des codes de compte (1 pour un PDF).</param>
 public sealed record TableauLu(IReadOnlyList<string> Onglets, string? Onglet, bool EstPdf, IReadOnlyDictionary<int, string> Colonnes,
-    IReadOnlyList<LigneLue> Lignes, int OngletsAvecComptes = 1);
+    IReadOnlyList<LigneLue> Lignes, int OngletsAvecComptes = 1, ModeleFichier Modele = ModeleFichier.Libre, EnTeteFichier? EnTete = null);
+
+/// <summary>Mise en page reconnue : états SIGOBE « Situation d'exécution annexe EPN » (dépenses) et « … des recettes ».</summary>
+public enum ModeleFichier { Libre, SigobeAnnexe, SigobeRecettes }
+
+/// <summary>Ce que l'en-tête d'un état SIGOBE dit de lui-même.</summary>
+public sealed record EnTeteFichier(int? Exercice, string? CodeEpn, string? NomEpn, DateOnly? DateComptable);
 
 /// <summary>
 /// Lit un classeur Excel ou un PDF et en extrait les lignes portant un code de compte à 6 chiffres (suffixe « -1 » toléré :
@@ -67,10 +73,19 @@ public static partial class LecteurTableaux
         return null;
     }
 
+    /// <summary>Taux des états SIGOBE : « 98.5 », « 90.25 » ; un ou deux chiffres après le point ne peuvent pas être des milliers.</summary>
+    [GeneratedRegex(@"^-?\d+\.\d{1,2}$")]
+    private static partial Regex DecimalAPoint();
+
+    /// <summary>« - 5 808 422 » : signe moins détaché du nombre (états SIGOBE).</summary>
+    [GeneratedRegex(@"^-\s+(?=\d)")]
+    private static partial Regex MoinsDetache();
+
     internal static bool LireNombre(string texte, out decimal valeur)
     {
         valeur = 0m;
-        var t = texte.Trim();
+        var t = MoinsDetache().Replace(texte.Trim(), "-");
+        if (DecimalAPoint().IsMatch(t)) return decimal.TryParse(t, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valeur);
         if (VirguleAmbigue().IsMatch(t) || !NombreFrancais().IsMatch(t)) return false;
         return decimal.TryParse(t.Replace(" ", "").Replace(" ", "").Replace(" ", ""), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, Fr, out valeur);
     }
@@ -172,12 +187,20 @@ public static partial class LecteurTableaux
         var bords = new List<double>();
         var brutes = new List<(int Numero, string Code, Population Population, string Libelle, List<(double Droite, decimal Montant)> Montants, List<string> Illisibles)>();
         var population = Population.Permanent;
+        var horsPersonnel = false;
+        bool QueDesNombres(List<CellulePdf> l) => l.Count > 0 && l.All(c => LireNombre(c.Texte, out _) || c.Texte == "-");
+        bool SansNombre(List<CellulePdf> l) => l.All(c => !LireNombre(c.Texte, out _) && !ResembleAUnMontant().IsMatch(c.Texte));
+        bool AvecCode(List<CellulePdf> l) => l.Any(c => Code(c.Texte) is not null);
         for (var i = 0; i < lignesTexte.Count; i++)
         {
             var cellules = lignesTexte[i];
             var index = cellules.FindIndex(c => Code(c.Texte) is not null);
             if (index < 0)
             {
+                var premier = string.Join(" ", cellules.Select(c => c.Texte));
+                // États SIGOBE : seule la catégorie « 1 Personnel » intéresse la fiche ; « 2 Biens et services », « 4 Investissements »… sont ignorées.
+                if (CategorieHorsPersonnel().IsMatch(premier)) horsPersonnel = true;
+                else if (CategoriePersonnel().IsMatch(premier)) horsPersonnel = false;
                 if (PopulationDuTitre(string.Join(" ", cellules.Select(c => c.Texte))) is Population p) population = p;
                 continue;
             }
@@ -185,12 +208,37 @@ public static partial class LecteurTableaux
             var montants = new List<(double, decimal)>();
             var libelle = new List<string>();
             var illisibles = new List<string>();
-            foreach (var c in cellules.Skip(index + 1))
+            void Lire(IEnumerable<CellulePdf> suite)
             {
-                if (LireNombre(c.Texte, out var m)) { montants.Add((c.Droite, m)); bords.Add(c.Droite); }
-                else if (ResembleAUnMontant().IsMatch(c.Texte) && c.Texte != "-") illisibles.Add(c.Texte);
-                else if (montants.Count == 0) libelle.Add(c.Texte);
+                foreach (var c in suite)
+                {
+                    if (LireNombre(c.Texte, out var m)) { montants.Add((c.Droite, m)); bords.Add(c.Droite); }
+                    else if (ResembleAUnMontant().IsMatch(c.Texte) && c.Texte != "-") illisibles.Add(c.Texte);
+                    else if (montants.Count == 0) libelle.Add(c.Texte);
+                }
             }
+            Lire(cellules.Skip(index + 1));
+            if (montants.Count == 0 && illisibles.Count == 0)
+            {
+                // Libellé replié sur plusieurs lignes : les montants sont sur une ligne suivante, sans texte.
+                var suite = new List<string>();
+                for (var j = i + 1; j < Math.Min(lignesTexte.Count, i + 4) && !AvecCode(lignesTexte[j]); j++)
+                {
+                    if (QueDesNombres(lignesTexte[j]))
+                    {
+                        libelle.AddRange(suite);
+                        Lire(lignesTexte[j]);
+                        i = j;
+                        if (i + 1 < lignesTexte.Count && !AvecCode(lignesTexte[i + 1]) && SansNombre(lignesTexte[i + 1])
+                            && !char.IsDigit(lignesTexte[i + 1][0].Texte[0]))
+                            libelle.AddRange(lignesTexte[++i].Select(c => c.Texte));
+                        break;
+                    }
+                    if (!SansNombre(lignesTexte[j])) break;
+                    suite.AddRange(lignesTexte[j].Select(c => c.Texte));
+                }
+            }
+            if (horsPersonnel) continue;
             brutes.Add((i + 1, code, forcee ?? population, string.Join(" ", libelle), montants, illisibles));
         }
         if (brutes.Count == 0) throw new ErreurMetier("Aucun code de compte trouvé dans ce PDF.");
@@ -206,8 +254,51 @@ public static partial class LecteurTableaux
             foreach (var (droite, montant) in b.Montants) d[Colonne(droite)] = d.GetValueOrDefault(Colonne(droite)) + montant;
             return new LigneLue(b.Numero, b.Code, b.Population, b.Libelle, d, b.Illisibles);
         }).ToList();
-        var colonnes = Enumerable.Range(1, centres.Count).ToDictionary(c => c, c => $"Colonne {c}");
-        return new TableauLu([], null, true, colonnes, lignes);
+        var texte = string.Join("\n", lignesTexte.Take(12).Select(l => string.Join(" ", l.Select(c => c.Texte))));
+        var modele = Sans(texte).Contains("situation d'execution annexe epn") ? ModeleFichier.SigobeAnnexe
+            : Sans(texte).Contains("execution des recettes") ? ModeleFichier.SigobeRecettes : ModeleFichier.Libre;
+        string[] noms = modele switch
+        {
+            ModeleFichier.SigobeAnnexe => ["Voté", "Actuel (A)", "Dépenses engagées saisies (B)", "Engagements visés CF", "Taux d'engagement (%)",
+                "Liquidations visées CF", "OP émis", "OP visés CF", "OP pris en charge", "Taux de prise en charge (%)", "Disponible (A-B)"],
+            ModeleFichier.SigobeRecettes => ["Budget voté", "Budget actuel (A)", "Recette émise (B)", "Taux (B/A)", "Recette visée CB", "Recette PEC", "Disponible (A-B)"],
+            _ => [],
+        };
+        var colonnes = Enumerable.Range(1, centres.Count).ToDictionary(c => c, c => noms.Length == centres.Count ? noms[c - 1] : $"Colonne {c}");
+        return new TableauLu([], null, true, colonnes, lignes, 1, noms.Length == centres.Count ? modele : ModeleFichier.Libre, EnTete(texte));
+    }
+
+    [GeneratedRegex(@"^\d\s+(Biens et services|Investissements?|Transferts)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex CategorieHorsPersonnel();
+
+    [GeneratedRegex(@"^\d\s+Personnel\b", RegexOptions.IgnoreCase)]
+    private static partial Regex CategoriePersonnel();
+
+    [GeneratedRegex(@"Exercice\s*:\s*(\d{4})")]
+    private static partial Regex ExerciceEnTete();
+
+    [GeneratedRegex(@"Date Comptable\s*:\s*(\d{2}/\d{2}/\d{4})")]
+    private static partial Regex DateEnTete();
+
+    [GeneratedRegex(@"(?:EPN|Unité Administrative)\s*:\s*(\d{6,})\s+([^\n]+)")]
+    private static partial Regex EpnEnTete();
+
+    private static EnTeteFichier? EnTete(string texte)
+    {
+        var x = ExerciceEnTete().Match(texte);
+        var d = DateEnTete().Match(texte);
+        var e = EpnEnTete().Match(texte);
+        if (!x.Success && !d.Success && !e.Success) return null;
+        return new EnTeteFichier(x.Success ? int.Parse(x.Groups[1].Value, CultureInfo.InvariantCulture) : null,
+            e.Success ? e.Groups[1].Value : null, e.Success ? e.Groups[2].Value.Trim() : null,
+            d.Success && DateOnly.TryParseExact(d.Groups[1].Value, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null);
+    }
+
+    /// <summary>Minuscules sans accents, apostrophes droites.</summary>
+    private static string Sans(string texte)
+    {
+        var decompose = texte.ToLowerInvariant().Replace('’', '\'').Normalize(System.Text.NormalizationForm.FormD);
+        return new string(decompose.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
     }
 
     /// <summary>Regroupe les mots proches (« 1 », « 250 », « 000 ») en une cellule ; un grand écart ouvre une nouvelle cellule.</summary>
@@ -233,7 +324,7 @@ public static partial class LecteurTableaux
     private static bool Fusionnable(string avant, string mot)
     {
         if (Code(avant) is not null || Code(mot) is not null) return false;
-        if (LireNombre(avant, out _)) return Regex.IsMatch(mot, @"^\d{3}(,\d+)?$") && !avant.Contains(',');
+        if (LireNombre(avant, out _)) return Regex.IsMatch(mot, @"^\d{3}(,\d+)?$") && !avant.Contains(',') && !avant.Contains('.');
         return true;
     }
 }

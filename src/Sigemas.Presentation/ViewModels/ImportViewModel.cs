@@ -70,13 +70,16 @@ public sealed partial class ImportViewModel : ViewModelBase
         Executer(() => Lire(value));
     }
 
+    /// <summary>Dernier fichier lu : sa mise en page fixe les correspondances proposées.</summary>
+    private TableauLu? _tableau;
+
     private bool EstPdf => Path.GetExtension(_nomFichier ?? "").Equals(".pdf", StringComparison.OrdinalIgnoreCase);
 
     private void PreparerColonnes()
     {
         _chargement = true;
         Colonnes.Clear();
-        var defauts = Correspondances.ParDefaut(Type, EstPdf);
+        var defauts = _tableau is null ? Correspondances.ParDefaut(Type, EstPdf) : Correspondances.ParDefaut(Type, _tableau);
         foreach (var d in Correspondances.Attendues(Type))
             Colonnes.Add(new ChoixColonne(d, Relancer)
             {
@@ -116,7 +119,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         if (_contenu is null || _nomFichier is null) return;
         Analyse = null;
         Resume = null;
-        var tableau = LecteurTableaux.Lire(_nomFichier, _contenu, onglet, ServiceImports.OngletsPreferes(Type));
+        var tableau = _tableau = LecteurTableaux.Lire(_nomFichier, _contenu, onglet, ServiceImports.OngletsPreferes(Type));
         _chargement = true;
         Onglets.Clear();
         foreach (var o in tableau.Onglets) Onglets.Add(o);
