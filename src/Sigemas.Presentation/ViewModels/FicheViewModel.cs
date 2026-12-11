@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using Sigemas.Donnees.Echanges;
 using Sigemas.Donnees.Entites;
 using Sigemas.Donnees.Services;
 using Sigemas.Etats;
@@ -205,4 +206,45 @@ public sealed partial class FicheViewModel : ViewModelBase
         service.JournaliserExport(_exerciceId, _epnId, chemin);
         Information = $"Fiche exportée : {chemin}";
     });
+
+    /// <summary>M9 : courrier de mesures nouvelles en Word, pour signature.</summary>
+    [RelayCommand]
+    private void ExporterCourrier() => Executer(() =>
+    {
+        Information = null;
+        var chemin = _dialogues.ChoisirEmplacement("Document Word (*.docx)|*.docx", NomsFichiers.Courrier(_codeEpn, _exerciceN1));
+        if (chemin is null) return;
+        using var db = _fabrique.Ouvrir();
+        var service = new ServiceEtats(db);
+        var contenu = new MemoryStream();
+        CourrierWord.Ecrire(service.Courrier(_exerciceId, _epnId), contenu);
+        Ecrire(chemin, contenu.ToArray());
+        service.JournaliserExport(_exerciceId, _epnId, chemin);
+        Information = $"Courrier enregistré : {chemin}";
+    });
+
+    /// <summary>ADR-002 : paquet d'échange de l'EPN, à transmettre au poste qui consolide.</summary>
+    [RelayCommand]
+    private void ExporterPaquet() => Executer(() =>
+    {
+        Information = null;
+        var chemin = _dialogues.ChoisirEmplacement("Paquet SIGEMAS (*.sgp)|*.sgp", ServicePaquets.NomFichier(_codeEpn, _exerciceN1, DateTime.Now));
+        if (chemin is null) return;
+        using var db = _fabrique.Ouvrir();
+        var (octets, resume) = new ServicePaquets(db).Exporter(_exerciceId, _epnId);
+        Ecrire(chemin, octets);
+        Information = $"Paquet enregistré : {chemin} ({resume.Agents} agent(s), {resume.Mouvements} mouvement(s)). Empreinte SHA-256 : {resume.Empreinte}";
+    });
+
+    private static void Ecrire(string chemin, byte[] octets)
+    {
+        try
+        {
+            File.WriteAllBytes(chemin, octets);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier("Impossible d'écrire le fichier : il est peut-être ouvert dans un autre programme.");
+        }
+    }
 }

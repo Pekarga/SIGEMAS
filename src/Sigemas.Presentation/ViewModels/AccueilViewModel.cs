@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Sigemas.Donnees.Echanges;
 using Sigemas.Donnees.Entites;
 using Sigemas.Donnees.Services;
 using Sigemas.Imports;
@@ -43,10 +44,17 @@ public sealed partial class AccueilViewModel : ViewModelBase
 
     [ObservableProperty] private string? _information;
 
+    /// <summary>Récapitulatif, synthèse par ministère et cadrage de l'exercice choisi.</summary>
+    [ObservableProperty] private SynthesesViewModel? _syntheses;
+
     public bool EnModification => EpnEnModification is not null;
     public string TitreFormulaire => EpnEnModification is { } e ? $"Modifier l'EPN {e.Code}" : "Ajouter un EPN";
 
-    partial void OnExerciceChoisiChanged(Exercice? value) => ChargerEpns();
+    partial void OnExerciceChoisiChanged(Exercice? value)
+    {
+        ChargerEpns();
+        Syntheses = value is null || _fabrique.Session is null ? null : new SynthesesViewModel(_fabrique, Dialogues, value.Id);
+    }
 
     private void ChargerExercices(int? choisir)
     {
@@ -160,5 +168,29 @@ public sealed partial class AccueilViewModel : ViewModelBase
         int n;
         using (var db = _fabrique.Ouvrir()) n = new ServiceImports(db).ImporterGrille(nom, Path.GetFileName(chemin), contenu, null);
         Information = $"Grille « {nom.Trim()} » importée : {n} indices.";
+    });
+
+    /// <summary>ADR-002 : remplace les données d'un EPN par celles d'un paquet reçu d'un autre poste, après confirmation.</summary>
+    [RelayCommand]
+    private void ImporterPaquet() => Executer(() =>
+    {
+        Information = null;
+        var chemin = Dialogues.ChoisirFichier("Paquet SIGEMAS (*.sgp)|*.sgp");
+        if (chemin is null) return;
+        byte[] contenu;
+        try { contenu = File.ReadAllBytes(chemin); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier("Impossible de lire le fichier : il est peut-être ouvert dans un autre programme.");
+        }
+        ResumePaquet r;
+        using (var db = _fabrique.Ouvrir()) r = new ServicePaquets(db).Lire(contenu);
+        var question = $"Paquet de {r.CodeEpn} ({r.Sigle}), exercice {r.ExerciceN1}, émis par {r.Emetteur} sur {r.Poste} le {r.LeUtc.ToLocalTime():dd/MM/yyyy à HH:mm} : "
+            + $"{r.Agents} agent(s), {r.Mouvements} mouvement(s).{Environment.NewLine}Empreinte SHA-256 : {r.Empreinte}{Environment.NewLine}{Environment.NewLine}"
+            + $"Les données de {r.CodeEpn} sur ce poste seront remplacées par celles du paquet. Continuer ?";
+        if (!Dialogues.Confirmer(question)) return;
+        using (var db = _fabrique.Ouvrir()) new ServicePaquets(db).Importer(contenu);
+        ChargerEpns(EpnChoisi?.Id);
+        Information = $"Paquet de {r.CodeEpn} importé ({r.Mouvements} mouvement(s)).";
     });
 }

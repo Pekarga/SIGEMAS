@@ -1,8 +1,11 @@
 <UserControl x:Class="Sigemas.App.Vues.AccueilVue"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Sigemas.App">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
+        <local:NonNulVersVisibilite x:Key="NonNul" />
+        <local:Inverse x:Key="Inverse" />
     </UserControl.Resources>
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
@@ -10,7 +13,35 @@
             <TextBlock Text="{Binding Utilisateur, StringFormat='  · connecté : {0}'}" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="Gray" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Foreground="DarkGreen" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+        <GroupBox DockPanel.Dock="Bottom" Header="Synthèses de l'exercice" Margin="0,8,0,0" DataContext="{Binding Syntheses}"
+                  Visibility="{Binding Converter={StaticResource NonNul}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Section : " VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SectionChoisie}" DisplayMemberPath="Libelle" Width="380" />
+                    <Button Content="Récapitulatif / synthèse en Excel…" Command="{Binding ExporterExcelCommand}" Margin="8,0,0,0" />
+                    <Button Content="… en PDF…" Command="{Binding ExporterPdfCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="Cadrage : transmis " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding CadrageTransmis}" Width="120" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                    <TextBlock Text=" mesures nouvelles " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding MesuresNouvelles}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                    <TextBlock Text=" transferts de solde " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding TransfertsSolde}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                    <TextBlock Text=" additionnelles " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding MesuresAdditionnelles}" Width="100" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                    <TextBlock Text=" sorties de carrière " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding SortiesCarriere}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                    <TextBlock Text="{Binding NouveauCadrage, StringFormat='  nouveau cadrage : {0}'}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <Button Content="Enregistrer le cadrage" Command="{Binding EnregistrerCadrageCommand}" Margin="8,0,0,0"
+                            Visibility="{Binding PeutModifierCadrage, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+                <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+            </StackPanel>
+        </GroupBox>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" />
@@ -19,6 +50,7 @@
             </Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="Exercice" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Bottom" Content="Importer un paquet d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
                 <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"

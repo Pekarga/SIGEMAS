@@ -19,6 +19,8 @@
             <Button Content="Rouvrir la fiche…" Command="{Binding RouvrirCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
             <Button Content="Exporter en Excel…" Command="{Binding ExporterExcelCommand}" Margin="24,0,0,0" />
             <Button Content="Exporter en PDF…" Command="{Binding ExporterPdfCommand}" />
+            <Button Content="Courrier Word…" Command="{Binding ExporterCourrierCommand}" ToolTip="Courrier de mesures nouvelles au Directeur Général de l'EPN" />
+            <Button Content="Paquet d'échange…" Command="{Binding ExporterPaquetCommand}" ToolTip="Fichier à transmettre au poste qui consolide" />
             <TextBlock Text="{Binding Total.Projet, StringFormat='Total projet N+1 : {0:N0} FCFA', ConverterCulture=fr-FR}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="16,0,0,0" />
         </StackPanel>
         <Grid Grid.Row="1">
@@ -98,11 +100,15 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <TextBlock Text="Historique des évènements majeurs" FontWeight="SemiBold" />
                         <TextBox Grid.Row="1" Text="{Binding Evenements}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
                         <TextBlock Grid.Row="2" Text="Commentaire général" FontWeight="SemiBold" Margin="0,4,0,0" />
                         <TextBox Grid.Row="3" Text="{Binding Commentaire}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                        <TextBlock Grid.Row="4" Text="Prise en compte des observations DCB" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <TextBox Grid.Row="5" Text="{Binding PriseEnCompte}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
                     </Grid>
                 </Grid>
             </TabItem>
