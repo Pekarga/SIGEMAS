@@ -22,6 +22,8 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
     public DbSet<Affectation> Affectations => Set<Affectation>();
     public DbSet<EntreeJournal> Journal => Set<EntreeJournal>();
+    public DbSet<VersionFiche> VersionsFiche => Set<VersionFiche>();
+    public DbSet<CommentaireAlerte> CommentairesAlerte => Set<CommentaireAlerte>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
@@ -93,7 +95,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
 
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
-        => builder.AddInterceptors(new GardeCampagneCloturee());
+        => builder.AddInterceptors(new GardeCampagneCloturee(), new GardeFicheValidee());
 
     /// <summary>
     /// Contexte sur la base SQLite locale du poste (un fichier par installation).
@@ -153,6 +155,22 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.HasIndex(x => x.Identifiant).IsUnique();
             e.Property(x => x.Identifiant).HasMaxLength(60);
             e.HasOne<Utilisateur>().WithMany().HasForeignKey(x => x.ChefEquipeId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<VersionFiche>(e =>
+        {
+            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Numero }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.MotifReouverture).HasMaxLength(500);
+        });
+        m.Entity<CommentaireAlerte>(e =>
+        {
+            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Code, x.Cle }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Code).HasMaxLength(10);
+            e.Property(x => x.Cle).HasMaxLength(60);
+            e.Property(x => x.Texte).HasMaxLength(2000);
         });
         m.Entity<EntreeJournal>(e =>
         {

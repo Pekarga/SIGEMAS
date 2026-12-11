@@ -49,6 +49,27 @@ public class ServiceCampagne(SigemasContext db)
         db.SaveChanges();
     }
 
+    /// <summary>
+    /// Change les paramètres d'une campagne ouverte. CI-15 : les fiches déjà validées passent « à revoir »
+    /// (leur version garde les paramètres d'origine). Renvoie les codes des EPN concernés.
+    /// </summary>
+    public IReadOnlyList<string> ModifierParametres(int campagneId, ParametresCampagne nouveaux)
+    {
+        Droits.ExigerAdministrateur(db);
+        var campagne = db.Campagnes.SingleOrDefault(c => c.Id == campagneId)
+            ?? throw new ErreurMetier($"Campagne {campagneId} introuvable.");
+        if (nouveaux.ExerciceN1 != campagne.ExerciceN1)
+            throw new ErreurMetier("Les paramètres doivent porter sur l'exercice de la campagne.");
+        campagne.Parametres = nouveaux;
+        var dernieres = db.VersionsFiche.Where(v => v.CampagneId == campagneId).AsEnumerable()
+            .GroupBy(v => v.EpnId).Select(g => g.MaxBy(v => v.Numero)!)
+            .Where(v => v.Statut == StatutFiche.Validee).ToList();
+        foreach (var v in dernieres) v.Statut = StatutFiche.ARevoir;
+        db.SaveChanges();
+        var ids = dernieres.Select(v => v.EpnId).ToList();
+        return db.Epns.AsNoTracking().Where(e => ids.Contains(e.Id)).Select(e => e.Code).OrderBy(c => c).ToList();
+    }
+
     private void CopierEpnEtAgents(int source, int cible)
     {
         var epns = db.Epns.AsNoTracking().Where(e => e.CampagneId == source).ToList();

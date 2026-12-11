@@ -121,6 +121,49 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Campagnes");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Auteur")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CampagneId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Cle")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Le")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Texte")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("CampagneId", "EpnId", "Code", "Cle")
+                        .IsUnique();
+
+                    b.ToTable("CommentairesAlerte");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Compte", b =>
                 {
                     b.Property<string>("Code")
@@ -481,6 +524,54 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Utilisateurs");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.VersionFiche", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CampagneId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FicheJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MotifReouverture")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ParametresJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValideeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ValideePar")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("CampagneId", "EpnId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("VersionsFiche");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Affectation", b =>
                 {
                     b.HasOne("Sigemas.Donnees.Entites.Utilisateur", null)
@@ -491,6 +582,21 @@ namespace Sigemas.Donnees.Migrations
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                        .WithMany()
+                        .HasForeignKey("CampagneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
                 {
                     b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
                         .WithMany()
@@ -596,6 +702,21 @@ namespace Sigemas.Donnees.Migrations
                         .WithMany()
                         .HasForeignKey("ChefEquipeId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.VersionFiche", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                        .WithMany()
+                        .HasForeignKey("CampagneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.MouvementSaisi", b =>
