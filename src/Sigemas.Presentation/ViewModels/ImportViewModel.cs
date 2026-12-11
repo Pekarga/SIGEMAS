@@ -58,8 +58,10 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     partial void OnTypeChanged(TypeImport value)
     {
-        PreparerColonnes();
-        Relancer();
+        Analyse = null;
+        Resume = null;
+        if (_contenu is null) PreparerColonnes();
+        else Executer(() => Lire(null));
     }
 
     partial void OnOngletChanged(string? value)
@@ -114,7 +116,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         if (_contenu is null || _nomFichier is null) return;
         Analyse = null;
         Resume = null;
-        var tableau = LecteurTableaux.Lire(_nomFichier, _contenu, onglet);
+        var tableau = LecteurTableaux.Lire(_nomFichier, _contenu, onglet, ServiceImports.OngletsPreferes(Type));
         _chargement = true;
         Onglets.Clear();
         foreach (var o in tableau.Onglets) Onglets.Add(o);
@@ -132,6 +134,8 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     private void Analyser()
     {
+        Analyse = null;
+        Resume = null;
         using var db = _fabrique.Ouvrir();
         Analyse = new ServiceImports(db).Analyser(_exerciceId, _epnId, Type, _nomFichier!, _contenu!, EstPdf ? null : Onglet, Correspondance());
         var a = Analyse;
@@ -147,7 +151,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         var question = Analyse.DejaImporte is null
             ? $"Intégrer {Analyse.LignesRetenues} lignes de « {Analyse.NomFichier} » ?"
             : $"{Analyse.DejaImporte}\nL'importer à nouveau ?";
-        if (Type == TypeImport.Solde) question += "\nLes mouvements d'un import précédent des données de la Solde seront annulés et remplacés.";
+        if (Analyse.Type == TypeImport.Solde) question += "\nLes mouvements d'un import précédent des données de la Solde seront annulés et remplacés.";
         if (!_dialogues.Confirmer(question)) return;
         using (var db = _fabrique.Ouvrir())
             new ServiceImports(db).Integrer(_exerciceId, _epnId, Analyse, _contenu, EstPdf ? null : Onglet, Correspondance());

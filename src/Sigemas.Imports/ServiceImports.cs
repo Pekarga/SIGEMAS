@@ -75,7 +75,7 @@ public sealed class ServiceImports(SigemasContext db)
         if (contenu.Length == 0) throw new ErreurMetier("Le fichier est vide.");
         var choisies = colonnes.Where(c => Correspondances.Attendues(type).Contains(c.Key)).ToDictionary();
         if (choisies.Count == 0) throw new ErreurMetier("Indiquez au moins une colonne à importer.");
-        var tableau = LecteurTableaux.Lire(nomFichier, contenu, onglet);
+        var tableau = LecteurTableaux.Lire(nomFichier, contenu, onglet, OngletsPreferes(type));
         var comptes = db.Comptes.AsNoTracking().Select(c => new { c.Code, c.Population }).AsEnumerable().Select(c => (c.Code, c.Population)).ToHashSet();
 
         var totauxFichier = choisies.Keys.ToDictionary(d => d, _ => 0m);
@@ -87,11 +87,15 @@ public sealed class ServiceImports(SigemasContext db)
             foreach (var (d, m) in montants) totauxFichier[d] += m;
             if (groupe.Count() > 1) remarques.Add($"Le compte {groupe.Key.Code} ({groupe.Key.Population}) figure {groupe.Count()} fois : montants cumulés.");
             var premiere = groupe.First();
+            var illisible = groupe.SelectMany(l => l.Illisibles).FirstOrDefault();
             string? rejet = !comptes.Contains(groupe.Key) ? "Compte inconnu de la nomenclature"
+                : illisible is not null ? $"Montant illisible « {illisible} »"
                 : type == TypeImport.Budget && montants.Values.Any(m => m < 0) ? "Montant négatif"
                 : null;
             lignes.Add(new LigneAnalysee(premiere.Numero, premiere.Code, premiere.Population, premiere.Libelle, montants, rejet));
         }
+        if (tableau.OngletsAvecComptes > 1)
+            remarques.Insert(0, $"Le classeur a {tableau.OngletsAvecComptes} onglets avec des comptes : vérifiez l'onglet choisi (« {tableau.Onglet} »).");
         var totauxRetenus = choisies.Keys.ToDictionary(d => d, d => lignes.Where(l => l.Rejet is null).Sum(l => l.Montants[d]));
 
         var empreinte = Convert.ToHexString(SHA256.HashData(contenu));
@@ -166,8 +170,9 @@ public sealed class ServiceImports(SigemasContext db)
         foreach (var l in lignes)
             foreach (var (donnee, montant) in l.Montants.Where(m => Franc(m.Value) != 0m))
             {
-                var m = new MontantForfaitaire(Correspondances.TypeMouvement(donnee), Sens.Entree, new DateOnly(n1, 1, 1),
-                    new CleCompte(l.Code, l.Population), Franc(montant), Periode.Encours);
+                // Un montant négatif communiqué par la Solde est une diminution : sortie du même montant.
+                var m = new MontantForfaitaire(Correspondances.TypeMouvement(donnee), montant < 0 ? Sens.Sortie : Sens.Entree, new DateOnly(n1, 1, 1),
+                    new CleCompte(l.Code, l.Population), Franc(Math.Abs(montant)), Periode.Encours);
                 var saisi = mouvements.Ajouter(exerciceId, epnId, null, m);
                 saisi.FichierImporteId = fichier.Id;
                 db.SaveChanges();
@@ -195,6 +200,10 @@ public sealed class ServiceImports(SigemasContext db)
         transaction.Commit();
         return indices.Count;
     }
+
+    /// <summary>Onglet proposé d'office : fiche « …_BP_… » pour le budget, « Données de la Solde » pour la Solde.</summary>
+    public static IReadOnlyList<string> OngletsPreferes(TypeImport type)
+        => type == TypeImport.Budget ? ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"] : ["SOLDE"];
 
     private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
 }

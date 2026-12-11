@@ -8,10 +8,14 @@ using UglyToad.PdfPig.Content;
 namespace Sigemas.Imports;
 
 /// <summary>Ligne utile d'un fichier importé : un code de compte, son libellé et les montants trouvés, par colonne.</summary>
-public sealed record LigneLue(int Numero, string Code, Population Population, string Libelle, IReadOnlyDictionary<int, decimal> Montants);
+/// <param name="Illisibles">Valeurs qui ressemblent à un montant mais ne se lisent pas sans ambiguïté (« 250,000 », « 1.234.567 »).</param>
+public sealed record LigneLue(int Numero, string Code, Population Population, string Libelle, IReadOnlyDictionary<int, decimal> Montants,
+    IReadOnlyList<string> Illisibles);
 
 /// <param name="Colonnes">Colonnes contenant des montants : numéro → intitulé affiché (« C · Budget voté 2026 », « Colonne 2 »).</param>
-public sealed record TableauLu(IReadOnlyList<string> Onglets, string? Onglet, bool EstPdf, IReadOnlyDictionary<int, string> Colonnes, IReadOnlyList<LigneLue> Lignes);
+/// <param name="OngletsAvecComptes">Nombre d'onglets du classeur contenant des codes de compte (1 pour un PDF).</param>
+public sealed record TableauLu(IReadOnlyList<string> Onglets, string? Onglet, bool EstPdf, IReadOnlyDictionary<int, string> Colonnes,
+    IReadOnlyList<LigneLue> Lignes, int OngletsAvecComptes = 1);
 
 /// <summary>
 /// Lit un classeur Excel ou un PDF et en extrait les lignes portant un code de compte à 6 chiffres (suffixe « -1 » toléré :
@@ -27,14 +31,22 @@ public static partial class LecteurTableaux
     [GeneratedRegex(@"^-?\d{1,3}([   ]\d{3})+(,\d+)?$|^-?\d+(,\d+)?$")]
     private static partial Regex NombreFrancais();
 
-    public static TableauLu Lire(string nomFichier, byte[] contenu, string? onglet = null)
+    /// <summary>« 250,000 » ou « 1,250,000 » : virgule suivie de 3 chiffres, milliers à l'anglaise ou décimales ? On ne devine pas.</summary>
+    [GeneratedRegex(@"^-?\d{1,3}(,\d{3})+$")]
+    private static partial Regex VirguleAmbigue();
+
+    [GeneratedRegex(@"^-?[\d\s.,]*\d[\d\s.,]*$")]
+    private static partial Regex ResembleAUnMontant();
+
+    /// <param name="preferes">Mots recherchés dans le nom des onglets quand aucun n'est choisi (« BP », « SOLDE »…).</param>
+    public static TableauLu Lire(string nomFichier, byte[] contenu, string? onglet = null, IReadOnlyList<string>? preferes = null)
     {
         var extension = Path.GetExtension(nomFichier).ToLowerInvariant();
         try
         {
             return extension switch
             {
-                ".xlsx" or ".xlsm" => LireExcel(contenu, onglet),
+                ".xlsx" or ".xlsm" => LireExcel(contenu, onglet, preferes ?? []),
                 ".pdf" => LirePdf(contenu),
                 _ => throw new ErreurMetier("Format de fichier non pris en charge : utilisez un classeur Excel (.xlsx) ou un PDF."),
             };
@@ -59,7 +71,7 @@ public static partial class LecteurTableaux
     {
         valeur = 0m;
         var t = texte.Trim();
-        if (!NombreFrancais().IsMatch(t)) return false;
+        if (VirguleAmbigue().IsMatch(t) || !NombreFrancais().IsMatch(t)) return false;
         return decimal.TryParse(t.Replace(" ", "").Replace(" ", "").Replace(" ", ""), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, Fr, out valeur);
     }
 
@@ -69,15 +81,17 @@ public static partial class LecteurTableaux
         return m.Success ? (m.Groups[1].Value, m.Groups[2].Success ? Population.Permanent : null) : null;
     }
 
-    private static TableauLu LireExcel(byte[] contenu, string? onglet)
+    private static TableauLu LireExcel(byte[] contenu, string? onglet, IReadOnlyList<string> preferes)
     {
         using var wb = new XLWorkbook(new MemoryStream(contenu));
         var onglets = wb.Worksheets.Select(w => w.Name).ToList();
-        IXLWorksheet? feuille = null;
+        var avecComptes = wb.Worksheets.Where(w => LignesExcel(w).Count > 0).ToList();
+        IXLWorksheet? feuille;
         if (onglet is not null)
             feuille = wb.Worksheets.FirstOrDefault(w => w.Name == onglet) ?? throw new ErreurMetier($"L'onglet « {onglet} » n'existe pas dans ce classeur.");
         else
-            feuille = wb.Worksheets.FirstOrDefault(w => LignesExcel(w).Count > 0) ?? wb.Worksheets.First();
+            feuille = avecComptes.FirstOrDefault(w => preferes.Any(p => w.Name.Contains(p, StringComparison.OrdinalIgnoreCase)))
+                ?? avecComptes.FirstOrDefault() ?? wb.Worksheets.First();
         var lignes = LignesExcel(feuille);
         if (lignes.Count == 0) throw new ErreurMetier($"Aucun code de compte trouvé dans l'onglet « {feuille.Name} ».");
 
@@ -91,7 +105,7 @@ public static partial class LecteurTableaux
             var lettre = XLHelper.GetColumnLetterFromNumber(c);
             return intitule.Length > 0 ? $"{lettre} · {intitule}" : $"Colonne {lettre}";
         });
-        return new TableauLu(onglets, feuille.Name, false, colonnes, lignes);
+        return new TableauLu(onglets, feuille.Name, false, colonnes, lignes, avecComptes.Count);
     }
 
     private static List<LigneLue> LignesExcel(IXLWorksheet f)
@@ -111,12 +125,15 @@ public static partial class LecteurTableaux
             var colCode = cellCode.Cellule.Address.ColumnNumber;
             string libelle = "";
             var montants = new Dictionary<int, decimal>();
+            var illisibles = new List<string>();
             foreach (var c in cellules.Where(c => c.Address.ColumnNumber > colCode))
             {
+                var texte = Texte(c);
                 if (Montant(c) is decimal m) montants[c.Address.ColumnNumber] = m;
-                else if (libelle.Length == 0 && Texte(c) is { Length: > 1 } t && montants.Count == 0) libelle = t;
+                else if (ResembleAUnMontant().IsMatch(texte)) illisibles.Add(texte);
+                else if (libelle.Length == 0 && texte.Length > 1 && montants.Count == 0) libelle = texte;
             }
-            resultat.Add(new LigneLue(r.RowNumber(), code, forcee ?? population, libelle, montants));
+            resultat.Add(new LigneLue(r.RowNumber(), code, forcee ?? population, libelle, montants, illisibles));
         }
         return resultat;
     }
@@ -153,7 +170,7 @@ public static partial class LecteurTableaux
 
         // Les montants sont alignés à droite : on regroupe leurs bords droits en colonnes.
         var bords = new List<double>();
-        var brutes = new List<(int Numero, string Code, Population Population, string Libelle, List<(double Droite, decimal Montant)> Montants)>();
+        var brutes = new List<(int Numero, string Code, Population Population, string Libelle, List<(double Droite, decimal Montant)> Montants, List<string> Illisibles)>();
         var population = Population.Permanent;
         for (var i = 0; i < lignesTexte.Count; i++)
         {
@@ -167,12 +184,14 @@ public static partial class LecteurTableaux
             var (code, forcee) = Code(cellules[index].Texte)!.Value;
             var montants = new List<(double, decimal)>();
             var libelle = new List<string>();
+            var illisibles = new List<string>();
             foreach (var c in cellules.Skip(index + 1))
             {
                 if (LireNombre(c.Texte, out var m)) { montants.Add((c.Droite, m)); bords.Add(c.Droite); }
+                else if (ResembleAUnMontant().IsMatch(c.Texte) && c.Texte != "-") illisibles.Add(c.Texte);
                 else if (montants.Count == 0) libelle.Add(c.Texte);
             }
-            brutes.Add((i + 1, code, forcee ?? population, string.Join(" ", libelle), montants));
+            brutes.Add((i + 1, code, forcee ?? population, string.Join(" ", libelle), montants, illisibles));
         }
         if (brutes.Count == 0) throw new ErreurMetier("Aucun code de compte trouvé dans ce PDF.");
 
@@ -185,7 +204,7 @@ public static partial class LecteurTableaux
         {
             var d = new Dictionary<int, decimal>();
             foreach (var (droite, montant) in b.Montants) d[Colonne(droite)] = d.GetValueOrDefault(Colonne(droite)) + montant;
-            return new LigneLue(b.Numero, b.Code, b.Population, b.Libelle, d);
+            return new LigneLue(b.Numero, b.Code, b.Population, b.Libelle, d, b.Illisibles);
         }).ToList();
         var colonnes = Enumerable.Range(1, centres.Count).ToDictionary(c => c, c => $"Colonne {c}");
         return new TableauLu([], null, true, colonnes, lignes);
@@ -207,12 +226,14 @@ public static partial class LecteurTableaux
         return cellules;
     }
 
-    /// <summary>Un groupe de 3 chiffres ne se colle qu'à un nombre ; un mot ne se colle qu'à un mot (libellé).</summary>
+    /// <summary>
+    /// Un groupe de 3 chiffres ne se colle qu'à un nombre ; un mot proche d'un libellé s'y colle, même un nombre
+    /// (« Prime exceptionnelle 2026 ») : seuls les nombres séparés du libellé par un vrai écart sont des montants.
+    /// </summary>
     private static bool Fusionnable(string avant, string mot)
     {
-        var avantNombre = LireNombre(avant, out _);
-        var motNombre = Regex.IsMatch(mot, @"^\d{3}(,\d+)?$");
-        if (avantNombre) return motNombre && !avant.Contains(',');
-        return !LireNombre(mot, out _) && Code(avant) is null && Code(mot) is null;
+        if (Code(avant) is not null || Code(mot) is not null) return false;
+        if (LireNombre(avant, out _)) return Regex.IsMatch(mot, @"^\d{3}(,\d+)?$") && !avant.Contains(',');
+        return true;
     }
 }

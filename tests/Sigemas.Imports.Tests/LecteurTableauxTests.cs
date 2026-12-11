@@ -88,3 +88,39 @@ public class LecteurTableauxTests
         => Assert.Equal("Aucun texte lisible dans ce PDF (document scanné ?).",
             Assert.Throws<ErreurMetier>(() => LecteurTableaux.Lire("scan.pdf", Pdf())).Message);
 }
+
+public class LecteurTableauxRevueTests
+{
+    [Fact]
+    public void Pdf_AnneeDansLeLibelle_NeDecalePasLesColonnes()
+    {
+        var pdf = Pdf(
+            [G(40, "661100"), G(100, "Catégorie A"), D(400, "100"), D(500, "200")],
+            [G(40, "663920"), G(100, "Prime exceptionnelle 2026"), D(400, "1 000"), D(500, "2 000")]);
+        var t = LecteurTableaux.Lire("sigobe.pdf", pdf);
+        Assert.Equal(new Dictionary<int, decimal> { [1] = 1_000m, [2] = 2_000m }, t.Lignes[1].Montants);
+        Assert.Equal("Prime exceptionnelle 2026", t.Lignes[1].Libelle);
+        Assert.Equal(2, t.Colonnes.Count);
+    }
+
+    [Theory]
+    [InlineData("250,000")]
+    [InlineData("1,250,000")]
+    [InlineData("1.234.567")]
+    public void Excel_MontantAmbigu_SignaleEtNonLu(string texte)
+    {
+        var t = LecteurTableaux.Lire("f.xlsx", ClasseurFiche(f => Ligne(f, 20, "664300", "Cotisations CNPS", texte)));
+        var l = t.Lignes.Single(x => x.Code == "664300");
+        Assert.Empty(l.Montants);
+        Assert.Equal([texte], l.Illisibles);
+    }
+
+    [Fact]
+    public void Excel_OngletPrefere_SelonLeType()
+    {
+        var octets = ClasseurFiche(onglet: "OIPR_BP_2027", avant: "Sorties  2027 ");
+        Assert.Equal("OIPR_BP_2027", LecteurTableaux.Lire("f.xlsx", octets, null, ["BP", "FICHE"]).Onglet);
+        Assert.Equal("Sorties  2027 ", LecteurTableaux.Lire("f.xlsx", octets).Onglet);
+        Assert.Equal(2, LecteurTableaux.Lire("f.xlsx", octets).OngletsAvecComptes);
+    }
+}

@@ -8,9 +8,10 @@ namespace Sigemas.Imports.Tests;
 internal static class Fichiers
 {
     /// <summary>Classeur au format de la fiche « OIPR_BP » : A code, B libellé, C voté, D actuel, E exécution.</summary>
-    public static byte[] ClasseurFiche(Action<IXLWorksheet>? retouche = null, string onglet = "OIPR_BP_2027")
+    public static byte[] ClasseurFiche(Action<IXLWorksheet>? retouche = null, string onglet = "OIPR_BP_2027", string? avant = null)
     {
         using var wb = new XLWorkbook();
+        if (avant is not null) Ligne(wb.AddWorksheet(avant), 5, "661100", "Rappel glissement", 1, 2, 3);
         var f = wb.AddWorksheet(onglet);
         wb.AddWorksheet("Autre");
         f.Cell("C7").Value = "Budget voté 2026";

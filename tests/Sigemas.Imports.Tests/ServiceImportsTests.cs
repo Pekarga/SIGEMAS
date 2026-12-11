@@ -189,4 +189,30 @@ public class ServiceImportsTests : BaseDeTest
         using (var db = NouveauContexte("chef")) new ServiceValidation(db).Valider(c, e);
         Assert.Equal(GardeFicheValidee.Refus, Assert.Throws<ErreurMetier>(() => Integrer("aya", c, e, TypeImport.Budget, ClasseurFiche())).Message);
     }
+
+    [Fact]
+    public void Solde_MontantNegatif_DevientUneSortie()
+    {
+        var (c, e) = Preparer();
+        Integrer("aya", c, e, TypeImport.Solde, ClasseurSolde(-500_000m), "solde.xlsx");
+        using var db = NouveauContexte();
+        var l = new ServiceFiche(db).Calculer(c, e).Fiche.Lignes.Single(x => x.Compte.Cle == CleCompte.Permanent("661100"));
+        Assert.Equal((500_000m, 1_000_000m), (l.Sorties, l.Entrees));
+    }
+
+    [Fact]
+    public void Analyser_MontantIllisible_LigneRejetee()
+    {
+        var (c, e) = Preparer();
+        var a = Analyser("aya", c, e, TypeImport.Budget, ClasseurFiche(f => Ligne(f, 13, 661100, "Catégorie A", "1,250,000", 5, 6)));
+        Assert.Equal("Montant illisible « 1,250,000 »", a.Lignes.Single(l => l.Code == "661100").Rejet);
+    }
+
+    [Fact]
+    public void Analyser_PlusieursOngletsAvecComptes_Remarque()
+    {
+        var (c, e) = Preparer();
+        var a = Analyser("aya", c, e, TypeImport.Budget, ClasseurFiche(avant: "Sorties  2027 "));
+        Assert.Contains("Le classeur a 2 onglets avec des comptes : vérifiez l'onglet choisi (« OIPR_BP_2027 »).", a.Remarques);
+    }
 }

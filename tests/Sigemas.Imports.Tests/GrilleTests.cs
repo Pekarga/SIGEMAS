@@ -14,6 +14,7 @@ public class GrilleTests : BaseDeTest
     internal static byte[] ClasseurGrille(int indiceA7 = 1960)
     {
         using var wb = new XLWorkbook();
+        wb.AddWorksheet("PLAN").Cell("B2").Value = "Grille (statut général) ";
         var f = wb.AddWorksheet("Grille (statut général) ");
         f.Cell("A2").Value = " BAREME 2018 (Statut général)";
         f.Cell("A3").Value = "Classe";
@@ -27,6 +28,8 @@ public class GrilleTests : BaseDeTest
             for (var c = 0; c < indices[r].Length; c++) f.Cell(5 + r, 3 + c).Value = indices[r][c];
         }
         f.Cell(8, 3).Value = "Source : décret 2018";
+        f.Cell(10, 3).Value = "Montant par code poste";
+        f.Cell(11, 3).Value = 124;
         using var flux = new MemoryStream();
         wb.SaveAs(flux);
         return flux.ToArray();
