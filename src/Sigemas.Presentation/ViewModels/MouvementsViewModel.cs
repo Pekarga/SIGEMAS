@@ -17,18 +17,22 @@ public sealed partial class MouvementsViewModel : ViewModelBase
     private readonly IDialogues _dialogues;
     private readonly int _campagneId;
     private readonly int _epnId;
-    private readonly ParametresCampagne _parametres;
+    private ParametresCampagne? _parametres;
 
     public MouvementsViewModel(FabriqueContexte fabrique, IDialogues dialogues, int campagneId, int epnId)
     {
         (_fabrique, _dialogues, _campagneId, _epnId) = (fabrique, dialogues, campagneId, epnId);
-        using (var db = fabrique.Ouvrir())
-        {
-            _parametres = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
-            foreach (var a in new ServiceAgents(db).Lister(epnId)) Formulaire.Agents.Add(a);
-        }
         Formulaire.PropertyChanged += (_, _) => CalculerApercu();
-        Charger(null);
+        // Chargement sous Executer : une erreur s'affiche dans l'écran au lieu de laisser un onglet vide.
+        Executer(() =>
+        {
+            using (var db = fabrique.Ouvrir())
+            {
+                _parametres = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
+                foreach (var a in new ServiceAgents(db).Lister(epnId)) Formulaire.Agents.Add(a);
+            }
+            Charger(null);
+        });
     }
 
     public FormulaireMouvement Formulaire { get; } = new();
@@ -38,14 +42,15 @@ public sealed partial class MouvementsViewModel : ViewModelBase
     [ObservableProperty] private string? _apercu;
 
     /// <summary>Recharge la liste des agents (après une modification dans l'onglet Agents).</summary>
-    public void RafraichirAgents()
+    public void RafraichirAgents() => Executer(() =>
     {
         using var db = _fabrique.Ouvrir();
         var choisi = Formulaire.Agent?.Id;
         Formulaire.Agents.Clear();
         foreach (var a in new ServiceAgents(db).Lister(_epnId)) Formulaire.Agents.Add(a);
         Formulaire.Agent = Formulaire.Agents.FirstOrDefault(a => a.Id == choisi);
-    }
+        Charger(MouvementChoisi?.MouvementId);
+    });
 
     private void Charger(int? choisir)
     {
@@ -57,12 +62,13 @@ public sealed partial class MouvementsViewModel : ViewModelBase
 
     private void CalculerApercu()
     {
+        if (_parametres is null) return;
         try
         {
             var r = MoteurCalcul.Calculer(Formulaire.Construire(), _parametres);
             Apercu = $"Rappel N : {Format.Montant(r.Rappel.Total)} · Encours N+1 : {Format.Montant(r.Encours.Total)} · Total : {Format.Montant(r.Total.Total)}";
         }
-        catch (ErreurMetier)
+        catch (Exception e) when (e is ErreurMetier or OverflowException)
         {
             Apercu = null;
         }
@@ -82,11 +88,20 @@ public sealed partial class MouvementsViewModel : ViewModelBase
     {
         var chemin = _dialogues.ChoisirFichier("Pièces (*.pdf;*.jpg;*.png)|*.pdf;*.jpg;*.jpeg;*.png|Tous les fichiers|*.*");
         if (chemin is null) return;
-        var taille = new FileInfo(chemin).Length;
-        if (taille > TailleMaxPiece) throw new ErreurMetier("La pièce dépasse 20 Mo.");
-        if (taille == 0) throw new ErreurMetier("La pièce justificative est vide.");
+        byte[] contenu;
+        try
+        {
+            var taille = new FileInfo(chemin).Length;
+            if (taille > TailleMaxPiece) throw new ErreurMetier("La pièce dépasse 20 Mo.");
+            if (taille == 0) throw new ErreurMetier("La pièce justificative est vide.");
+            contenu = File.ReadAllBytes(chemin);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier($"Impossible de lire la pièce : {e.Message}");
+        }
         using var db = _fabrique.Ouvrir();
-        new ServiceMouvements(db).JoindrePiece(id, Path.GetFileName(chemin), File.ReadAllBytes(chemin));
+        new ServiceMouvements(db).JoindrePiece(id, Path.GetFileName(chemin), contenu);
     });
 
     [RelayCommand]

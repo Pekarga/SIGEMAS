@@ -56,9 +56,9 @@ public sealed partial class AgentsViewModel : ViewModelBase
         _idEnCours = value.Id;
         (Matricule, Nom, Emploi, Categorie) = (value.Matricule, value.Nom, value.Emploi ?? "", value.Categorie);
         Indice = value.Indice.ToString(Format.Fr);
-        (SoldeBase, Its, BrutImposable) = (Format.Montant(value.SoldeBase), Format.Montant(value.Its), Format.Montant(value.BrutImposable));
+        (SoldeBase, Its, BrutImposable) = (Format.MontantEditable(value.SoldeBase), Format.MontantEditable(value.Its), Format.MontantEditable(value.BrutImposable));
         Indemnites.Clear();
-        foreach (var i in value.Indemnites) Indemnites.Add(new LigneIndemnite { Code = i.CodeCompte, Montant = Format.Montant(i.Montant) });
+        foreach (var i in value.Indemnites) Indemnites.Add(new LigneIndemnite { Code = i.CodeCompte, Montant = Format.MontantEditable(i.Montant) });
     }
 
     [RelayCommand]

@@ -29,7 +29,7 @@ public sealed partial class FicheViewModel : ViewModelBase
             var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();
             PeutValider = fabrique.Session?.PeutValider(code) == true;
         }
-        Charger();
+        Executer(Charger);
     }
 
     public bool PeutValider { get; }
