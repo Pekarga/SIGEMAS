@@ -15,6 +15,7 @@ public class ServiceMouvements(SigemasContext db)
         if (!db.Epns.Any(e => e.Id == epnId && e.CampagneId == campagneId))
             throw new ErreurMetier("Cet EPN n'appartient pas à la campagne choisie.");
         Droits.ExigerSaisie(db, epnId);
+        ServiceControles.ControlerAjout(campagne.Parametres, agentId, m);
         if (agentId is int a && !db.Agents.Any(x => x.Id == a && x.EpnId == epnId))
             throw new ErreurMetier("Cet agent n'appartient pas à l'EPN choisi.");
 

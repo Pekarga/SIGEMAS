@@ -75,7 +75,7 @@ public class AnnulationTests : BaseDeTest
         using (var db = NouveauContexte())
         {
             var (_, epn) = AjouterEpn(db, c, "ENSEA");
-            autre = new ServiceMouvements(db).Ajouter(c, epn.Id, null, MouvementsTests.Glissement).Id;
+            autre = new ServiceMouvements(db).Ajouter(c, epn.Id, AgentDe(epn.Id), MouvementsTests.Glissement).Id;
         }
         using var db2 = NouveauContexte("aya");
         Assert.Throws<Sigemas.Donnees.Securite.AccesRefuse>(() => new ServiceMouvements(db2).Annuler(autre, "pas à moi"));

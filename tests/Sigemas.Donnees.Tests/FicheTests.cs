@@ -24,8 +24,8 @@ public class FicheTests : BaseDeTest
         foreach (var id in new[]
                  {
                      service.Ajouter(c.Id, epn.Id, agent.Id, MouvementsTests.Glissement).Id,
-                     service.Ajouter(c.Id, epn.Id, null, Retraite).Id,
-                     service.Ajouter(c.Id, autre.Id, null, MouvementsTests.Glissement).Id,
+                     service.Ajouter(c.Id, epn.Id, AgentDe(epn.Id), Retraite).Id,
+                     service.Ajouter(c.Id, autre.Id, AgentDe(autre.Id), MouvementsTests.Glissement).Id,
                  })
         {
             service.JoindrePiece(id, "arrete.pdf", [1]);
@@ -49,7 +49,7 @@ public class FicheTests : BaseDeTest
         var g = r.Mouvements.Single(m => m.Type == TypeMouvement.GlissementCategoriel);
         Assert.Equal((188_944m, 377_891m, 566_835m), (g.Rappel, g.Encours, g.Total));
         Assert.Equal(("KOUASSI Aya", "123456A"), (g.NomAgent, g.Matricule));
-        Assert.Null(r.Mouvements.Single(m => m.Type == TypeMouvement.Retraite).NomAgent);
+        Assert.Equal(MatriculeAuto, r.Mouvements.Single(m => m.Type == TypeMouvement.Retraite).Matricule);
     }
 
     [Fact]

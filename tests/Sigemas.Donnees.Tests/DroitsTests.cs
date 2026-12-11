@@ -37,7 +37,7 @@ public class DroitsTests : BaseDeTest
     {
         var (c, _, ensea) = Preparer();
         using var db = NouveauContexte("aya");
-        var e = Assert.Throws<AccesRefuse>(() => new ServiceMouvements(db).Ajouter(c, ensea, null, MouvementsTests.Glissement));
+        var e = Assert.Throws<AccesRefuse>(() => new ServiceMouvements(db).Ajouter(c, ensea, AgentDe(ensea), MouvementsTests.Glissement));
         Assert.Equal("L'EPN ENSEA ne vous est pas affecté.", e.Message);
     }
 
@@ -46,7 +46,7 @@ public class DroitsTests : BaseDeTest
     {
         var (c, inphb, _) = Preparer();
         using var db = NouveauContexte("aya");
-        var id = new ServiceMouvements(db).Ajouter(c, inphb, null, MouvementsTests.Glissement).Id;
+        var id = new ServiceMouvements(db).Ajouter(c, inphb, AgentDe(inphb), MouvementsTests.Glissement).Id;
         new ServiceMouvements(db).JoindrePiece(id, "arrete.pdf", [1]);
         new ServiceMouvements(db).Valider(id);
     }
@@ -56,7 +56,7 @@ public class DroitsTests : BaseDeTest
     {
         var (c, _, ensea) = Preparer();
         int id;
-        using (var db = NouveauContexte()) id = new ServiceMouvements(db).Ajouter(c, ensea, null, MouvementsTests.Glissement).Id;
+        using (var db = NouveauContexte()) id = new ServiceMouvements(db).Ajouter(c, ensea, AgentDe(ensea), MouvementsTests.Glissement).Id;
         using var db2 = NouveauContexte("aya");
         Assert.Throws<AccesRefuse>(() => new ServiceMouvements(db2).JoindrePiece(id, "arrete.pdf", [1]));
     }

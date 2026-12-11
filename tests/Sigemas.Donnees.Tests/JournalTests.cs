@@ -24,7 +24,7 @@ public class JournalTests : BaseDeTest
         using (var db = NouveauContexte("aya"))
         {
             db.Session = db.Session! with { Poste = "POSTE-DCB-07" };
-            id = new ServiceMouvements(db).Ajouter(c, e, null, MouvementsTests.Glissement).Id;
+            id = new ServiceMouvements(db).Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement).Id;
         }
         using var db2 = NouveauContexte();
         var ligne = db2.Journal.Single(j => j.TypeObjet == "MouvementSaisi" && j.IdObjet == id.ToString());
@@ -119,7 +119,7 @@ public class JournalTests : BaseDeTest
     public void Consulter_ParEpnEtAction()
     {
         var (c, e) = Preparer();
-        using (var db = NouveauContexte("aya")) new ServiceMouvements(db).Ajouter(c, e, null, MouvementsTests.Glissement);
+        using (var db = NouveauContexte("aya")) new ServiceMouvements(db).Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement);
         using var db2 = NouveauContexte("chef");
         var lignes = new ServiceJournal(db2).Consulter("INPHB", "aya", null, null, ActionJournal.Creation);
         Assert.Single(lignes);

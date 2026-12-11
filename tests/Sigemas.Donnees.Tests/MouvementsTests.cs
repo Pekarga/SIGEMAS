@@ -22,7 +22,7 @@ public class MouvementsTests : BaseDeTest
     {
         var (c, e) = Preparer();
         int id;
-        using (var db = NouveauContexte()) id = new ServiceMouvements(db).Ajouter(c, e, null, Glissement).Id;
+        using (var db = NouveauContexte()) id = new ServiceMouvements(db).Ajouter(c, e, AgentDe(e), Glissement).Id;
         using var db2 = NouveauContexte();
         var m = db2.Mouvements.Single(x => x.Id == id);
         Assert.Equal(Glissement, m.VersNoyau());
@@ -45,7 +45,7 @@ public class MouvementsTests : BaseDeTest
         Assert.Equal(mouvements, ids.Select(id => db2.Mouvements.Single(x => x.Id == id).VersNoyau()));
         var depart = new SituationAgent(TypeMouvement.Retraite, Sens.Sortie, new(2026, 5, 10), Categorie.B,
             new Bulletin(300_000m, 30_000m, 400_000m), [new IndemniteMensuelle("663200", 50_000m)]);
-        var relu = (SituationAgent)db2.Mouvements.Single(x => x.Id == new ServiceMouvements(db2).Ajouter(c, e, null, depart).Id).VersNoyau();
+        var relu = (SituationAgent)db2.Mouvements.Single(x => x.Id == new ServiceMouvements(db2).Ajouter(c, e, AgentDe(e), depart).Id).VersNoyau();
         Assert.Equal(depart with { Indemnites = [] }, relu with { Indemnites = [] });
         Assert.Equal(depart.Indemnites, relu.Indemnites);
     }
@@ -65,7 +65,7 @@ public class MouvementsTests : BaseDeTest
         var (c, e) = Preparer();
         using var db = NouveauContexte();
         var service = new ServiceMouvements(db);
-        var id = service.Ajouter(c, e, null, Glissement).Id;
+        var id = service.Ajouter(c, e, AgentDe(e), Glissement).Id;
         var ex = Assert.Throws<ErreurMetier>(() => service.Valider(id));
         Assert.Equal("Pièce justificative obligatoire pour valider le mouvement.", ex.Message);
     }
@@ -76,7 +76,7 @@ public class MouvementsTests : BaseDeTest
         var (c, e) = Preparer();
         using var db = NouveauContexte();
         var service = new ServiceMouvements(db);
-        var id = service.Ajouter(c, e, null, Glissement).Id;
+        var id = service.Ajouter(c, e, AgentDe(e), Glissement).Id;
         Assert.Throws<ErreurMetier>(() => service.JoindrePiece(id, "arrete.pdf", []));
     }
 
@@ -88,7 +88,7 @@ public class MouvementsTests : BaseDeTest
         using (var db = NouveauContexte())
         {
             var service = new ServiceMouvements(db);
-            id = service.Ajouter(c, e, null, Glissement).Id;
+            id = service.Ajouter(c, e, AgentDe(e), Glissement).Id;
             service.JoindrePiece(id, "arrete.pdf", [1, 2, 3]);
             service.Valider(id);
         }
@@ -116,7 +116,7 @@ public class MouvementsTests : BaseDeTest
         var (c, e) = Preparer();
         using var db = NouveauContexte();
         var c2028 = new ServiceCampagne(db).Ouvrir(2028);
-        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c2028.Id, e, null, Glissement));
+        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c2028.Id, e, AgentDe(e), Glissement));
     }
 
     [Fact]

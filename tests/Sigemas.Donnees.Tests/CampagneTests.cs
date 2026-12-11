@@ -54,7 +54,7 @@ public class CampagneTests : BaseDeTest
         Assert.Equal("INPHB", epn2028.Code);
         Assert.NotEqual(idEpn2027, epn2028.Id);
         var matricules = db2.Agents.Where(a => a.EpnId == epn2028.Id).Select(a => a.Matricule).OrderBy(m => m).ToList();
-        Assert.Equal(["111111A", "222222B"], matricules);
+        Assert.Equal(["111111A", "222222B", MatriculeAuto], matricules);
         Assert.All(db2.Agents.Where(a => a.EpnId == epn2028.Id), a => Assert.Equal(c2028.Id, a.CampagneId));
     }
 

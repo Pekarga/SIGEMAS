@@ -26,4 +26,15 @@ public class ParametresCampagneTests
         Assert.Equal(240m, q.PointIndice);
         Assert.Equal(new DateOnly(2027, 12, 31), q.ReferenceRappel);
     }
+
+    [Fact]
+    public void Parametres_AnciensJson_ValeursParDefautDesSeuils()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(ParametresCampagne.Initiaux(2027));
+        foreach (var champ in new[] { "SeuilVariation", "RatioMin", "RatioMax" })
+            json = System.Text.RegularExpressions.Regex.Replace(json, $",\"{champ}\":[0-9.]+", "");
+        Assert.DoesNotContain("Seuil", json);
+        var p = System.Text.Json.JsonSerializer.Deserialize<ParametresCampagne>(json)!;
+        Assert.Equal((0.10m, 0m, 0.35m), (p.SeuilVariation, p.RatioMin, p.RatioMax));
+    }
 }

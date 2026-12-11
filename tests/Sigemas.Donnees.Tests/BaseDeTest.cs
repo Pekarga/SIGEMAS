@@ -81,7 +81,19 @@ public abstract class BaseDeTest : IDisposable
         var epn = new Epn { CampagneId = campagneId, Sigle = code, Code = code, Nom = "Institut " + code, Type = TypeEpn.EPA, SectionId = section.Id };
         db.Epns.Add(epn);
         db.SaveChanges();
+        db.Agents.Add(ReferentielsTests.NouvelAgent(campagneId, epn.Id, MatriculeAuto));
+        db.SaveChanges();
         return (section, epn);
+    }
+
+    /// <summary>Matricule de l'agent créé avec chaque EPN de test (CI-01 exige un agent pour certains mouvements).</summary>
+    protected const string MatriculeAuto = "AUTO-001";
+
+    /// <summary>Id de l'agent créé avec l'EPN par <see cref="AjouterEpn"/>.</summary>
+    protected int AgentDe(int epnId)
+    {
+        using var db = ContexteSansSession();
+        return db.Agents.Single(a => a.EpnId == epnId && a.Matricule == MatriculeAuto).Id;
     }
 
     public void Dispose()

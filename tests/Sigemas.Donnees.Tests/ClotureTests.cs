@@ -15,7 +15,7 @@ public class ClotureTests : BaseDeTest
         db.Agents.Add(agent);
         db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent, Actuel = 1_000m });
         db.SaveChanges();
-        new ServiceMouvements(db).Ajouter(c.Id, epn.Id, null, MouvementsTests.Glissement);
+        new ServiceMouvements(db).Ajouter(c.Id, epn.Id, AgentDe(epn.Id), MouvementsTests.Glissement);
         new ServiceCampagne(db).Cloturer(c.Id);
         return (c.Id, epn.Id, agent.Id);
     }
@@ -25,7 +25,7 @@ public class ClotureTests : BaseDeTest
     {
         var (c, e, _) = PreparerCampagneCloturee();
         using var db = NouveauContexte();
-        var ex = Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c, e, null, MouvementsTests.Glissement));
+        var ex = Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement));
         Assert.Equal("La campagne 2027 est clôturée : modification impossible.", ex.Message);
     }
 
