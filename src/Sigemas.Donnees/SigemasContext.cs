@@ -29,6 +29,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<FichierImporte> FichiersImportes => Set<FichierImporte>();
     public DbSet<IndiceGrille> IndicesGrille => Set<IndiceGrille>();
     public DbSet<Cadrage> Cadrages => Set<Cadrage>();
+    public DbSet<FicheFigee> FichesFigees => Set<FicheFigee>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
@@ -244,6 +245,12 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         m.Entity<FichierImporte>(e =>
         {
             e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Type, x.Empreinte });
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<FicheFigee>(e =>
+        {
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId }).IsUnique();
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
             e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
         });

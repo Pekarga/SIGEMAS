@@ -394,6 +394,51 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Exercices");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FicheFigee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodeEpn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeSection")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FigeeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LibelleSection")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LignesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Sigle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId")
+                        .IsUnique();
+
+                    b.ToTable("FichesFigees");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.FichierImporte", b =>
                 {
                     b.Property<int>("Id")
@@ -838,6 +883,21 @@ namespace Sigemas.Donnees.Migrations
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.ExecutionAnterieure", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FicheFigee", b =>
                 {
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()

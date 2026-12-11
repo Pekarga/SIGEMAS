@@ -73,7 +73,18 @@ public sealed class ServiceControles(SigemasContext db)
         var saisie = ControlerMouvements(exerciceId, epnId);
         var p = db.Exercices.AsNoTracking().Single(c => c.Id == exerciceId).Parametres;
         var r = new ServiceFiche(db).Calculer(exerciceId, epnId);
-        return [.. saisie, .. ControlesFiche.Evaluer(r.Fiche, r.Resultats, p)];
+        var anomalies = new List<Anomalie>([.. saisie, .. ControlesFiche.Evaluer(r.Fiche, r.Resultats, p)]);
+
+        // CI-12 : écart avec le projet de l'exercice précédent au-delà du seuil.
+        var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();
+        if (new ServiceHistorique(db).ProjetPrecedent(exerciceId, code) is ({ } annee, var precedent) && precedent != 0m)
+        {
+            var variation = (r.Fiche.TotalGeneral.Projet - precedent) / precedent;
+            if (Math.Abs(variation) > p.SeuilVariation)
+                anomalies.Add(new Anomalie("CI-12", NiveauControle.Alerte, string.Create(Fr,
+                    $"Projet total {variation * 100:+0.0;-0.0} % par rapport au projet {annee} ({precedent:N0})."), "EPN:N-1"));
+        }
+        return anomalies;
     }
 
     private static Anomalie Alerte(string code, string message, int mouvementId)

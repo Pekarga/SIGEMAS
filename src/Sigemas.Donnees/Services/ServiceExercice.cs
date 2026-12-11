@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Sigemas.Donnees.Entites;
 using Sigemas.Donnees.Securite;
@@ -45,6 +46,21 @@ public class ServiceExercice(SigemasContext db)
         var exercice = db.Exercices.SingleOrDefault(c => c.Id == exerciceId)
             ?? throw new ErreurMetier($"Exercice {exerciceId} introuvable.");
         if (exercice.Statut == StatutExercice.Clos) return;
+        // ADR-002 : les fiches sont figées dans la même opération que la clôture.
+        var maintenant = db.Horloge.GetUtcNow().UtcDateTime;
+        var sections = db.Sections.AsNoTracking().ToDictionary(s => s.Id);
+        foreach (var e in db.Epns.AsNoTracking().Where(x => x.ExerciceId == exerciceId).ToList())
+        {
+            var fiche = new ServiceFiche(db).Calculer(exerciceId, e.Id).Fiche;
+            var lignes = fiche.Lignes.Where(l => l.Vote != 0 || l.Actuel != 0 || l.Execution != 0 || l.Sorties != 0 || l.Entrees != 0 || l.Ajustement != 0 || l.Demande != 0)
+                .Select(l => new LigneFigee(l.Compte.Cle.Code, l.Compte.Cle.Population, l.Compte.Libelle, l.Vote, l.Actuel, l.Execution,
+                    l.Sorties, l.Entrees, l.Ajustement, l.Projet, l.Demande)).ToList();
+            db.FichesFigees.Add(new FicheFigee
+            {
+                ExerciceId = exerciceId, EpnId = e.Id, CodeEpn = e.Code, Sigle = e.Sigle, CodeSection = sections[e.SectionId].Code,
+                LibelleSection = sections[e.SectionId].Libelle, LignesJson = JsonSerializer.Serialize(lignes, SigemasContext.OptionsJson), FigeeLe = maintenant,
+            });
+        }
         exercice.Statut = StatutExercice.Clos;
         db.SaveChanges();
     }
