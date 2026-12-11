@@ -1,0 +1,83 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Sigemas.Donnees.Entites;
+using Sigemas.Noyau;
+
+namespace Sigemas.Donnees;
+
+public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContext(options)
+{
+    public DbSet<Section> Sections => Set<Section>();
+    public DbSet<Programme> Programmes => Set<Programme>();
+    public DbSet<Epn> Epns => Set<Epn>();
+    public DbSet<Compte> Comptes => Set<Compte>();
+    public DbSet<Campagne> Campagnes => Set<Campagne>();
+    public DbSet<Agent> Agents => Set<Agent>();
+
+    /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
+    public static void Configurer(DbContextOptionsBuilder builder)
+    {
+    }
+
+    /// <summary>Contexte SQL Server (serveur de la DCB, ou LocalDB pour une démonstration).</summary>
+    public static SigemasContext SqlServer(string chaineConnexion)
+    {
+        var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlServer(chaineConnexion);
+        Configurer(b);
+        return new SigemasContext(b.Options);
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+        configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
+    }
+
+    protected override void OnModelCreating(ModelBuilder m)
+    {
+        m.Entity<Section>().HasIndex(s => s.Code).IsUnique();
+        m.Entity<Programme>().HasOne<Section>().WithMany().HasForeignKey(p => p.SectionId);
+
+        m.Entity<Epn>(e =>
+        {
+            e.HasIndex(x => new { x.CampagneId, x.Code }).IsUnique();
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId);
+            e.HasOne<Section>().WithMany().HasForeignKey(x => x.SectionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Programme>().WithMany().HasForeignKey(x => x.ProgrammeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        m.Entity<Compte>(e =>
+        {
+            e.HasKey(x => new { x.Code, x.Population });
+            e.Property(x => x.Code).HasMaxLength(10);
+        });
+
+        m.Entity<Campagne>(e =>
+        {
+            e.HasIndex(x => x.ExerciceN1).IsUnique();
+            e.Property(x => x.Parametres).HasConversion(Json<ParametresCampagne>()).Metadata.SetValueComparer(ComparateurJson<ParametresCampagne>());
+        });
+
+        m.Entity<Agent>(e =>
+        {
+            e.HasIndex(x => new { x.EpnId, x.Matricule }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(x => x.Bulletin);
+            e.Property(x => x.Indemnites).HasConversion(Json<List<IndemniteMensuelle>>()).Metadata.SetValueComparer(ComparateurJson<List<IndemniteMensuelle>>());
+        });
+    }
+
+    internal static readonly JsonSerializerOptions OptionsJson = new(JsonSerializerDefaults.General);
+
+    private static ValueConverter<T, string> Json<T>() => new(
+        v => JsonSerializer.Serialize(v, OptionsJson),
+        s => JsonSerializer.Deserialize<T>(s, OptionsJson)!);
+
+    private static ValueComparer<T> ComparateurJson<T>() => new(
+        (a, b) => JsonSerializer.Serialize(a, OptionsJson) == JsonSerializer.Serialize(b, OptionsJson),
+        v => JsonSerializer.Serialize(v, OptionsJson).GetHashCode(),
+        v => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(v, OptionsJson), OptionsJson)!);
+}
