@@ -44,7 +44,7 @@ public class ServiceEtatsTests : BaseDeTest
         var etat = new ServiceEtats(db2).Fiche(c, e);
         Assert.Equal(1_000_000m, etat.Lignes.Last().Actuel);
         Assert.Equal(6m, etat.Historique.Single().Disponible);
-        Assert.Equal(("évènement", "commentaire", null), (etat.Evenements, etat.Commentaire));
+        Assert.Equal(("évènement", "commentaire"), (etat.Evenements, etat.Commentaire));
     }
 
     [Fact]
