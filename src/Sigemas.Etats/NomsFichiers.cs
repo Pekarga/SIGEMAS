@@ -9,6 +9,9 @@ public static class NomsFichiers
 
     public static string Fiche(string codeEpn, int exerciceN1, string extension) => $"Fiche_{Nettoyer(codeEpn)}_{exerciceN1}.{extension}";
 
+    public static string Recap(int exerciceN1, string? codeSection, string extension) =>
+        codeSection is null ? $"Recapitulatif_{exerciceN1}.{extension}" : $"Synthese_{Nettoyer(codeSection)}_{exerciceN1}.{extension}";
+
     /// <summary>Nom d'onglet Excel : 31 caractères au plus, sans / \ : * ? [ ].</summary>
     public static string Onglet(string texte)
     {

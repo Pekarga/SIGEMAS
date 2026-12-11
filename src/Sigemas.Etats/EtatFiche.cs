@@ -26,11 +26,11 @@ public sealed record ExecutionAnneeEtat(int Annee, decimal BudgetFinal, decimal 
 public sealed record AnomalieEtat(string Code, string Niveau, string Message, string? Justification);
 
 /// <summary>Identification de l'état exporté (§7.2) : date, utilisateur, statut et version de la fiche.</summary>
-public sealed record Identification(DateTime EditeLe, string Utilisateur, string Statut, int? Version, bool Provisoire)
+public sealed record Identification(DateTime EditeLe, string Utilisateur, string Statut, int? Version, bool Provisoire, string Objet = "Fiche")
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
-    public string Texte => $"Édité le {EditeLe.ToString("dd/MM/yyyy 'à' HH:mm", Fr)} par {Utilisateur} · Fiche {Statut.ToLower(Fr)}"
+    public string Texte => $"Édité le {EditeLe.ToString("dd/MM/yyyy 'à' HH:mm", Fr)} par {Utilisateur} · {Objet} {Statut.ToLower(Fr)}"
         + (Version is int v ? $", version {v}" : "");
 }
 
