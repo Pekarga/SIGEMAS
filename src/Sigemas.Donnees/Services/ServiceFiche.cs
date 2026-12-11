@@ -13,7 +13,11 @@ public sealed record DetailMouvement(
 
 public sealed record ResultatFiche(FicheBudgetaire Fiche, IReadOnlyList<DetailMouvement> Mouvements);
 
-/// <summary>M7/M8 : calcule la fiche budgétaire d'un EPN à partir de la base. Lecture seule.</summary>
+/// <summary>
+/// M7/M8 : calcule la fiche budgétaire d'un EPN à partir de la base. Lecture seule.
+/// Seuls les mouvements validés (avec pièce justificative) comptent dans la fiche ;
+/// les brouillons figurent dans le détail, avec leur coût, pour que le chargé d'étude les voie.
+/// </summary>
 public class ServiceFiche(SigemasContext db)
 {
     public ResultatFiche Calculer(int campagneId, int epnId)
@@ -38,7 +42,7 @@ public class ServiceFiche(SigemasContext db)
         foreach (var s in saisis)
         {
             var r = MoteurCalcul.Calculer(s.VersNoyau(), parametres);
-            resultats.Add(r);
+            if (s.Statut == StatutMouvement.Valide) resultats.Add(r);
             var agent = s.AgentId is int id && agents.TryGetValue(id, out var a) ? a : null;
             details.Add(new DetailMouvement(s.Id, agent?.Nom, agent?.Matricule, s.Type, s.Sens, s.Statut,
                 r.Rappel.Total, r.Encours.Total, r.Total.Total));

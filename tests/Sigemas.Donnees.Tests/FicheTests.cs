@@ -21,9 +21,16 @@ public class FicheTests : BaseDeTest
         db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent, Actuel = 10_000_000m });
         db.SaveChanges();
         var service = new ServiceMouvements(db);
-        service.Ajouter(c.Id, epn.Id, agent.Id, MouvementsTests.Glissement);
-        service.Ajouter(c.Id, epn.Id, null, Retraite);
-        service.Ajouter(c.Id, autre.Id, null, MouvementsTests.Glissement);
+        foreach (var id in new[]
+                 {
+                     service.Ajouter(c.Id, epn.Id, agent.Id, MouvementsTests.Glissement).Id,
+                     service.Ajouter(c.Id, epn.Id, null, Retraite).Id,
+                     service.Ajouter(c.Id, autre.Id, null, MouvementsTests.Glissement).Id,
+                 })
+        {
+            service.JoindrePiece(id, "arrete.pdf", [1]);
+            service.Valider(id);
+        }
         return (c.Id, epn.Id, autre.Id);
     }
 
@@ -89,7 +96,7 @@ public class FicheTests : BaseDeTest
             for (int i = 0; i < 500; i++)
                 db.Mouvements.Add(new MouvementSaisi
                 {
-                    CampagneId = c, EpnId = e, Type = TypeMouvement.GlissementCategoriel, Sens = Sens.Entree,
+                    CampagneId = c, EpnId = e, Type = TypeMouvement.GlissementCategoriel, Sens = Sens.Entree, Statut = StatutMouvement.Valide,
                     DonneesJson = MouvementSaisi.EnJson(MouvementsTests.Glissement with { NouvelIndice = 1100 + i }), CreeLe = DateTime.UtcNow,
                 });
             db.SaveChanges();
@@ -102,5 +109,19 @@ public class FicheTests : BaseDeTest
         chrono.Stop();
         Assert.Equal(502, r.Mouvements.Count);
         Assert.True(chrono.ElapsedMilliseconds < 1_000, $"{chrono.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public void Calculer_Brouillon_NeComptePasDansLaFiche()
+    {
+        var (c, e, _) = Preparer();
+        using (var db = NouveauContexte())
+            new ServiceMouvements(db).Ajouter(c, e, null, new MontantForfaitaire(TypeMouvement.Arrieres, Sens.Entree,
+                new(2027, 1, 1), CleCompte.Permanent("669900"), 1_000_000m, Periode.Encours));
+        using var db2 = NouveauContexte();
+        var r = new ServiceFiche(db2).Calculer(c, e);
+        Assert.Equal(0m, r.Fiche.Lignes.Single(x => x.Compte.Cle == CleCompte.Permanent("669900")).Entrees);
+        var brouillon = r.Mouvements.Single(m => m.Type == TypeMouvement.Arrieres);
+        Assert.Equal((StatutMouvement.Brouillon, 1_000_000m), (brouillon.Statut, brouillon.Total));
     }
 }
