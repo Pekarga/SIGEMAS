@@ -21,7 +21,8 @@ public sealed class ServiceControles(SigemasContext db)
     /// <summary>CI-01 : refuse la saisie (agent manquant, date d'effet avant le 01/01/N−5).</summary>
     internal static void ControlerAjout(ParametresExercice p, int? agentId, Mouvement m)
     {
-        if (agentId is null && TypesAvecAgent.Contains(m.Type))
+        // Un montant forfaitaire (montant global communiqué par la Solde, par exemple) ne concerne pas un agent précis.
+        if (agentId is null && TypesAvecAgent.Contains(m.Type) && m is not MontantForfaitaire)
             throw new ErreurMetier("Choisissez l'agent concerné par ce mouvement.");
         var limite = new DateOnly(p.ExerciceN1 - 6, 1, 1);
         if (m.DateEffet < limite)

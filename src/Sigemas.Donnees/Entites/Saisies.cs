@@ -26,6 +26,9 @@ public class MouvementSaisi : IAppartientAExercice
     /// <summary>Raison de l'annulation : un mouvement n'est jamais supprimé, il est annulé (section 7).</summary>
     public string? MotifAnnulation { get; set; }
 
+    /// <summary>Fichier importé dont provient le mouvement (données de la Solde), sinon null.</summary>
+    public int? FichierImporteId { get; set; }
+
     public Mouvement VersNoyau() => JsonSerializer.Deserialize<Mouvement>(DonneesJson, JsonMouvements.Options)!;
 
     public static string EnJson(Mouvement m) => JsonSerializer.Serialize(m, JsonMouvements.Options);

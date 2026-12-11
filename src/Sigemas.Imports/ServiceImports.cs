@@ -1,0 +1,180 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Sigemas.Donnees;
+using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
+using Sigemas.Donnees.Services;
+using Sigemas.Noyau;
+
+namespace Sigemas.Imports;
+
+/// <summary>Données que l'utilisateur fait correspondre à une colonne du fichier.</summary>
+public enum Donnee { Vote, Actuel, Execution, TransfertSolde, Avancement, PrimeExceptionnelle, SpecialiteMedicale, AutreAvantage }
+
+public static class Correspondances
+{
+    public static IReadOnlyList<Donnee> Attendues(TypeImport type) => type == TypeImport.Budget
+        ? [Donnee.Vote, Donnee.Actuel, Donnee.Execution]
+        : [Donnee.TransfertSolde, Donnee.Avancement, Donnee.PrimeExceptionnelle, Donnee.SpecialiteMedicale, Donnee.AutreAvantage];
+
+    /// <summary>Colonnes des modèles d'ABDEL : fiche « OIPR_BP » (C, D, E) et « Données de la Solde » (C à G) ; 1, 2, 3… dans un PDF.</summary>
+    public static IReadOnlyDictionary<Donnee, int> ParDefaut(TypeImport type, bool estPdf)
+    {
+        var attendues = Attendues(type);
+        return attendues.Select((d, i) => (d, i)).ToDictionary(x => x.d, x => (estPdf ? 1 : 3) + x.i);
+    }
+
+    public static string Libelle(Donnee d) => d switch
+    {
+        Donnee.Vote => "Budget voté N",
+        Donnee.Actuel => "Budget actuel N",
+        Donnee.Execution => "Exécution",
+        Donnee.TransfertSolde => "Transfert de solde",
+        Donnee.Avancement => "Avancement indiciaire",
+        Donnee.PrimeExceptionnelle => "Prime exceptionnelle",
+        Donnee.SpecialiteMedicale => "Spécialité médicale",
+        _ => "Autre avantage communiqué par la Solde",
+    };
+
+    internal static TypeMouvement TypeMouvement(Donnee d) => d switch
+    {
+        Donnee.TransfertSolde => Noyau.TypeMouvement.TransfertSolde,
+        Donnee.Avancement => Noyau.TypeMouvement.Avancement,
+        Donnee.PrimeExceptionnelle => Noyau.TypeMouvement.PrimeExceptionnelle,
+        Donnee.SpecialiteMedicale => Noyau.TypeMouvement.SpecialiteMedicale,
+        Donnee.AutreAvantage => Noyau.TypeMouvement.AvantageHorsBulletin,
+        _ => throw new ArgumentOutOfRangeException(nameof(d)),
+    };
+}
+
+public sealed record LigneAnalysee(int Numero, string Code, Population Population, string Libelle, IReadOnlyDictionary<Donnee, decimal> Montants, string? Rejet);
+
+/// <summary>Résultat de l'écran de vérification (CI-06) : rien n'est encore écrit.</summary>
+public sealed record AnalyseImport(
+    TypeImport Type, string NomFichier, string Empreinte, int LignesLues, IReadOnlyList<LigneAnalysee> Lignes,
+    IReadOnlyDictionary<Donnee, decimal> TotauxFichier, IReadOnlyDictionary<Donnee, decimal> TotauxRetenus,
+    string? DejaImporte, IReadOnlyList<string> Remarques)
+{
+    public int LignesRetenues => Lignes.Count(l => l.Rejet is null);
+    public int LignesRejetees => Lignes.Count(l => l.Rejet is not null);
+}
+
+/// <summary>M6 : imports du budget et de l'exécution (SIGOBE) et des données de la Solde, avec vérification préalable.</summary>
+public sealed class ServiceImports(SigemasContext db)
+{
+    public const int TailleMax = 20 * 1024 * 1024;
+    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+    public AnalyseImport Analyser(int exerciceId, int epnId, TypeImport type, string nomFichier, byte[] contenu, string? onglet,
+        IReadOnlyDictionary<Donnee, int> colonnes)
+    {
+        Droits.ExigerSaisie(db, epnId);
+        if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
+        if (contenu.Length == 0) throw new ErreurMetier("Le fichier est vide.");
+        var choisies = colonnes.Where(c => Correspondances.Attendues(type).Contains(c.Key)).ToDictionary();
+        if (choisies.Count == 0) throw new ErreurMetier("Indiquez au moins une colonne à importer.");
+        var tableau = LecteurTableaux.Lire(nomFichier, contenu, onglet);
+        var comptes = db.Comptes.AsNoTracking().Select(c => new { c.Code, c.Population }).AsEnumerable().Select(c => (c.Code, c.Population)).ToHashSet();
+
+        var totauxFichier = choisies.Keys.ToDictionary(d => d, _ => 0m);
+        var lignes = new List<LigneAnalysee>();
+        var remarques = new List<string>();
+        foreach (var groupe in tableau.Lignes.GroupBy(l => (l.Code, l.Population)))
+        {
+            var montants = choisies.ToDictionary(c => c.Key, c => groupe.Sum(l => l.Montants.GetValueOrDefault(c.Value)));
+            foreach (var (d, m) in montants) totauxFichier[d] += m;
+            if (groupe.Count() > 1) remarques.Add($"Le compte {groupe.Key.Code} ({groupe.Key.Population}) figure {groupe.Count()} fois : montants cumulés.");
+            var premiere = groupe.First();
+            string? rejet = !comptes.Contains(groupe.Key) ? "Compte inconnu de la nomenclature"
+                : type == TypeImport.Budget && montants.Values.Any(m => m < 0) ? "Montant négatif"
+                : null;
+            lignes.Add(new LigneAnalysee(premiere.Numero, premiere.Code, premiere.Population, premiere.Libelle, montants, rejet));
+        }
+        var totauxRetenus = choisies.Keys.ToDictionary(d => d, d => lignes.Where(l => l.Rejet is null).Sum(l => l.Montants[d]));
+
+        var empreinte = Convert.ToHexString(SHA256.HashData(contenu));
+        var deja = db.FichiersImportes.AsNoTracking()
+            .Where(f => f.ExerciceId == exerciceId && f.EpnId == epnId && f.Type == type && f.Empreinte == empreinte)
+            .OrderByDescending(f => f.Le).Select(f => new { f.Le, f.Utilisateur }).FirstOrDefault();
+        var dejaImporte = deja is null ? null
+            : $"Ce fichier a déjà été importé le {deja.Le.ToLocalTime().ToString("dd/MM/yyyy 'à' HH:mm", Fr)} par {deja.Utilisateur}.";
+
+        return new AnalyseImport(type, Path.GetFileName(nomFichier), empreinte, tableau.Lignes.Count, lignes.OrderBy(l => l.Numero).ToList(),
+            totauxFichier, totauxRetenus, dejaImporte, remarques);
+    }
+
+    /// <summary>CI-06 : rejoue l'analyse sur le contenu et refuse si elle diffère de celle affichée, puis écrit.</summary>
+    public void Integrer(int exerciceId, int epnId, AnalyseImport vue, byte[] contenu, string? onglet, IReadOnlyDictionary<Donnee, int> colonnes)
+    {
+        var analyse = Analyser(exerciceId, epnId, vue.Type, vue.NomFichier, contenu, onglet, colonnes);
+        if (analyse.Empreinte != vue.Empreinte || analyse.LignesRetenues != vue.LignesRetenues
+            || !analyse.TotauxRetenus.OrderBy(t => t.Key).SequenceEqual(vue.TotauxRetenus.OrderBy(t => t.Key)))
+            throw new ErreurMetier("Le fichier a changé depuis la vérification : relancez l'analyse.");
+        if (analyse.LignesRetenues == 0) throw new ErreurMetier("Aucune ligne à intégrer : tous les comptes ont été rejetés.");
+
+        var session = Droits.Exiger(db);
+        var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();
+        using var transaction = db.Database.BeginTransaction();
+        var fichier = new FichierImporte
+        {
+            ExerciceId = exerciceId, EpnId = epnId, Type = analyse.Type, NomFichier = analyse.NomFichier, Empreinte = analyse.Empreinte,
+            Contenu = contenu, Le = DateTime.UtcNow, Utilisateur = session.Identifiant, Lignes = analyse.LignesRetenues,
+        };
+        db.FichiersImportes.Add(fichier);
+        db.SaveChanges();
+
+        var retenues = analyse.Lignes.Where(l => l.Rejet is null).ToList();
+        if (analyse.Type == TypeImport.Budget) IntegrerBudget(exerciceId, epnId, retenues);
+        else IntegrerSolde(exerciceId, epnId, fichier, retenues);
+
+        new ServiceJournal(db).Ecrire(ActionJournal.Import, nameof(FichierImporte), fichier.Id.ToString(CultureInfo.InvariantCulture), code,
+            $"{(analyse.Type == TypeImport.Budget ? "Budget et exécution" : "Données de la Solde")} : {analyse.NomFichier}, {analyse.LignesRetenues} lignes, empreinte {analyse.Empreinte[..16]}");
+        db.SaveChanges();
+        transaction.Commit();
+    }
+
+    private void IntegrerBudget(int exerciceId, int epnId, IReadOnlyList<LigneAnalysee> lignes)
+    {
+        foreach (var l in lignes)
+        {
+            var ligne = db.LignesBudget.SingleOrDefault(b => b.ExerciceId == exerciceId && b.EpnId == epnId && b.Code == l.Code && b.Population == l.Population);
+            if (ligne is null)
+                db.LignesBudget.Add(ligne = new LigneBudgetSaisie { ExerciceId = exerciceId, EpnId = epnId, Code = l.Code, Population = l.Population });
+            if (l.Montants.TryGetValue(Donnee.Vote, out var v)) ligne.Vote = Franc(v);
+            if (l.Montants.TryGetValue(Donnee.Actuel, out var a)) ligne.Actuel = Franc(a);
+            if (l.Montants.TryGetValue(Donnee.Execution, out var x)) ligne.Execution = Franc(x);
+        }
+        db.SaveChanges();
+    }
+
+    private void IntegrerSolde(int exerciceId, int epnId, FichierImporte fichier, IReadOnlyList<LigneAnalysee> lignes)
+    {
+        var mouvements = new ServiceMouvements(db);
+        var precedents = db.FichiersImportes.Where(f => f.ExerciceId == exerciceId && f.EpnId == epnId && f.Type == TypeImport.Solde && f.Id != fichier.Id)
+            .Select(f => f.Id).ToList();
+        foreach (var id in db.Mouvements.Where(m => m.FichierImporteId != null && precedents.Contains(m.FichierImporteId.Value) && m.Statut != StatutMouvement.Annule)
+                     .Select(m => m.Id).ToList())
+            mouvements.Annuler(id, $"Remplacé par l'import des données de la Solde « {fichier.NomFichier} ».");
+
+        var n1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
+        var extrait = new StringBuilder($"Import des données de la Solde : {fichier.NomFichier}\nEmpreinte SHA-256 : {fichier.Empreinte}\n\n");
+        foreach (var l in lignes) extrait.AppendLine($"{l.Code};{l.Population};{l.Libelle};" + string.Join(";", l.Montants.Select(m => $"{Correspondances.Libelle(m.Key)}={m.Value.ToString(CultureInfo.InvariantCulture)}")));
+        var piece = Encoding.UTF8.GetBytes(extrait.ToString());
+
+        foreach (var l in lignes)
+            foreach (var (donnee, montant) in l.Montants.Where(m => Franc(m.Value) != 0m))
+            {
+                var m = new MontantForfaitaire(Correspondances.TypeMouvement(donnee), Sens.Entree, new DateOnly(n1, 1, 1),
+                    new CleCompte(l.Code, l.Population), Franc(montant), Periode.Encours);
+                var saisi = mouvements.Ajouter(exerciceId, epnId, null, m);
+                saisi.FichierImporteId = fichier.Id;
+                db.SaveChanges();
+                mouvements.JoindrePiece(saisi.Id, $"Solde_{Path.GetFileNameWithoutExtension(fichier.NomFichier)}.txt", piece);
+                mouvements.Valider(saisi.Id);
+            }
+    }
+
+    private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
+}

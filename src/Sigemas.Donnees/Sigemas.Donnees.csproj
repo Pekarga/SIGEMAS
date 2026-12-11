@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Sigemas.Donnees.Tests" />
+    <InternalsVisibleTo Include="Sigemas.Imports" />
     <EmbeddedResource Include="Seed\nomenclature.csv" LogicalName="Sigemas.Donnees.Seed.nomenclature.csv" />
   </ItemGroup>
 

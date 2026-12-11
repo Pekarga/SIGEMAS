@@ -26,6 +26,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<CommentaireAlerte> CommentairesAlerte => Set<CommentaireAlerte>();
     public DbSet<ExecutionAnterieure> ExecutionsAnterieures => Set<ExecutionAnterieure>();
     public DbSet<ComplementFiche> ComplementsFiche => Set<ComplementFiche>();
+    public DbSet<FichierImporte> FichiersImportes => Set<FichierImporte>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
@@ -217,6 +218,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
             e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Agent>().WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<FichierImporte>().WithMany().HasForeignKey(x => x.FichierImporteId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Piece).WithOne().HasForeignKey<PieceJustificative>(p => p.MouvementId).OnDelete(DeleteBehavior.Cascade);
         });
         m.Entity<PieceJustificative>(e =>
@@ -228,6 +230,12 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         m.Entity<ExecutionAnterieure>(e =>
         {
             e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Annee }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<FichierImporte>(e =>
+        {
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Type, x.Empreinte });
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
             e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
         });
