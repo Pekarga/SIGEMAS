@@ -66,6 +66,14 @@ public sealed class ServiceHistorique(SigemasContext db)
         return new ResultatComparaison(n1A, b.ExerciceN1, axe, filtre, seuil, lignes, ConstructeurComparaison.Total(lignes, seuil));
     }
 
+    /// <summary>Trace l'export d'une comparaison (CI-14).</summary>
+    public void JournaliserExport(int exerciceId, string fichier)
+    {
+        Droits.Exiger(db);
+        new ServiceJournal(db).Ecrire(ActionJournal.Export, "Comparaison", exerciceId.ToString(), null, Path.GetFileName(fichier));
+        db.SaveChanges();
+    }
+
     /// <summary>CI-12 : projet total de l'EPN dans l'exercice précédent, ou null s'il n'existait pas.</summary>
     public (int ExerciceN1, decimal Projet)? ProjetPrecedent(int exerciceId, string codeEpn)
     {

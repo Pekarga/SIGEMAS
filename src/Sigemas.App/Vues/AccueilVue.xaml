@@ -42,6 +42,45 @@
                 <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
             </StackPanel>
         </GroupBox>
+        <GroupBox DockPanel.Dock="Bottom" Header="Comparer les exercices" Margin="0,8,0,0" DataContext="{Binding Comparaison}"
+                  Visibility="{Binding Converter={StaticResource NonNul}}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Exercice de référence : " VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding ReferenceChoisie}" DisplayMemberPath="ExerciceN1" Width="90" />
+                    <TextBlock Text="  Axe : " VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding AxeChoisi}" DisplayMemberPath="Libelle" Width="130" />
+                    <TextBlock Text="  Limiter à (code EPN ou section) : " VerticalAlignment="Center" />
+                    <TextBox Text="{Binding Filtre}" Width="90" />
+                    <Button Content="Comparer" Command="{Binding ComparerCommand}" Margin="8,0,0,0" />
+                    <Button Content="Comparaison en Excel…" Command="{Binding ExporterExcelCommand}" />
+                    <Button Content="… en PDF…" Command="{Binding ExporterPdfCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                <DataGrid ItemsSource="{Binding Lignes}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180" HeadersVisibility="Column">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Depasse}" Value="True">
+                                    <Setter Property="Background" Value="#FCE4D6" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Clé" Binding="{Binding Cle}" Width="140" />
+                        <DataGridTextColumn Header="Libellé" Binding="{Binding Libelle}" Width="*" />
+                        <DataGridTextColumn Header="Projet de référence" Binding="{Binding ProjetA}" Width="140" />
+                        <DataGridTextColumn Header="Projet" Binding="{Binding ProjetB}" Width="140" />
+                        <DataGridTextColumn Header="Écart" Binding="{Binding Ecart}" Width="130" />
+                        <DataGridTextColumn Header="Écart %" Binding="{Binding Pourcentage}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock Text="{Binding Total}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+                <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+            </StackPanel>
+        </GroupBox>
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" />
@@ -53,9 +92,20 @@
                 <Button DockPanel.Dock="Bottom" Content="Importer un paquet d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
                 <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <Button DockPanel.Dock="Bottom" Content="Clôturer l'exercice…" Command="{Binding CloturerExerciceCommand}" Margin="0,8,0,0"
+                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
-                <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}" DisplayMemberPath="ExerciceN1" />
+                <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock>
+                                <Run Text="{Binding ExerciceN1, Mode=OneWay}" />
+                                <Run Text="{Binding Statut, Mode=OneWay, StringFormat=' ({0})'}" Foreground="Gray" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </DockPanel>
             <DockPanel Grid.Column="1" Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="EPN" FontWeight="SemiBold" />

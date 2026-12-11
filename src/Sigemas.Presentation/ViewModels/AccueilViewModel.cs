@@ -47,6 +47,9 @@ public sealed partial class AccueilViewModel : ViewModelBase
     /// <summary>Récapitulatif, synthèse par ministère et cadrage de l'exercice choisi.</summary>
     [ObservableProperty] private SynthesesViewModel? _syntheses;
 
+    /// <summary>Comparaison de l'exercice choisi avec un autre exercice.</summary>
+    [ObservableProperty] private ComparaisonViewModel? _comparaison;
+
     public bool EnModification => EpnEnModification is not null;
     public string TitreFormulaire => EpnEnModification is { } e ? $"Modifier l'EPN {e.Code}" : "Ajouter un EPN";
 
@@ -54,6 +57,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         ChargerEpns();
         Syntheses = value is null || _fabrique.Session is null ? null : new SynthesesViewModel(_fabrique, Dialogues, value.Id);
+        Comparaison = value is null || _fabrique.Session is null ? null : new ComparaisonViewModel(_fabrique, Dialogues, value.Id);
     }
 
     private void ChargerExercices(int? choisir)
@@ -195,5 +199,25 @@ public sealed partial class AccueilViewModel : ViewModelBase
         using (var db = _fabrique.Ouvrir()) new ServicePaquets(db).Importer(contenu);
         ChargerEpns(EpnChoisi?.Id);
         Information = $"Paquet de {r.CodeEpn} importé ({r.Mouvements} mouvement(s)).";
+    });
+
+    /// <summary>Administrateur (RG-11, ADR-002) : clôture l'exercice choisi après confirmation ; les fiches sont figées.</summary>
+    [RelayCommand]
+    private void CloturerExercice() => Executer(() =>
+    {
+        Information = null;
+        if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
+        if (!Dialogues.Confirmer($"Clôturer l'exercice {ExerciceChoisi.ExerciceN1} ? Les fiches seront figées et plus aucune saisie ne sera possible. "
+            + "Cette opération ne peut pas être annulée.")) return;
+        var id = ExerciceChoisi.Id;
+        int figees;
+        using (var db = _fabrique.Ouvrir())
+        {
+            new ServiceExercice(db).Cloturer(id);
+            figees = db.FichesFigees.Count(f => f.ExerciceId == id);
+        }
+        var n1 = ExerciceChoisi.ExerciceN1;
+        ChargerExercices(id);
+        Information = $"Exercice {n1} clôturé : {figees} fiche(s) figée(s).";
     });
 }
