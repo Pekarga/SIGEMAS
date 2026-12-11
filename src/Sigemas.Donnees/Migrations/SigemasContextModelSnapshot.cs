@@ -138,6 +138,34 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("CommentairesAlerte");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ComplementFiche", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Commentaire")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Evenements")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId")
+                        .IsUnique();
+
+                    b.ToTable("ComplementsFiche");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Compte", b =>
                 {
                     b.Property<string>("Code")
@@ -264,6 +292,39 @@ namespace Sigemas.Donnees.Migrations
                         .IsUnique();
 
                     b.ToTable("Epns");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ExecutionAnterieure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("BudgetFinal")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Execution")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId", "Annee")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionsAnterieures");
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Exercice", b =>
@@ -611,6 +672,21 @@ namespace Sigemas.Donnees.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ComplementFiche", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Epn", b =>
                 {
                     b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
@@ -627,6 +703,21 @@ namespace Sigemas.Donnees.Migrations
                     b.HasOne("Sigemas.Donnees.Entites.Section", null)
                         .WithMany()
                         .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ExecutionAnterieure", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

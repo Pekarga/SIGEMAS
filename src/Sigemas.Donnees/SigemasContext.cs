@@ -24,6 +24,8 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<EntreeJournal> Journal => Set<EntreeJournal>();
     public DbSet<VersionFiche> VersionsFiche => Set<VersionFiche>();
     public DbSet<CommentaireAlerte> CommentairesAlerte => Set<CommentaireAlerte>();
+    public DbSet<ExecutionAnterieure> ExecutionsAnterieures => Set<ExecutionAnterieure>();
+    public DbSet<ComplementFiche> ComplementsFiche => Set<ComplementFiche>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
@@ -221,6 +223,18 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         {
             e.HasIndex(x => x.MouvementId).IsUnique();
             e.Property(x => x.NomFichier).HasMaxLength(260);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<ExecutionAnterieure>(e =>
+        {
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Annee }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<ComplementFiche>(e =>
+        {
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId }).IsUnique();
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
             e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
         });
         m.Entity<LigneBudgetSaisie>(e =>

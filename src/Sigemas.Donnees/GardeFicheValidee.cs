@@ -5,7 +5,7 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Donnees;
 
-/// <summary>Une fiche validée est verrouillée : ni mouvement, ni budget, ni pièce ne changent avant sa réouverture.</summary>
+/// <summary>Une fiche validée est verrouillée : ni mouvement, ni budget, ni pièce, ni complément de fiche ne changent avant sa réouverture.</summary>
 public sealed class GardeFicheValidee : SaveChangesInterceptor
 {
     public const string Refus = "La fiche de cet EPN est validée : demandez sa réouverture avant de la modifier.";
@@ -37,6 +37,12 @@ public sealed class GardeFicheValidee : SaveChangesInterceptor
                 case LigneBudgetSaisie l:
                     epns.Add((l.ExerciceId, l.EpnId));
                     if (e.State != EntityState.Added) epns.Add(((int)e.Property(nameof(l.ExerciceId)).OriginalValue!, (int)e.Property(nameof(l.EpnId)).OriginalValue!));
+                    break;
+                case ExecutionAnterieure h:
+                    epns.Add((h.ExerciceId, h.EpnId));
+                    break;
+                case ComplementFiche k:
+                    epns.Add((k.ExerciceId, k.EpnId));
                     break;
                 case PieceJustificative p:
                     foreach (var id in new[] { p.MouvementId, (int)(e.State == EntityState.Added ? p.MouvementId : e.Property(nameof(p.MouvementId)).OriginalValue!) }.Distinct())
