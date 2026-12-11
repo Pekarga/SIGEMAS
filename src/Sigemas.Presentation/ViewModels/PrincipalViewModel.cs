@@ -48,6 +48,8 @@ public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialo
     public int CampagneId { get; } = campagne.Id;
     public int EpnId { get; } = epn.Id;
 
+    public AgentsViewModel Agents => field ??= new AgentsViewModel(Fabrique, CampagneId, EpnId);
+
     [RelayCommand]
     private void Retour() => retour();
 }
