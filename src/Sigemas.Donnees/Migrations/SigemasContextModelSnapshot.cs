@@ -445,9 +445,15 @@ namespace Sigemas.Donnees.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("Annee")
+                        .HasColumnType("INTEGER");
+
                     b.Property<byte[]>("Contenu")
                         .IsRequired()
                         .HasColumnType("BLOB");
+
+                    b.Property<DateOnly?>("DateComptable")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Empreinte")
                         .IsRequired()
@@ -464,6 +470,10 @@ namespace Sigemas.Donnees.Migrations
 
                     b.Property<int>("Lignes")
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Montant")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("NomFichier")
                         .IsRequired()

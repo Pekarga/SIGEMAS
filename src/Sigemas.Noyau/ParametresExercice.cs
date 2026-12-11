@@ -13,7 +13,8 @@ public sealed record ParametresExercice(
     IReadOnlyDictionary<string, decimal> MontantsForfaitaires,
     decimal SeuilVariation = 0.10m,
     decimal RatioMin = 0m,
-    decimal RatioMax = 0.35m)
+    decimal RatioMax = 0.35m,
+    decimal TauxInteressement = 0.15m)
 {
     /// <summary>31/12/N : fin de la période de rappel.</summary>
     public DateOnly ReferenceRappel => new(ExerciceN1 - 1, 12, 31);

@@ -30,6 +30,13 @@
             <ItemsControl ItemsSource="{Binding Analyse.Remarques}" Foreground="DarkOrange" />
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
+            <GroupBox Header="Prime d'intéressement (ressources propres recouvrées)" Margin="0,8,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding Interessement}" TextWrapping="Wrap" />
+                    <Button Content="Reporter la prime dans la fiche (compte 665950)" Command="{Binding ReporterInteressementCommand}"
+                            HorizontalAlignment="Left" Margin="0,4,0,0" />
+                </StackPanel>
+            </GroupBox>
             <Button Content="Intégrer les lignes retenues" Command="{Binding IntegrerCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
             <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />

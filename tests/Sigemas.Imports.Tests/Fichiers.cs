@@ -114,4 +114,26 @@ internal static class Fichiers
         [G(40, "Unité Administrative : 32060001 Centre Hospitalier Universitaire de Yopougon")],
         Montants(null, "21 600 000", "21 600 000", "27 408 422", "126.89", "27 408 422", "26 342 672", "- 5 808 422")
             .Prepend(G(80, "701290 Autres productions vendues")).ToArray());
+
+    private static string F(decimal m) => m.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")).Replace('\u202f', ' ').Replace('\u00a0', ' ');
+
+    private static (double, string, bool)[] LigneRecette(string? titre, string? code, decimal vote, decimal emise, decimal pec)
+    {
+        var m = Montants(titre, F(vote), F(vote), F(emise), (emise / vote * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), F(emise), F(pec), F(vote - emise));
+        return code is null ? m : m.Prepend(G(80, code)).ToArray();
+    }
+
+    /// <summary>Situation d'exécution des recettes complète : blocs 01 budget général, 02 ressources propres, 03 autres ressources.</summary>
+    public static byte[] RecettesCompletes(string exercice, string date, decimal facteur = 1m) => Pdf(
+        [G(300, "SITUATION D'EXECUTION DES RECETTES - EPN")],
+        [G(40, $"Exercice : {exercice}")],
+        [G(40, $"Date Comptable : {date}")],
+        [G(40, "Unité Administrative : 32060001 Centre Hospitalier Universitaire de Yopougon")],
+        LigneRecette("01 Ressources du budget général", null, 2_659_808_960m, 2_659_808_960m, 2_659_808_960m),
+        LigneRecette(null, "731100 Transferts reçus du budget général- Dépenses de personnel", 2_659_808_960m, 2_659_808_960m, 2_659_808_960m),
+        LigneRecette("02 Ressources propres", null, 928_400_000m, Math.Round(577_872_905m * facteur), Math.Round(543_314_140m * facteur)),
+        LigneRecette(null, "701110 Ventes de marchandises non taxables", 50_000_000m, Math.Round(25_116_109m * facteur), Math.Round(25_116_109m * facteur)),
+        LigneRecette(null, "701210 Production vendue non taxable", 878_400_000m, Math.Round(552_756_796m * facteur), Math.Round(518_198_031m * facteur)),
+        LigneRecette("03 Autres ressources", null, 390_000_000m, 390_000_000m, 390_000_000m),
+        LigneRecette(null, "759290 Autres recettes sur gestions antérieures", 390_000_000m, 390_000_000m, 390_000_000m));
 }

@@ -11,17 +11,22 @@ using Sigemas.Noyau;
 namespace Sigemas.Imports;
 
 /// <summary>Données que l'utilisateur fait correspondre à une colonne du fichier.</summary>
-public enum Donnee { Vote, Actuel, Execution, TransfertSolde, Avancement, PrimeExceptionnelle, SpecialiteMedicale, AutreAvantage }
+public enum Donnee { Vote, Actuel, Execution, TransfertSolde, Avancement, PrimeExceptionnelle, SpecialiteMedicale, AutreAvantage, Recouvre }
 
 public static class Correspondances
 {
-    public static IReadOnlyList<Donnee> Attendues(TypeImport type) => type == TypeImport.Budget
-        ? [Donnee.Vote, Donnee.Actuel, Donnee.Execution]
-        : [Donnee.TransfertSolde, Donnee.Avancement, Donnee.PrimeExceptionnelle, Donnee.SpecialiteMedicale, Donnee.AutreAvantage];
+    public static IReadOnlyList<Donnee> Attendues(TypeImport type) => type switch
+    {
+        TypeImport.Budget => [Donnee.Vote, Donnee.Actuel, Donnee.Execution],
+        TypeImport.Recettes => [Donnee.Recouvre],
+        _ => [Donnee.TransfertSolde, Donnee.Avancement, Donnee.PrimeExceptionnelle, Donnee.SpecialiteMedicale, Donnee.AutreAvantage],
+    };
 
     /// <summary>Colonnes des modèles d'ABDEL : fiche « OIPR_BP » (C, D, E) et « Données de la Solde » (C à G) ; 1, 2, 3… dans un PDF.</summary>
     public static IReadOnlyDictionary<Donnee, int> ParDefaut(TypeImport type, bool estPdf)
     {
+        // Situation des recettes SIGOBE : « Recette PEC » (6e colonne), les recettes recouvrées.
+        if (type == TypeImport.Recettes) return new Dictionary<Donnee, int> { [Donnee.Recouvre] = estPdf ? 6 : 3 };
         var attendues = Attendues(type);
         return attendues.Select((d, i) => (d, i)).ToDictionary(x => x.d, x => (estPdf ? 1 : 3) + x.i);
     }
@@ -42,6 +47,7 @@ public static class Correspondances
         Donnee.Avancement => "Avancement indiciaire",
         Donnee.PrimeExceptionnelle => "Prime exceptionnelle",
         Donnee.SpecialiteMedicale => "Spécialité médicale",
+        Donnee.Recouvre => "Recettes recouvrées",
         _ => "Autre avantage communiqué par la Solde",
     };
 
@@ -62,7 +68,7 @@ public sealed record LigneAnalysee(int Numero, string Code, Population Populatio
 public sealed record AnalyseImport(
     TypeImport Type, string NomFichier, string Empreinte, int LignesLues, IReadOnlyList<LigneAnalysee> Lignes,
     IReadOnlyDictionary<Donnee, decimal> TotauxFichier, IReadOnlyDictionary<Donnee, decimal> TotauxRetenus,
-    string? DejaImporte, IReadOnlyList<string> Remarques)
+    string? DejaImporte, IReadOnlyList<string> Remarques, EnTeteFichier? EnTete = null)
 {
     public int LignesRetenues => Lignes.Count(l => l.Rejet is null);
     public int LignesRejetees => Lignes.Count(l => l.Rejet is not null);
@@ -95,7 +101,9 @@ public sealed class ServiceImports(SigemasContext db)
             if (groupe.Count() > 1) remarques.Add($"Le compte {groupe.Key.Code} ({groupe.Key.Population}) figure {groupe.Count()} fois : montants cumulés.");
             var premiere = groupe.First();
             var illisible = groupe.SelectMany(l => l.Illisibles).FirstOrDefault();
-            string? rejet = !comptes.Contains(groupe.Key) ? "Compte inconnu de la nomenclature"
+            string? rejet = type == TypeImport.Recettes
+                    ? (premiere.Bloc?.Contains("ressources propres", StringComparison.OrdinalIgnoreCase) == true ? null : "Hors ressources propres")
+                : !comptes.Contains(groupe.Key) ? "Compte inconnu de la nomenclature"
                 : illisible is not null ? $"Montant illisible « {illisible} »"
                 : type == TypeImport.Budget && montants.Values.Any(m => m < 0) ? "Montant négatif"
                 : null;
@@ -114,23 +122,36 @@ public sealed class ServiceImports(SigemasContext db)
             : $"Ce fichier a déjà été importé le {deja.Le.ToLocalTime().ToString("dd/MM/yyyy 'à' HH:mm", Fr)} par {deja.Utilisateur}.";
 
         return new AnalyseImport(type, Path.GetFileName(nomFichier), empreinte, tableau.Lignes.Count, lignes.OrderBy(l => l.Numero).ToList(),
-            totauxFichier, totauxRetenus, dejaImporte, remarques);
+            totauxFichier, totauxRetenus, dejaImporte, remarques, tableau.EnTete);
     }
 
     /// <summary>Ce que l'en-tête d'un état SIGOBE contredit : autre EPN, autre exercice, date comptable autre que le 30/06, état des recettes.</summary>
     private IEnumerable<string> RemarquesEnTete(int exerciceId, int epnId, TypeImport type, TableauLu tableau, bool execution)
     {
-        if (tableau.Modele == ModeleFichier.SigobeRecettes)
+        if (tableau.Modele == ModeleFichier.SigobeRecettes && type != TypeImport.Recettes)
             yield return "Ce fichier est la situation d'exécution des recettes : la fiche n'en reprend rien. Importez la situation d'exécution annexe (dépenses).";
-        if (tableau.EnTete is not { } t || type != TypeImport.Budget) yield break;
+        if (type == TypeImport.Recettes && AnneeRecettesRefusee(exerciceId, tableau.EnTete) is string refus) yield return refus;
+        if (tableau.EnTete is not { } t || type == TypeImport.Solde) yield break;
         var epn = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => new { e.Code, e.Nom }).Single();
         if (t.CodeEpn is not null && !string.Equals(t.CodeEpn, epn.Code, StringComparison.OrdinalIgnoreCase))
             yield return $"Le fichier porte sur l'EPN {t.CodeEpn} ({t.NomEpn}) et non sur {epn.Code} : vérifiez l'EPN choisi.";
         var n1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
-        if (t.Exercice is int annee && annee != n1 - 1)
+        if (type == TypeImport.Budget && t.Exercice is int annee && annee != n1 - 1)
             yield return $"Le fichier porte sur l'exercice {annee} ; l'exercice {n1} attend l'exécution {n1 - 1}.";
-        if (execution && t.DateComptable is DateOnly d && (d.Day, d.Month) != (30, 6))
+        if (type == TypeImport.Budget && execution && t.DateComptable is DateOnly d && (d.Day, d.Month) != (30, 6))
             yield return $"Exécution à la date comptable du {d:dd/MM/yyyy} : la fiche la présente comme l'exécution au 30/06 et l'estimation au 31/12 la double.";
+    }
+
+    /// <summary>Les recettes servent à l'estimation de fin N (prime d'intéressement) et N-1 pour mémoire : toute autre année est refusée.</summary>
+    private string? AnneeRecettesRefusee(int exerciceId, EnTeteFichier? t)
+    {
+        var n = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single() - 1;
+        return t?.Exercice switch
+        {
+            null => "L'exercice de la situation des recettes est illisible : utilisez l'état SIGOBE « Situation d'exécution des recettes ».",
+            int a when a == n || a == n - 1 => null,
+            int a => $"Les recettes doivent porter sur {n} (estimation de fin d'exercice) ou {n - 1} ; ce fichier porte sur {a}.",
+        };
     }
 
     /// <summary>CI-06 : rejoue l'analyse sur le contenu et refuse si elle diffère de celle affichée, puis écrit.</summary>
@@ -141,6 +162,7 @@ public sealed class ServiceImports(SigemasContext db)
             || !analyse.TotauxRetenus.OrderBy(t => t.Key).SequenceEqual(vue.TotauxRetenus.OrderBy(t => t.Key)))
             throw new ErreurMetier("Le fichier a changé depuis la vérification : relancez l'analyse.");
         if (analyse.LignesRetenues == 0) throw new ErreurMetier("Aucune ligne à intégrer : tous les comptes ont été rejetés.");
+        if (analyse.Type == TypeImport.Recettes && AnneeRecettesRefusee(exerciceId, analyse.EnTete) is string refus) throw new ErreurMetier(refus);
 
         var session = Droits.Exiger(db);
         var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();
@@ -150,15 +172,18 @@ public sealed class ServiceImports(SigemasContext db)
             ExerciceId = exerciceId, EpnId = epnId, Type = analyse.Type, NomFichier = analyse.NomFichier, Empreinte = analyse.Empreinte,
             Contenu = contenu, Le = DateTime.UtcNow, Utilisateur = session.Identifiant, Lignes = analyse.LignesRetenues,
         };
+        if (analyse.Type == TypeImport.Recettes)
+            (fichier.Annee, fichier.DateComptable, fichier.Montant) = (analyse.EnTete!.Exercice, analyse.EnTete.DateComptable ?? new DateOnly(analyse.EnTete.Exercice!.Value, 12, 31),
+                Franc(analyse.TotauxRetenus[Donnee.Recouvre]));
         db.FichiersImportes.Add(fichier);
         db.SaveChanges();
 
         var retenues = analyse.Lignes.Where(l => l.Rejet is null).ToList();
         if (analyse.Type == TypeImport.Budget) IntegrerBudget(exerciceId, epnId, retenues);
-        else IntegrerSolde(exerciceId, epnId, fichier, retenues);
+        else if (analyse.Type == TypeImport.Solde) IntegrerSolde(exerciceId, epnId, fichier, retenues);
 
         new ServiceJournal(db).Ecrire(ActionJournal.Import, nameof(FichierImporte), fichier.Id.ToString(CultureInfo.InvariantCulture), code,
-            $"{(analyse.Type == TypeImport.Budget ? "Budget et exécution" : "Données de la Solde")} : {analyse.NomFichier}, {analyse.LignesRetenues} lignes, empreinte {analyse.Empreinte[..16]}");
+            $"{analyse.Type switch { TypeImport.Budget => "Budget et exécution", TypeImport.Recettes => "Recettes recouvrées", _ => "Données de la Solde" }} : {analyse.NomFichier}, {analyse.LignesRetenues} lignes, empreinte {analyse.Empreinte[..16]}");
         db.SaveChanges();
         transaction.Commit();
     }
@@ -227,7 +252,7 @@ public sealed class ServiceImports(SigemasContext db)
 
     /// <summary>Onglet proposé d'office : fiche « …_BP_… » pour le budget, « Données de la Solde » pour la Solde.</summary>
     public static IReadOnlyList<string> OngletsPreferes(TypeImport type)
-        => type == TypeImport.Budget ? ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"] : ["SOLDE"];
+        => type switch { TypeImport.Budget => ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"], TypeImport.Recettes => ["RECETTE"], _ => ["SOLDE"] };
 
     private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
 }

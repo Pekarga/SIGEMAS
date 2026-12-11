@@ -31,7 +31,8 @@ internal sealed record EpnPaquet(string Code, string Sigle, string Nom, TypeEpn 
 internal sealed record AgentPaquet(int Id, string Matricule, string Nom, string? Emploi, Categorie Categorie, int Indice,
     decimal SoldeBase, decimal Its, decimal BrutImposable, List<IndemniteMensuelle> Indemnites);
 
-internal sealed record FichierPaquet(int Id, TypeImport Type, string NomFichier, string Empreinte, byte[] Contenu, DateTime Le, string Utilisateur, int Lignes);
+internal sealed record FichierPaquet(int Id, TypeImport Type, string NomFichier, string Empreinte, byte[] Contenu, DateTime Le, string Utilisateur, int Lignes,
+    int? Annee = null, DateOnly? DateComptable = null, decimal? Montant = null);
 
 internal sealed record MouvementPaquet(int? AgentId, TypeMouvement Type, Sens Sens, StatutMouvement Statut, string DonneesJson, DateTime CreeLe,
     string CreePar, string? MotifAnnulation, int? FichierImporteId, string? NomPiece, byte[]? ContenuPiece);

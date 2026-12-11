@@ -9,8 +9,9 @@ namespace Sigemas.Imports;
 
 /// <summary>Ligne utile d'un fichier importé : un code de compte, son libellé et les montants trouvés, par colonne.</summary>
 /// <param name="Illisibles">Valeurs qui ressemblent à un montant mais ne se lisent pas sans ambiguïté (« 250,000 », « 1.234.567 »).</param>
+/// <param name="Bloc">Catégorie d'un état SIGOBE où se trouve la ligne (« 02 Ressources propres », « 1 Personnel »).</param>
 public sealed record LigneLue(int Numero, string Code, Population Population, string Libelle, IReadOnlyDictionary<int, decimal> Montants,
-    IReadOnlyList<string> Illisibles);
+    IReadOnlyList<string> Illisibles, string? Bloc = null);
 
 /// <param name="Colonnes">Colonnes contenant des montants : numéro → intitulé affiché (« C · Budget voté 2026 », « Colonne 2 »).</param>
 /// <param name="OngletsAvecComptes">Nombre d'onglets du classeur contenant des codes de compte (1 pour un PDF).</param>
@@ -185,9 +186,10 @@ public static partial class LecteurTableaux
 
         // Les montants sont alignés à droite : on regroupe leurs bords droits en colonnes.
         var bords = new List<double>();
-        var brutes = new List<(int Numero, string Code, Population Population, string Libelle, List<(double Droite, decimal Montant)> Montants, List<string> Illisibles)>();
+        var brutes = new List<(int Numero, string Code, Population Population, string Libelle, List<(double Droite, decimal Montant)> Montants, List<string> Illisibles, string? Bloc)>();
         var population = Population.Permanent;
         var horsPersonnel = false;
+        string? bloc = null;
         bool QueDesNombres(List<CellulePdf> l) => l.Count > 0 && l.All(c => LireNombre(c.Texte, out _) || c.Texte == "-");
         bool SansNombre(List<CellulePdf> l) => l.All(c => !LireNombre(c.Texte, out _) && !ResembleAUnMontant().IsMatch(c.Texte));
         bool AvecCode(List<CellulePdf> l) => l.Any(c => Code(c.Texte) is not null);
@@ -199,6 +201,7 @@ public static partial class LecteurTableaux
             {
                 var premier = string.Join(" ", cellules.Select(c => c.Texte));
                 // États SIGOBE : seule la catégorie « 1 Personnel » intéresse la fiche ; « 2 Biens et services », « 4 Investissements »… sont ignorées.
+                if (TitreDeBloc().Match(premier) is { Success: true } t) bloc = t.Groups[1].Value.Trim();
                 if (CategorieHorsPersonnel().IsMatch(premier)) horsPersonnel = true;
                 else if (CategoriePersonnel().IsMatch(premier)) horsPersonnel = false;
                 if (PopulationDuTitre(string.Join(" ", cellules.Select(c => c.Texte))) is Population p) population = p;
@@ -239,7 +242,7 @@ public static partial class LecteurTableaux
                 }
             }
             if (horsPersonnel) continue;
-            brutes.Add((i + 1, code, forcee ?? population, string.Join(" ", libelle), montants, illisibles));
+            brutes.Add((i + 1, code, forcee ?? population, string.Join(" ", libelle), montants, illisibles, bloc));
         }
         if (brutes.Count == 0) throw new ErreurMetier("Aucun code de compte trouvé dans ce PDF.");
 
@@ -252,7 +255,7 @@ public static partial class LecteurTableaux
         {
             var d = new Dictionary<int, decimal>();
             foreach (var (droite, montant) in b.Montants) d[Colonne(droite)] = d.GetValueOrDefault(Colonne(droite)) + montant;
-            return new LigneLue(b.Numero, b.Code, b.Population, b.Libelle, d, b.Illisibles);
+            return new LigneLue(b.Numero, b.Code, b.Population, b.Libelle, d, b.Illisibles, b.Bloc);
         }).ToList();
         var texte = string.Join("\n", lignesTexte.Take(12).Select(l => string.Join(" ", l.Select(c => c.Texte))));
         var modele = Sans(texte).Contains("situation d'execution annexe epn") ? ModeleFichier.SigobeAnnexe
@@ -270,6 +273,10 @@ public static partial class LecteurTableaux
 
     [GeneratedRegex(@"^\d\s+(Biens et services|Investissements?|Transferts)\b", RegexOptions.IgnoreCase)]
     private static partial Regex CategorieHorsPersonnel();
+
+    /// <summary>« 02 Ressources propres 950 000 000 … » : numéro de catégorie, intitulé, puis les montants.</summary>
+    [GeneratedRegex(@"^(\d{1,2}\s+\p{L}[^\d]*)")]
+    private static partial Regex TitreDeBloc();
 
     [GeneratedRegex(@"^\d\s+Personnel\b", RegexOptions.IgnoreCase)]
     private static partial Regex CategoriePersonnel();

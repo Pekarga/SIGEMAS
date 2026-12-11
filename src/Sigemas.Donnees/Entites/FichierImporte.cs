@@ -1,6 +1,6 @@
 namespace Sigemas.Donnees.Entites;
 
-public enum TypeImport { Budget, Solde, Paquet }
+public enum TypeImport { Budget, Solde, Paquet, Recettes }
 
 /// <summary>Fichier importé pour un EPN (CI-07 : empreinte SHA-256), conservé avec son contenu pour le contrôle.</summary>
 public class FichierImporte : IAppartientAExercice
@@ -15,4 +15,9 @@ public class FichierImporte : IAppartientAExercice
     public DateTime Le { get; set; }
     public required string Utilisateur { get; set; }
     public int Lignes { get; set; }
+
+    /// <summary>Situation des recettes : exercice, date comptable et ressources propres recouvrées retenues.</summary>
+    public int? Annee { get; set; }
+    public DateOnly? DateComptable { get; set; }
+    public decimal? Montant { get; set; }
 }

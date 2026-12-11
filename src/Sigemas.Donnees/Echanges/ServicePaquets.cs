@@ -44,7 +44,7 @@ public sealed class ServicePaquets(SigemasContext db)
             db.Agents.AsNoTracking().Where(a => a.EpnId == epnId).OrderBy(a => a.Id).AsEnumerable()
                 .Select(a => new AgentPaquet(a.Id, a.Matricule, a.Nom, a.Emploi, a.Categorie, a.Indice, a.SoldeBase, a.Its, a.BrutImposable, a.Indemnites)).ToList(),
             db.FichiersImportes.AsNoTracking().Where(f => f.ExerciceId == exerciceId && f.EpnId == epnId && f.Type != TypeImport.Paquet).OrderBy(f => f.Id).AsEnumerable()
-                .Select(f => new FichierPaquet(f.Id, f.Type, f.NomFichier, f.Empreinte, f.Contenu, f.Le, f.Utilisateur, f.Lignes)).ToList(),
+                .Select(f => new FichierPaquet(f.Id, f.Type, f.NomFichier, f.Empreinte, f.Contenu, f.Le, f.Utilisateur, f.Lignes, f.Annee, f.DateComptable, f.Montant)).ToList(),
             db.Mouvements.AsNoTracking().Include(m => m.Piece).Where(m => m.ExerciceId == exerciceId && m.EpnId == epnId).OrderBy(m => m.Id).AsEnumerable()
                 .Select(m => new MouvementPaquet(m.AgentId, m.Type, m.Sens, m.Statut, m.DonneesJson, m.CreeLe, Qui(m.CreePar), m.MotifAnnulation,
                     m.FichierImporteId, m.Piece?.NomFichier, m.Piece?.Contenu)).ToList(),
@@ -120,7 +120,7 @@ public sealed class ServicePaquets(SigemasContext db)
             var fichiers = contenu.Fichiers.ToDictionary(f => f.Id, f => new FichierImporte
             {
                 ExerciceId = c, EpnId = epn.Id, Type = f.Type, NomFichier = f.NomFichier, Empreinte = f.Empreinte, Contenu = f.Contenu,
-                Le = f.Le, Utilisateur = f.Utilisateur, Lignes = f.Lignes,
+                Le = f.Le, Utilisateur = f.Utilisateur, Lignes = f.Lignes, Annee = f.Annee, DateComptable = f.DateComptable, Montant = f.Montant,
             });
             db.Agents.AddRange(agents.Values);
             db.FichiersImportes.AddRange(fichiers.Values);

@@ -104,3 +104,113 @@ public class SigobeTests : BaseDeTest
         Assert.Contains("Ce fichier est la situation d'exécution des recettes : la fiche n'en reprend rien. Importez la situation d'exécution annexe (dépenses).", a.Remarques);
     }
 }
+
+/// <summary>Recettes recouvrées N-1 et N : base de la prime d'intéressement (15 %, consigne d'ABDEL).</summary>
+public class RecettesTests : BaseDeTest
+{
+    private static readonly IReadOnlyDictionary<Donnee, int> Recouvre = new Dictionary<Donnee, int> { [Donnee.Recouvre] = 6 };
+
+    [Fact]
+    public void Lecture_BlocDeChaqueLigne()
+    {
+        var t = LecteurTableaux.Lire("recettes.pdf", RecettesCompletes("2026", "11/12/2026"));
+        Assert.Equal("02 Ressources propres", t.Lignes.Single(l => l.Code == "701210").Bloc);
+        Assert.Equal("01 Ressources du budget général", t.Lignes.Single(l => l.Code == "731100").Bloc);
+    }
+
+    [Fact]
+    public void ParDefaut_RecettesSurLaColonneRecettePec()
+        => Assert.Equal(6, Correspondances.ParDefaut(TypeImport.Recettes, LecteurTableaux.Lire("r.pdf", RecettesCompletes("2026", "11/12/2026")))[Donnee.Recouvre]);
+
+    private (int C, int E) Preparer()
+    {
+        using var db = NouveauContexte();
+        var c = new ServiceExercice(db).Ouvrir(2027).Id;
+        return (c, AjouterEpn(db, c, "32060001").Epn.Id);
+    }
+
+    [Fact]
+    public void Analyser_SeulesLesRessourcesPropres()
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        var a = new ServiceImports(db).Analyser(c, e, TypeImport.Recettes, "r.pdf", RecettesCompletes("2026", "11/12/2026"), null, Recouvre);
+        Assert.Equal(["701110", "701210"], a.Lignes.Where(l => l.Rejet is null).Select(l => l.Code));
+        Assert.Equal("Hors ressources propres", a.Lignes.Single(l => l.Code == "731100").Rejet);
+        Assert.Equal(25_116_109m + 518_198_031m, a.TotauxRetenus[Donnee.Recouvre]);
+        Assert.Empty(a.Remarques);
+    }
+
+    [Fact]
+    public void Integrer_EnregistreLesRecettesDeLAnnee_RemplaceLaPrecedente()
+    {
+        var (c, e) = Preparer();
+        foreach (var fichier in new[] { RecettesCompletes("2026", "30/06/2026", 1m), RecettesCompletes("2026", "11/12/2026"), RecettesCompletes("2025", "31/12/2025") })
+        {
+            using var db = NouveauContexte();
+            var s = new ServiceImports(db);
+            s.Integrer(c, e, s.Analyser(c, e, TypeImport.Recettes, "r.pdf", fichier, null, Recouvre), fichier, null, Recouvre);
+        }
+        using var v = NouveauContexte();
+        var est = new ServiceInteressement(v).Estimer(c, e);
+        Assert.Equal(new RecettesAnnee(2025, new DateOnly(2025, 12, 31), 543_314_140m), est.NMoins1);
+        Assert.Equal(new RecettesAnnee(2026, new DateOnly(2026, 12, 11), 543_314_140m), est.N);
+    }
+
+    [Fact]
+    public void Integrer_AutreAnnee_Refuse()
+    {
+        var (c, e) = Preparer();
+        var fichier = RecettesCompletes("2023", "31/12/2023");
+        using var db = NouveauContexte();
+        var s = new ServiceImports(db);
+        var a = s.Analyser(c, e, TypeImport.Recettes, "r.pdf", fichier, null, Recouvre);
+        Assert.Contains("Les recettes doivent porter sur 2026 (estimation de fin d'exercice) ou 2025 ; ce fichier porte sur 2023.", a.Remarques);
+        Assert.Equal("Les recettes doivent porter sur 2026 (estimation de fin d'exercice) ou 2025 ; ce fichier porte sur 2023.",
+            Assert.Throws<ErreurMetier>(() => s.Integrer(c, e, a, fichier, null, Recouvre)).Message);
+    }
+
+    [Fact]
+    public void Interessement_EstimationEtReportDansLaFiche()
+    {
+        var (c, e) = Preparer();
+        using (var db = NouveauContexte())
+        {
+            new ServiceBudget(db).EnregistrerLigne(c, e, CleCompte.Permanent("665950"), 0m, 30_698_850m, 0m, 0m, 0m, null);
+            foreach (var fichier in new[] { RecettesCompletes("2026", "11/12/2026"), RecettesCompletes("2025", "31/12/2025", 0.9m) })
+            {
+                var s = new ServiceImports(db);
+                s.Integrer(c, e, s.Analyser(c, e, TypeImport.Recettes, "r.pdf", fichier, null, Recouvre), fichier, null, Recouvre);
+            }
+        }
+        using (var db = NouveauContexte())
+        {
+            var est = new ServiceInteressement(db).Estimer(c, e);
+            Assert.Equal(0.15m, est.Taux);
+            Assert.Equal((2025, 488_982_726m), (est.NMoins1!.Annee, est.NMoins1.Recouvre));
+            Assert.Equal(574_810_612m, est.EstimationFinN);   // 543 314 140 × 365 / 345
+            Assert.Equal(86_221_592m, est.Prime);
+            Assert.Equal(30_698_850m, est.ProjetActuel);
+            new ServiceInteressement(db).Reporter(c, e);
+        }
+        using (var db = NouveauContexte())
+        {
+            var fiche = new ServiceFiche(db).Calculer(c, e).Fiche;
+            Assert.Equal(86_221_592m, fiche.Lignes.Where(l => l.Compte.Cle.Code == "665950").Sum(l => l.Projet));
+            // Reporter deux fois ne cumule pas.
+            new ServiceInteressement(db).Reporter(c, e);
+        }
+        using (var db = NouveauContexte())
+            Assert.Equal(86_221_592m, new ServiceFiche(db).Calculer(c, e).Fiche.Lignes.Where(l => l.Compte.Cle.Code == "665950").Sum(l => l.Projet));
+    }
+
+    [Fact]
+    public void Interessement_SansRecettesN_Refuse()
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        Assert.Null(new ServiceInteressement(db).Estimer(c, e).Prime);
+        Assert.Equal("Importez d'abord la situation des recettes 2026 pour estimer la prime d'intéressement.",
+            Assert.Throws<ErreurMetier>(() => new ServiceInteressement(db).Reporter(c, e)).Message);
+    }
+}

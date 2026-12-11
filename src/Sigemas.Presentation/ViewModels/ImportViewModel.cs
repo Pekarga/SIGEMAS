@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Services;
 using Sigemas.Imports;
 using Sigemas.Noyau;
 
@@ -39,10 +40,12 @@ public sealed partial class ImportViewModel : ViewModelBase
     {
         (_fabrique, _dialogues, _exerciceId, _epnId) = (fabrique, dialogues, exerciceId, epnId);
         PreparerColonnes();
+        Executer(ChargerInteressement);
     }
 
+    /// <summary>Les paquets d'échange s'importent depuis l'accueil.</summary>
     public IReadOnlyList<KeyValuePair<TypeImport, string>> Types { get; } =
-        [.. Enum.GetValues<TypeImport>().Select(t => KeyValuePair.Create(t, LibelleType(t)))];
+        [.. Enum.GetValues<TypeImport>().Where(t => t != TypeImport.Paquet).Select(t => KeyValuePair.Create(t, LibelleType(t)))];
     public ObservableCollection<string> Onglets { get; } = [];
     public ObservableCollection<ChoixColonne> Colonnes { get; } = [];
     public ObservableCollection<ColonneProposee?> ColonnesDisponibles { get; } = [];
@@ -54,7 +57,42 @@ public sealed partial class ImportViewModel : ViewModelBase
     [ObservableProperty] private string? _resume;
     [ObservableProperty] private string? _information;
 
-    public static string LibelleType(TypeImport t) => t == TypeImport.Budget ? "Budget voté, actuel et exécution (SIGOBE)" : "Données de la Solde";
+    /// <summary>Prime d'intéressement estimée sur les recettes recouvrées (compte 665950).</summary>
+    [ObservableProperty] private string? _interessement;
+
+    public static string LibelleType(TypeImport t) => t switch
+    {
+        TypeImport.Budget => "Budget voté, actuel et exécution (SIGOBE)",
+        TypeImport.Recettes => "Recettes recouvrées (SIGOBE) : prime d'intéressement",
+        _ => "Données de la Solde",
+    };
+
+    private void ChargerInteressement()
+    {
+        using var db = _fabrique.Ouvrir();
+        var e = new ServiceInteressement(db).Estimer(_exerciceId, _epnId);
+        if (e.N is not { } n || e.Prime is not decimal prime)
+        {
+            Interessement = $"Importez la situation des recettes {e.ExerciceN} (et {e.ExerciceN - 1} pour mémoire) pour estimer la prime d'intéressement.";
+            return;
+        }
+        Interessement = string.Join(Environment.NewLine,
+            e.NMoins1 is { } r1 ? $"Recouvré {r1.Annee} : {Format.Montant(r1.Recouvre)}" : $"Recettes {e.ExerciceN - 1} non importées.",
+            $"Recouvré {n.Annee} au {n.DateComptable.ToString("dd/MM/yyyy", Format.Fr)} : {Format.Montant(n.Recouvre)}, soit {Format.Montant(e.EstimationFinN ?? 0m)} au 31/12/{n.Annee}",
+            $"Prime estimée ({(e.Taux * 100).ToString("0.##", Format.Fr)} %) : {Format.Montant(prime)} ; projet actuel du compte {ServiceInteressement.Compte} : {Format.Montant(e.ProjetActuel)}");
+    }
+
+    /// <summary>Porte le projet du compte 665950 à la prime estimée (mouvement validé, justifié par le calcul).</summary>
+    [RelayCommand]
+    private void ReporterInteressement() => Executer(() =>
+    {
+        Information = null;
+        using (var db = _fabrique.Ouvrir()) new ServiceInteressement(db).Reporter(_exerciceId, _epnId);
+        ChargerInteressement();
+        using var v = _fabrique.Ouvrir();
+        var prime = new ServiceInteressement(v).Estimer(_exerciceId, _epnId).Prime ?? 0m;
+        Information = $"Prime d'intéressement reportée : compte {ServiceInteressement.Compte} porté à {Format.Montant(prime)}.";
+    });
 
     partial void OnTypeChanged(TypeImport value)
     {
@@ -159,6 +197,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         using (var db = _fabrique.Ouvrir())
             new ServiceImports(db).Integrer(_exerciceId, _epnId, Analyse, _contenu, EstPdf ? null : Onglet, Correspondance());
         Information = $"Import terminé : {Analyse.LignesRetenues} lignes intégrées depuis « {Analyse.NomFichier} ».";
+        ChargerInteressement();
         Analyse = null;
         Resume = null;
         _contenu = null;
