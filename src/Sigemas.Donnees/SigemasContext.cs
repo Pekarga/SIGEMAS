@@ -23,10 +23,13 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public static void Configurer(DbContextOptionsBuilder builder)
         => builder.AddInterceptors(new GardeCampagneCloturee());
 
-    /// <summary>Contexte SQL Server (serveur de la DCB, ou LocalDB pour une démonstration).</summary>
-    public static SigemasContext SqlServer(string chaineConnexion)
+    /// <summary>
+    /// Contexte sur la base SQLite locale du poste (un fichier par installation).
+    /// Appeler <c>Database.Migrate()</c> au démarrage pour créer ou mettre à jour le fichier.
+    /// </summary>
+    public static SigemasContext Sqlite(string cheminFichier)
     {
-        var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlServer(chaineConnexion);
+        var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlite($"Data Source={cheminFichier}");
         Configurer(b);
         return new SigemasContext(b.Options);
     }

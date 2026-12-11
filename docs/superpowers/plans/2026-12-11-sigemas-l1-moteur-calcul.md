@@ -1,12 +1,14 @@
 # SIGEMAS L1 moteur de calcul et données du socle (L0) — plan d'implémentation
 
+> **Mise à jour du 11/12/2026 :** ABDEL a choisi une base locale sur chaque poste, sans serveur. La base est donc SQLite (un fichier par installation) ; les mentions de SQL Server ci-dessous sont remplacées par SQLite dans le code. Le plan est réalisé.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Construire le moteur qui transforme les mouvements saisis d'un EPN en fiche budgétaire par compte (RG-01 à RG-11), avec sa base de données, sans interface graphique.
 
 **Architecture:** Deux bibliothèques .NET. `Sigemas.Noyau` est pur (aucune dépendance) : types du domaine, calcul de chaque mouvement en ventilation par compte, consolidation en fiche EPN. `Sigemas.Donnees` persiste référentiels, campagnes, agents, mouvements et budgets avec EF Core, et expose les services qui chargent les données, appellent le noyau et appliquent les règles de validation et de clôture. L'interface WPF, les imports et les exports viendront dans les lots suivants et consommeront ces deux bibliothèques.
 
-**Tech Stack:** .NET 10 (LTS), C#, EF Core 10 (SQL Server Express en production, LocalDB en démonstration ; SQLite en mémoire pour les tests seulement), xUnit, GitHub Actions (ubuntu-latest).
+**Tech Stack:** .NET 10 (LTS), C#, EF Core 10 avec SQLite (base locale sur chaque poste ; en mémoire pour les tests), xUnit, GitHub Actions (ubuntu-latest).
 
 **Spec:** `docs/specs/2026-12-11-cahier-des-charges.md` (copie du Claude Doc https://claude.ai/artifact/Nmw4cPnTxpQMt1AMvJbwkZ). Architecture : ADR « SIGEMAS : architecture technique » https://claude.ai/artifact/Udcink7tvMFxPtg1tK7Dva (ADR-001 .NET 10 + WPF, ADR-002 SQL Server Express + EF Core).
 
@@ -34,7 +36,7 @@ Hors de ce plan aussi : recrutements de contractuels (les taux CNPS ne figurent 
 - Exercice : N+1 = exercice projeté ; date de référence rappel = 31/12/N ; date de référence encours = 31/12/N+1.
 - Un compte budgétaire est identifié par son code ET sa population (Permanent ou Contractuel) : 663300, 663500, 663990, 665800, 665910, 665950, 665960, 666100 et 669900 existent dans les deux populations.
 - La nomenclature de référence est `docs/superpowers/plans/data/nomenclature.csv` (60 comptes, extraite du classeur « Entrées 2027 », avec 629134 ajouté selon RG-08).
-- Base cible SQL Server (ADR-002) : les migrations EF sont générées pour SQL Server ; les tests utilisent SQLite en mémoire avec `EnsureCreated()`, donc le modèle n'emploie rien de propre à l'un ou l'autre fournisseur.
+- Base locale SQLite sur chaque poste (décision ABDEL du 11/12/2026) : migrations EF générées pour SQLite, appliquées aussi par les tests (`Database.Migrate()` sur une base en mémoire).
 - Tests : `dotnet test` vert sur Linux, sans base externe.
 - Données rattachées à la campagne (ADR-002) : EPN, agents, mouvements et budgets portent `CampagneId` ; sections, programmes et nomenclature sont communs.
 

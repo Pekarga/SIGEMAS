@@ -6,7 +6,7 @@ using Sigemas.Donnees.Seed;
 
 namespace Sigemas.Donnees.Tests;
 
-/// <summary>Base SQLite en mémoire, créée à partir du modèle, nomenclature chargée.</summary>
+/// <summary>Base SQLite en mémoire, créée par les migrations comme sur un poste, nomenclature chargée.</summary>
 public abstract class BaseDeTest : IDisposable
 {
     private readonly SqliteConnection _connexion;
@@ -16,7 +16,7 @@ public abstract class BaseDeTest : IDisposable
         _connexion = new SqliteConnection("DataSource=:memory:");
         _connexion.Open();
         using var db = NouveauContexte();
-        db.Database.EnsureCreated();
+        db.Database.Migrate();
         ChargeurNomenclature.Initialiser(db);
     }
 
