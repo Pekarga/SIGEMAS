@@ -57,6 +57,7 @@ public sealed partial class FicheViewModel : ViewModelBase
     [ObservableProperty] private string _budgetObservation = "";
     [ObservableProperty] private string _evenements = "";
     [ObservableProperty] private string _commentaire = "";
+    [ObservableProperty] private string _priseEnCompte = "";
     [ObservableProperty] private string? _information;
 
     partial void OnLigneChoisieChanged(LigneFiche? value)
@@ -143,6 +144,7 @@ public sealed partial class FicheViewModel : ViewModelBase
         }
         Evenements = complement?.Evenements ?? "";
         Commentaire = complement?.Commentaire ?? "";
+        PriseEnCompte = complement?.PriseEnCompte ?? "";
     }
 
     private static decimal MontantOuZero(string texte, string libelle)
@@ -172,7 +174,7 @@ public sealed partial class FicheViewModel : ViewModelBase
         {
             var s = new ServiceBudget(db);
             s.EnregistrerHistorique(_exerciceId, _epnId, annees);
-            s.EnregistrerComplement(_exerciceId, _epnId, Evenements, Commentaire);
+            s.EnregistrerComplement(_exerciceId, _epnId, Evenements, Commentaire, PriseEnCompte);
         }
         ChargerComplements();
     });

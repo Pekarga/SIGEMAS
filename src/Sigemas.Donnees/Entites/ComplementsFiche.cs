@@ -11,7 +11,7 @@ public class ExecutionAnterieure : IAppartientAExercice
     public decimal Execution { get; set; }
 }
 
-/// <summary>Textes libres de la fiche : historique des évènements majeurs et commentaire général.</summary>
+/// <summary>Textes libres de la fiche : évènements majeurs, commentaire général et prise en compte des observations DCB.</summary>
 public class ComplementFiche : IAppartientAExercice
 {
     public int Id { get; set; }
@@ -19,4 +19,7 @@ public class ComplementFiche : IAppartientAExercice
     public int EpnId { get; set; }
     public string? Evenements { get; set; }
     public string? Commentaire { get; set; }
+
+    /// <summary>Prise en compte des observations de la DCB (colonne du récapitulatif).</summary>
+    public string? PriseEnCompte { get; set; }
 }

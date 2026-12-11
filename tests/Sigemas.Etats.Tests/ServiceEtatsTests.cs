@@ -38,13 +38,13 @@ public class ServiceEtatsTests : BaseDeTest
             var b = new ServiceBudget(db);
             b.EnregistrerLigne(c, e, CleCompte.Permanent("661100"), 0, 1_000_000m, 0, 0, 0, null);
             b.EnregistrerHistorique(c, e, [(2025, 10m, 4m)]);
-            b.EnregistrerComplement(c, e, "évènement", "commentaire");
+            b.EnregistrerComplement(c, e, "évènement", "commentaire", null);
         }
         using var db2 = NouveauContexte();
         var etat = new ServiceEtats(db2).Fiche(c, e);
         Assert.Equal(1_000_000m, etat.Lignes.Last().Actuel);
         Assert.Equal(6m, etat.Historique.Single().Disponible);
-        Assert.Equal(("évènement", "commentaire"), (etat.Evenements, etat.Commentaire));
+        Assert.Equal(("évènement", "commentaire", null), (etat.Evenements, etat.Commentaire));
     }
 
     [Fact]

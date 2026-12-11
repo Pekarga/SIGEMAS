@@ -95,6 +95,43 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Agents");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Cadrage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("CadrageTransmis")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MesuresAdditionnelles")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MesuresNouvelles")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SortiesCarriere")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TransfertsSolde")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciceId")
+                        .IsUnique();
+
+                    b.ToTable("Cadrages");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
                 {
                     b.Property<int>("Id")
@@ -155,6 +192,10 @@ namespace Sigemas.Donnees.Migrations
 
                     b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("PriseEnCompte")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -730,6 +771,15 @@ namespace Sigemas.Donnees.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Cadrage", b =>
+                {
                     b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
                         .HasForeignKey("ExerciceId")

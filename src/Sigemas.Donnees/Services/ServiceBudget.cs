@@ -58,13 +58,14 @@ public sealed class ServiceBudget(SigemasContext db)
         db.SaveChanges();
     }
 
-    public void EnregistrerComplement(int exerciceId, int epnId, string? evenements, string? commentaire)
+    public void EnregistrerComplement(int exerciceId, int epnId, string? evenements, string? commentaire, string? priseEnCompte)
     {
         Droits.ExigerSaisie(db, epnId);
         var k = db.ComplementsFiche.SingleOrDefault(x => x.ExerciceId == exerciceId && x.EpnId == epnId);
         if (k is null) db.ComplementsFiche.Add(k = new ComplementFiche { ExerciceId = exerciceId, EpnId = epnId });
         k.Evenements = string.IsNullOrWhiteSpace(evenements) ? null : evenements.Trim();
         k.Commentaire = string.IsNullOrWhiteSpace(commentaire) ? null : commentaire.Trim();
+        k.PriseEnCompte = string.IsNullOrWhiteSpace(priseEnCompte) ? null : priseEnCompte.Trim();
         db.SaveChanges();
     }
 

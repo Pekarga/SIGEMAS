@@ -96,7 +96,7 @@ public class BudgetTests : BaseDeTest
         using (var db = NouveauContexte("chef")) new ServiceValidation(db).Valider(c, e);
         Assert.Equal(GardeFicheValidee.Refus, Assert.Throws<ErreurMetier>(() => Ligne("aya", c, e, 2_000m)).Message);
         using var db2 = NouveauContexte();
-        Assert.Equal(GardeFicheValidee.Refus, Assert.Throws<ErreurMetier>(() => new ServiceBudget(db2).EnregistrerComplement(c, e, "x", null)).Message);
+        Assert.Equal(GardeFicheValidee.Refus, Assert.Throws<ErreurMetier>(() => new ServiceBudget(db2).EnregistrerComplement(c, e, "x", null, null)).Message);
     }
 
     [Fact]
@@ -131,12 +131,12 @@ public class BudgetTests : BaseDeTest
         var (c, e) = Preparer();
         using (var db = NouveauContexte("aya"))
         {
-            new ServiceBudget(db).EnregistrerComplement(c, e, "Transfert de 12 agents en 2026", "Projet conforme au cadrage");
-            new ServiceBudget(db).EnregistrerComplement(c, e, "Transfert de 12 agents en 2026", "Projet revu");
+            new ServiceBudget(db).EnregistrerComplement(c, e, "Transfert de 12 agents en 2026", "Projet conforme au cadrage", null);
+            new ServiceBudget(db).EnregistrerComplement(c, e, "Transfert de 12 agents en 2026", "Projet revu", "Repris");
         }
         using var db2 = NouveauContexte();
         var k = new ServiceBudget(db2).Complements(c, e).Complement!;
-        Assert.Equal(("Transfert de 12 agents en 2026", "Projet revu"), (k.Evenements, k.Commentaire));
+        Assert.Equal(("Transfert de 12 agents en 2026", "Projet revu", "Repris"), (k.Evenements, k.Commentaire, k.PriseEnCompte));
         Assert.Equal(1, db2.ComplementsFiche.AsNoTracking().Count());
     }
 }
