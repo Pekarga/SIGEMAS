@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.5.0" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <!-- Version corrigée d'une dépendance de PDFsharp (alertes de sécurité sur la 8.0.1). -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.*" />
   </ItemGroup>
