@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sigemas.Noyau/Sigemas.Noyau.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sigemas.Noyau.Tests/Sigemas.Noyau.Tests.csproj" />
+  </Folder>
+</Solution>
