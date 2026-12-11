@@ -11,6 +11,9 @@ public static class NomsFichiers
 
     public static string Courrier(string codeEpn, int exerciceN1) => $"Courrier_{Nettoyer(codeEpn)}_{exerciceN1}.docx";
 
+    public static string Comparaison(int exerciceA, int exerciceB, Sigemas.Donnees.Services.AxeComparaison axe, string extension) =>
+        $"Comparaison_{exerciceA}_{exerciceB}_{axe switch { Sigemas.Donnees.Services.AxeComparaison.Epn => "EPN", Sigemas.Donnees.Services.AxeComparaison.Section => "Ministeres", _ => "Comptes" }}.{extension}";
+
     public static string Recap(int exerciceN1, string? codeSection, string extension) =>
         codeSection is null ? $"Recapitulatif_{exerciceN1}.{extension}" : $"Synthese_{Nettoyer(codeSection)}_{exerciceN1}.{extension}";
 
