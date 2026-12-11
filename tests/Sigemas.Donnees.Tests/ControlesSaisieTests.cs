@@ -107,4 +107,22 @@ public class ControlesSaisieTests : BaseDeTest
         }
         Assert.Empty(Controler(c, e));
     }
+
+    [Fact]
+    public void ControlerFiche_CumuleSaisieEtFiche()
+    {
+        var (c, e, a) = Preparer();
+        using (var db = NouveauContexte())
+        {
+            var s = new ServiceMouvements(db);
+            var id = s.Ajouter(c, e, a, MouvementsTests.Glissement with { Bulletin = new Bulletin(0m, 200_000m, 500_000m) }).Id;
+            s.JoindrePiece(id, "arrete.pdf", [1]);
+            s.Valider(id);
+        }
+        using var db2 = NouveauContexte("aya");
+        var codes = new ServiceControles(db2).ControlerFiche(c, e).Select(x => x.Code).ToHashSet();
+        Assert.Contains("CI-05", codes);
+        Assert.Contains("CI-11", codes);
+        Assert.DoesNotContain("CI-09", codes);
+    }
 }

@@ -11,7 +11,8 @@ public sealed record DetailMouvement(
     int MouvementId, string? NomAgent, string? Matricule, TypeMouvement Type, Sens Sens, StatutMouvement Statut,
     decimal Rappel, decimal Encours, decimal Total);
 
-public sealed record ResultatFiche(FicheBudgetaire Fiche, IReadOnlyList<DetailMouvement> Mouvements);
+/// <param name="Resultats">Calculs des seuls mouvements validés, ceux qui composent la fiche.</param>
+public sealed record ResultatFiche(FicheBudgetaire Fiche, IReadOnlyList<DetailMouvement> Mouvements, IReadOnlyList<ResultatMouvement> Resultats);
 
 /// <summary>
 /// M7/M8 : calcule la fiche budgétaire d'un EPN à partir de la base. Lecture seule.
@@ -48,6 +49,6 @@ public class ServiceFiche(SigemasContext db)
                 r.Rappel.Total, r.Encours.Total, r.Total.Total));
         }
 
-        return new ResultatFiche(Consolidation.Construire(nomenclature, budgets, resultats), details);
+        return new ResultatFiche(Consolidation.Construire(nomenclature, budgets, resultats), details, resultats);
     }
 }

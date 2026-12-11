@@ -58,6 +58,15 @@ public sealed class ServiceControles(SigemasContext db)
         return anomalies;
     }
 
+    /// <summary>Contrôles de saisie puis contrôles de la fiche calculée sur les mouvements validés.</summary>
+    public IReadOnlyList<Anomalie> ControlerFiche(int campagneId, int epnId)
+    {
+        var saisie = ControlerMouvements(campagneId, epnId);
+        var p = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
+        var r = new ServiceFiche(db).Calculer(campagneId, epnId);
+        return [.. saisie, .. ControlesFiche.Evaluer(r.Fiche, r.Resultats, p)];
+    }
+
     private static Anomalie Alerte(string code, string message, int mouvementId)
         => new(code, NiveauControle.Alerte, message, $"M:{mouvementId}");
 }
