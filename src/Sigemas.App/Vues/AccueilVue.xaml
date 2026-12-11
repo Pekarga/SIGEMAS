@@ -1,0 +1,56 @@
+<UserControl x:Class="Sigemas.App.Vues.AccueilVue"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <TextBlock Text="Choisir la campagne et l'EPN" Style="{StaticResource Titre}" />
+            <TextBlock Text="{Binding Utilisateur, StringFormat='  · connecté : {0}'}" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="Gray" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="320" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,16,0">
+                <TextBlock DockPanel.Dock="Top" Text="Campagne" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Bottom" Content="Ouvrir la campagne suivante" Command="{Binding OuvrirCampagneCommand}" Margin="0,8,0,0"
+                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <ListBox ItemsSource="{Binding Campagnes}" SelectedItem="{Binding CampagneChoisie}" DisplayMemberPath="ExerciceN1" />
+            </DockPanel>
+            <DockPanel Grid.Column="1" Margin="0,0,16,0">
+                <TextBlock DockPanel.Dock="Top" Text="EPN" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'EPN" Command="{Binding OuvrirEpnCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                <DataGrid ItemsSource="{Binding Epns}" SelectedItem="{Binding EpnChoisi}" AutoGenerateColumns="False" IsReadOnly="True"
+                          SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Code" Binding="{Binding Code}" />
+                        <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" />
+                        <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
+                        <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+            <StackPanel Grid.Column="2" Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}">
+                <TextBlock Text="Ajouter un EPN" FontWeight="SemiBold" />
+                <TextBlock Text="Code de la section" />
+                <TextBox Text="{Binding NouveauCodeSection}" />
+                <TextBlock Text="Libellé de la section (si nouvelle)" />
+                <TextBox Text="{Binding NouveauLibelleSection}" />
+                <TextBlock Text="Code de l'EPN" />
+                <TextBox Text="{Binding NouveauCode}" />
+                <TextBlock Text="Sigle" />
+                <TextBox Text="{Binding NouveauSigle}" />
+                <TextBlock Text="Nom" />
+                <TextBox Text="{Binding NouveauNom}" />
+                <TextBlock Text="Type" />
+                <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,8" />
+                <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,23 @@
+using System.Windows;
+using Microsoft.Win32;
+using Sigemas.Presentation;
+
+namespace Sigemas.App;
+
+public sealed class DialoguesWpf : IDialogues
+{
+    public string? ChoisirFichier(string filtre)
+    {
+        var d = new OpenFileDialog { Filter = filtre };
+        return d.ShowDialog() == true ? d.FileName : null;
+    }
+
+    public bool Confirmer(string question)
+        => MessageBox.Show(question, "SIGEMAS", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    public string? Demander(string question)
+    {
+        var f = new FenetreQuestion(question) { Owner = Application.Current.MainWindow };
+        return f.ShowDialog() == true ? f.Reponse : null;
+    }
+}

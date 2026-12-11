@@ -1,0 +1,11 @@
+<UserControl x:Class="Sigemas.App.Vues.EspaceEpnVue"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top">
+            <Button DockPanel.Dock="Left" Content="← Changer d'EPN" Command="{Binding RetourCommand}" />
+            <TextBlock Text="{Binding Titre}" Style="{StaticResource Titre}" Margin="8,2,0,12" />
+        </DockPanel>
+        <TabControl x:Name="Onglets" />
+    </DockPanel>
+</UserControl>

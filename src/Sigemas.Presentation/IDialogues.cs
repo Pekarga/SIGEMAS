@@ -1,0 +1,13 @@
+namespace Sigemas.Presentation;
+
+/// <summary>Fenêtres de dialogue fournies par l'application WPF (remplacées par des réponses préparées dans les tests).</summary>
+public interface IDialogues
+{
+    /// <summary>Chemin du fichier choisi, ou null si l'utilisateur annule.</summary>
+    string? ChoisirFichier(string filtre);
+
+    bool Confirmer(string question);
+
+    /// <summary>Texte saisi, ou null si l'utilisateur annule.</summary>
+    string? Demander(string question);
+}
