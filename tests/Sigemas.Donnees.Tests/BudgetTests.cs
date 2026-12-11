@@ -140,3 +140,26 @@ public class BudgetTests : BaseDeTest
         Assert.Equal(1, db2.ComplementsFiche.AsNoTracking().Count());
     }
 }
+
+public class BudgetArrondiTests : BaseDeTest
+{
+    [Fact]
+    public void EnregistrerLigne_MontantsArrondisAuFranc_ChargeEtudePeutResaisir()
+    {
+        int c, e;
+        using (var db = NouveauContexte())
+        {
+            c = new ServiceExercice(db).Ouvrir(2027).Id;
+            e = AjouterEpn(db, c).Epn.Id;
+        }
+        using (var db = NouveauContexte("chef"))
+            new ServiceBudget(db).EnregistrerLigne(c, e, CleCompte.Permanent("661100"), 0, 1_000.6m, 0, 0, 10.4567m, null);
+        using (var db = NouveauContexte())
+        {
+            var l = db.LignesBudget.Single();
+            Assert.Equal((1_001m, 10m), (l.Actuel, l.Ajustement));
+        }
+        using var db2 = NouveauContexte("aya");
+        new ServiceBudget(db2).EnregistrerLigne(c, e, CleCompte.Permanent("661100"), 0, 2_000m, 0, 0, 10m, null);
+    }
+}

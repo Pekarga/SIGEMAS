@@ -21,6 +21,7 @@ public sealed class ServiceBudget(SigemasContext db)
         if (new[] { vote, actuel, execution, demande }.Any(m => m < 0))
             throw new ErreurMetier("Les montants voté, actuel, exécution et demande ne peuvent pas être négatifs.");
         observation = string.IsNullOrWhiteSpace(observation) ? null : observation.Trim();
+        (vote, actuel, execution, demande, ajustement) = (Franc(vote), Franc(actuel), Franc(execution), Franc(demande), Franc(ajustement));
 
         var ligne = db.LignesBudget.SingleOrDefault(l => l.ExerciceId == exerciceId && l.EpnId == epnId && l.Code == cle.Code && l.Population == cle.Population);
         if ((ajustement != (ligne?.Ajustement ?? 0m) || observation != ligne?.Observation) && !PeutValider(epnId))
@@ -73,6 +74,9 @@ public sealed class ServiceBudget(SigemasContext db)
         return (db.ExecutionsAnterieures.AsNoTracking().Where(h => h.ExerciceId == exerciceId && h.EpnId == epnId).OrderBy(h => h.Annee).ToList(),
             db.ComplementsFiche.AsNoTracking().SingleOrDefault(x => x.ExerciceId == exerciceId && x.EpnId == epnId));
     }
+
+    /// <summary>Les montants du budget sont tenus au franc près.</summary>
+    private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
 
     private bool PeutValider(int epnId)
     {

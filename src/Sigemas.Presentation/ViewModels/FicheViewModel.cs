@@ -186,7 +186,7 @@ public sealed partial class FicheViewModel : ViewModelBase
     private void Exporter(string filtre, string extension, Action<EtatFiche, Stream> ecrire) => Executer(() =>
     {
         Information = null;
-        var chemin = _dialogues.ChoisirEmplacement(filtre, $"Fiche_{_codeEpn}_{_exerciceN1}.{extension}");
+        var chemin = _dialogues.ChoisirEmplacement(filtre, NomsFichiers.Fiche(_codeEpn, _exerciceN1, extension));
         if (chemin is null) return;
         using var db = _fabrique.Ouvrir();
         var service = new ServiceEtats(db);

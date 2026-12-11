@@ -10,7 +10,7 @@ public class FichePdfTests
         FichePdf.Ecrire(etat, flux);
         var octets = flux.ToArray();
         using var doc = PdfDocument.Open(octets);
-        return (octets, string.Join("\n", doc.GetPages().Select(p => string.Join(" ", p.GetWords().Select(w => w.Text)))), doc.NumberOfPages);
+        return (octets, string.Join("\n", doc.GetPages().Select(p => string.Join(" ", p.GetWords().Select(w => w.Text)))).Replace('\u00a0', ' '), doc.NumberOfPages);
     }
 
     [Fact]
@@ -59,5 +59,15 @@ public class FichePdfTests
         using var f = File.Create(Path.Combine(Path.GetTempPath(), "sigemas-exemple-fiche.pdf"));
         FichePdf.Ecrire(ConstructeurEtatFicheTests.Exemple(), f);
         Assert.True(f.Length > 1000);
+    }
+}
+
+public class FichePdfRevueTests
+{
+    [Fact]
+    public void Montant_EspacesInsecables_PasDeCoupure()
+    {
+        Assert.Equal("-12 345 678 901", FichePdf.Montant(-12_345_678_901m));
+        Assert.Equal("-", FichePdf.Montant(0.4m));
     }
 }

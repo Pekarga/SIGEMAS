@@ -22,7 +22,7 @@ public static class FicheExcel
         using var wb = new XLWorkbook();
         wb.Style.Font.FontName = Police;
         wb.Style.Font.FontSize = 9;
-        var f = wb.AddWorksheet($"Fiche {etat.EnTete.CodeEpn} {etat.EnTete.ExerciceN1}");
+        var f = wb.AddWorksheet(NomsFichiers.Onglet($"Fiche {etat.EnTete.CodeEpn} {etat.EnTete.ExerciceN1}"));
         var ligne = EcrireEnTete(f, etat);
         var debutTableau = ligne;
         ligne = EcrireTableau(f, etat, ligne, out var lignesComptes);
@@ -244,7 +244,7 @@ public static class FicheExcel
         zone.Style.Alignment.WrapText = true;
         zone.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         zone.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        f.Row(ligne + 1).Height = 15 * Math.Max(2, (texte ?? "").Split('\n').Length + (texte ?? "").Length / 180);
+        f.Row(ligne + 1).Height = Math.Min(409, 15 * Math.Max(2, (texte ?? "").Split('\n').Length + (texte ?? "").Length / 180)); // 409 : maximum d'Excel
         return ligne + 2;
     }
 
@@ -276,7 +276,7 @@ public static class FicheExcel
         p.PageOrientation = XLPageOrientation.Landscape;
         p.PaperSize = XLPaperSize.A4Paper;
         p.FitToPages(1, 0);
-        p.SetRowsToRepeatAtTop(debutTableau + 1, debutTableau + 2);
+        p.SetRowsToRepeatAtTop(debutTableau, debutTableau + 2);
         p.PrintAreas.Add(1, 1, fin, 12);
         p.Margins.Left = p.Margins.Right = 0.4;
         p.Footer.Left.AddText(etat.Identification.Texte);

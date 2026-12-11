@@ -104,3 +104,48 @@ public class FicheExcelFichierTests
         Assert.Equal(2, wb.Worksheets.Count);
     }
 }
+
+public class FicheExcelRevueTests
+{
+    private static ClosedXML.Excel.XLWorkbook Ecrire(EtatFiche etat)
+    {
+        var flux = new MemoryStream();
+        FicheExcel.Ecrire(etat, flux);
+        flux.Position = 0;
+        return new ClosedXML.Excel.XLWorkbook(flux);
+    }
+
+    [Theory]
+    [InlineData("CHU/YOP")]
+    [InlineData("UNIVFHB-ABIDJAN-COCODY-2")]
+    [InlineData("A:B?C*[D]")]
+    public void Ecrire_CodeEpnQuelconque_NomDOngletValide(string code)
+    {
+        var etat = ConstructeurEtatFicheTests.Exemple();
+        using var wb = Ecrire(etat with { EnTete = etat.EnTete with { CodeEpn = code } });
+        Assert.True(wb.Worksheet(1).Name.Length <= 31);
+    }
+
+    [Fact]
+    public void Ecrire_TexteTresLong_HauteurDeLigneAdmise()
+    {
+        var etat = ConstructeurEtatFicheTests.Exemple() with { Evenements = string.Join("\n", Enumerable.Repeat("ligne", 60)) + new string('x', 6000) };
+        using var wb = Ecrire(etat);
+        Assert.All(wb.Worksheet(1).RowsUsed(), r => Assert.True(r.Height <= 409));
+    }
+
+    [Fact]
+    public void Ecrire_TitresImprimes_IncluentLaBandeDesPeriodes()
+    {
+        using var wb = Ecrire(ConstructeurEtatFicheTests.Exemple());
+        var f = wb.Worksheet(1);
+        var bande = f.RowsUsed().First(r => r.Cell(3).GetString() == "EXERCICE EN COURS").RowNumber();
+        Assert.Equal(bande, f.PageSetup.FirstRowToRepeatAtTop);
+    }
+
+    [Theory]
+    [InlineData("CHU/YOP", "Fiche_CHU-YOP_2027.xlsx")]
+    [InlineData("INPHB", "Fiche_INPHB_2027.xlsx")]
+    public void NomDeFichier_SansCaractereInterdit(string code, string attendu)
+        => Assert.Equal(attendu, NomsFichiers.Fiche(code, 2027, "xlsx"));
+}

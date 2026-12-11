@@ -10,9 +10,9 @@ public static class FichePdf
 {
     private static readonly Color Gris = new(0xD9, 0xD9, 0xD9);
     private static readonly Color GrisClair = new(0xF2, 0xF2, 0xF2);
-    private static readonly NumberFormatInfo Nombres = new() { NumberGroupSeparator = " ", NumberGroupSizes = [3], NegativeSign = "-" };
+    private static readonly NumberFormatInfo Nombres = new() { NumberGroupSeparator = "\u00a0", NumberGroupSizes = [3], NegativeSign = "-" };
 
-    /// <summary>Montant arrondi au franc, milliers séparés par une espace ; zéro affiché « - » comme dans le modèle.</summary>
+    /// <summary>Montant arrondi au franc, milliers séparés par une espace insécable (pas de coupure dans une cellule) ; zéro affiché « - » comme dans le modèle.</summary>
     public static string Montant(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero) is var r && r == 0m ? "-" : r.ToString("#,##0", Nombres);
 
     public static void Ecrire(EtatFiche etat, Stream sortie)
