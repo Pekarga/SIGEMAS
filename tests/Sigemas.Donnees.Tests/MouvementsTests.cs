@@ -100,19 +100,6 @@ public class MouvementsTests : BaseDeTest
     }
 
     [Fact]
-    public void Supprimer_RetireLeMouvementEtSaPiece()
-    {
-        var (c, e) = Preparer();
-        using var db = NouveauContexte();
-        var service = new ServiceMouvements(db);
-        var id = service.Ajouter(c, e, null, Glissement).Id;
-        service.JoindrePiece(id, "arrete.pdf", [1]);
-        service.Supprimer(id);
-        Assert.Empty(db.Mouvements);
-        Assert.Empty(db.Pieces);
-    }
-
-    [Fact]
     public void Ajouter_CompteHorsNomenclature_Refuse()
     {
         var (c, e) = Preparer();

@@ -39,11 +39,11 @@ public class ClotureTests : BaseDeTest
     }
 
     [Fact]
-    public void CampagneCloturee_SuppressionMouvement_Refuse()
+    public void CampagneCloturee_AnnulationMouvement_Refuse()
     {
         PreparerCampagneCloturee();
         using var db = NouveauContexte();
-        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Supprimer(db.Mouvements.Single().Id));
+        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Annuler(db.Mouvements.Single().Id, "motif"));
     }
 
     [Fact]

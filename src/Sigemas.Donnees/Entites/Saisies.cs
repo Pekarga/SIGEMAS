@@ -4,7 +4,7 @@ using Sigemas.Noyau.Fiches;
 
 namespace Sigemas.Donnees.Entites;
 
-public enum StatutMouvement { Brouillon, Valide }
+public enum StatutMouvement { Brouillon, Valide, Annule }
 
 /// <summary>Mouvement saisi pour un EPN ; le détail est le record du noyau sérialisé en JSON.</summary>
 public class MouvementSaisi : IAppartientACampagne
@@ -19,6 +19,12 @@ public class MouvementSaisi : IAppartientACampagne
     public PieceJustificative? Piece { get; set; }
     public required string DonneesJson { get; set; }
     public DateTime CreeLe { get; set; }
+
+    /// <summary>Utilisateur qui a saisi le mouvement (séparation saisie / validation, CI-14).</summary>
+    public int CreePar { get; set; }
+
+    /// <summary>Raison de l'annulation : un mouvement n'est jamais supprimé, il est annulé (section 7).</summary>
+    public string? MotifAnnulation { get; set; }
 
     public Mouvement VersNoyau() => JsonSerializer.Deserialize<Mouvement>(DonneesJson, JsonMouvements.Options)!;
 

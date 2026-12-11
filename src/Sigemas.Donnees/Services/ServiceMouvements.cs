@@ -27,6 +27,7 @@ public class ServiceMouvements(SigemasContext db)
         {
             CampagneId = campagneId, EpnId = epnId, AgentId = agentId, Type = m.Type, Sens = m.Sens,
             Statut = StatutMouvement.Brouillon, DonneesJson = MouvementSaisi.EnJson(m), CreeLe = DateTime.UtcNow,
+            CreePar = Droits.Exiger(db).UtilisateurId,
         };
         db.Mouvements.Add(saisi);
         db.SaveChanges();
@@ -48,17 +49,20 @@ public class ServiceMouvements(SigemasContext db)
     public void Valider(int mouvementId)
     {
         var m = Charger(mouvementId);
+        if (m.Statut == StatutMouvement.Annule) throw new ErreurMetier("Ce mouvement est annulé.");
         if (!db.Pieces.Any(p => p.MouvementId == mouvementId))
             throw new ErreurMetier("Pièce justificative obligatoire pour valider le mouvement.");
         m.Statut = StatutMouvement.Valide;
         db.SaveChanges();
     }
 
-    public void Supprimer(int mouvementId)
+    /// <summary>Annule un mouvement en gardant sa trace et sa pièce ; il ne compte plus dans la fiche.</summary>
+    public void Annuler(int mouvementId, string motif)
     {
+        if (string.IsNullOrWhiteSpace(motif)) throw new ErreurMetier("Le motif d'annulation est obligatoire.");
         var m = Charger(mouvementId);
-        db.Pieces.RemoveRange(db.Pieces.Where(p => p.MouvementId == mouvementId));
-        db.Mouvements.Remove(m);
+        if (m.Statut == StatutMouvement.Annule) throw new ErreurMetier("Ce mouvement est déjà annulé.");
+        (m.Statut, m.MotifAnnulation) = (StatutMouvement.Annule, motif.Trim());
         db.SaveChanges();
     }
 

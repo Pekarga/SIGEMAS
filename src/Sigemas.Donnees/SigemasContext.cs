@@ -175,6 +175,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         m.Entity<MouvementSaisi>(e =>
         {
             e.HasIndex(x => new { x.CampagneId, x.EpnId });
+            e.Property(x => x.MotifAnnulation).HasMaxLength(500);
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
             e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Agent>().WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);

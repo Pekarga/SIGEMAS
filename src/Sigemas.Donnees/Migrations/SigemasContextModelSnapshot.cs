@@ -321,12 +321,19 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CreePar")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("DonneesJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int>("EpnId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MotifAnnulation")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Sens")
                         .IsRequired()
