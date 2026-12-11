@@ -57,4 +57,24 @@ public class ServiceEtatsTests : BaseDeTest
         Assert.Equal(("INPHB", "aya"), (j.CodeEpn, j.Utilisateur));
         Assert.Contains("Fiche_INPHB_2027.pdf", j.NouvelleValeur);
     }
+
+    [Fact]
+    public void Courrier_EntreesValideesNominatives()
+    {
+        var (c, e) = Preparer();
+        using (var db = NouveauContexte("aya"))
+        {
+            var s = new ServiceMouvements(db);
+            var valide = s.Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement);
+            s.JoindrePiece(valide.Id, "arrete.pdf", [1]);
+            s.Valider(valide.Id);
+            s.Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement with { DateEffet = new(2027, 3, 1) }); // brouillon : absent
+        }
+        using var db2 = NouveauContexte("aya");
+        var courrier = new ServiceEtats(db2).Courrier(c, e);
+        var mesure = Assert.Single(courrier.Mesures);
+        var ligne = Assert.Single(mesure.Lignes);
+        Assert.Equal(MatriculeAuto, ligne.Matricule);
+        Assert.True(ligne.Total > 0);
+    }
 }

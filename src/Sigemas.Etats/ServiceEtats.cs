@@ -39,6 +39,17 @@ public sealed class ServiceEtats(SigemasContext db)
             new Identification(DateTime.Now, session.Identifiant, statut, version?.Numero, version?.Statut != StatutFiche.Validee));
     }
 
+    /// <summary>M9 : courrier de mesures nouvelles, à partir des entrées validées de l'EPN.</summary>
+    public EtatCourrier Courrier(int exerciceId, int epnId)
+    {
+        var fiche = Fiche(exerciceId, epnId); // droits, en-tête, compléments et identification
+        var resultat = new ServiceFiche(db).Calculer(exerciceId, epnId);
+        var valides = resultat.Mouvements.Where(m => m.Statut == StatutMouvement.Valide).ToList();
+        var mouvements = valides.Zip(resultat.Resultats, (d, r) => new MouvementCourrier(d.NomAgent, d.Matricule, r)).ToList();
+        var complement = new ServiceBudget(db).Complements(exerciceId, epnId).Complement;
+        return ConstructeurCourrier.Construire(fiche.EnTete, mouvements, complement?.Commentaire, complement?.PriseEnCompte, fiche.Identification);
+    }
+
     public void JournaliserExport(int exerciceId, int epnId, string fichier)
     {
         var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();

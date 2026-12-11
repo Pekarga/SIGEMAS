@@ -9,6 +9,8 @@ public static class NomsFichiers
 
     public static string Fiche(string codeEpn, int exerciceN1, string extension) => $"Fiche_{Nettoyer(codeEpn)}_{exerciceN1}.{extension}";
 
+    public static string Courrier(string codeEpn, int exerciceN1) => $"Courrier_{Nettoyer(codeEpn)}_{exerciceN1}.docx";
+
     public static string Recap(int exerciceN1, string? codeSection, string extension) =>
         codeSection is null ? $"Recapitulatif_{exerciceN1}.{extension}" : $"Synthese_{Nettoyer(codeSection)}_{exerciceN1}.{extension}";
 
