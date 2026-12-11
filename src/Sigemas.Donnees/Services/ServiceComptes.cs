@@ -15,6 +15,21 @@ public class ServiceComptes(SigemasContext db)
 
     public Utilisateur Creer(string identifiant, string nomComplet, Profil profil, string motDePasse, int? chefEquipeId = null)
     {
+        Droits.ExigerAdministrateur(db);
+        return Ajouter(identifiant, nomComplet, profil, motDePasse, chefEquipeId);
+    }
+
+    /// <summary>Premier compte, à l'installation, sans session ; refusé dès qu'un utilisateur existe.</summary>
+    public Utilisateur CreerPremierAdministrateur(string identifiant, string nomComplet, string motDePasse)
+    {
+        if (db.Utilisateurs.Any()) throw new ErreurMetier("Un administrateur existe déjà.");
+        Utilisateur? u = null;
+        db.ExecuterEnInstallation(() => u = Ajouter(identifiant, nomComplet, Profil.Administrateur, motDePasse, null));
+        return u!;
+    }
+
+    private Utilisateur Ajouter(string identifiant, string nomComplet, Profil profil, string motDePasse, int? chefEquipeId)
+    {
         var id = Normaliser(identifiant);
         if (db.Utilisateurs.Any(u => u.Identifiant == id)) throw new ErreurMetier($"L'identifiant {id} existe déjà.");
         var u = new Utilisateur
@@ -29,6 +44,7 @@ public class ServiceComptes(SigemasContext db)
 
     public void Affecter(int utilisateurId, string codeEpn)
     {
+        Droits.ExigerAdministrateur(db);
         if (db.Affectations.Any(a => a.UtilisateurId == utilisateurId && a.CodeEpn == codeEpn)) return;
         db.Affectations.Add(new Affectation { UtilisateurId = utilisateurId, CodeEpn = codeEpn });
         db.SaveChanges();
@@ -36,18 +52,24 @@ public class ServiceComptes(SigemasContext db)
 
     public void Desaffecter(int utilisateurId, string codeEpn)
     {
+        Droits.ExigerAdministrateur(db);
         db.Affectations.RemoveRange(db.Affectations.Where(a => a.UtilisateurId == utilisateurId && a.CodeEpn == codeEpn));
         db.SaveChanges();
     }
 
     public void Desactiver(int utilisateurId)
     {
+        Droits.ExigerAdministrateur(db);
         Charger(utilisateurId).Actif = false;
         db.SaveChanges();
     }
 
+    /// <summary>Par l'administrateur, ou par l'utilisateur pour lui-même.</summary>
     public void ChangerMotDePasse(int utilisateurId, string nouveau)
     {
+        var session = Droits.Exiger(db);
+        if (!session.PeutAdministrer && session.UtilisateurId != utilisateurId)
+            throw new AccesRefuse("Vous ne pouvez changer que votre propre mot de passe.");
         Charger(utilisateurId).HacheMotDePasse = MotDePasse.Hacher(nouveau);
         db.SaveChanges();
     }

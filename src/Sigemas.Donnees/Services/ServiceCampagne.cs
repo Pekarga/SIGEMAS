@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
 using Sigemas.Noyau;
 
 namespace Sigemas.Donnees.Services;
@@ -13,6 +14,7 @@ public class ServiceCampagne(SigemasContext db)
     /// </summary>
     public Campagne Ouvrir(int exerciceN1)
     {
+        Droits.ExigerAdministrateur(db);
         if (db.Campagnes.Any(c => c.ExerciceN1 == exerciceN1))
             throw new ErreurMetier($"La campagne {exerciceN1} existe déjà.");
 
@@ -39,7 +41,10 @@ public class ServiceCampagne(SigemasContext db)
 
     public void Cloturer(int campagneId)
     {
-        var campagne = db.Campagnes.Single(c => c.Id == campagneId);
+        Droits.ExigerAdministrateur(db);
+        var campagne = db.Campagnes.SingleOrDefault(c => c.Id == campagneId)
+            ?? throw new ErreurMetier($"Campagne {campagneId} introuvable.");
+        if (campagne.Statut == StatutCampagne.Cloturee) return;
         campagne.Statut = StatutCampagne.Cloturee;
         db.SaveChanges();
     }

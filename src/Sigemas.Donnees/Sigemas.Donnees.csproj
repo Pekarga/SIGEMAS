@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Sigemas.Donnees.Tests" />
     <EmbeddedResource Include="Seed\nomenclature.csv" LogicalName="Sigemas.Donnees.Seed.nomenclature.csv" />
   </ItemGroup>
 

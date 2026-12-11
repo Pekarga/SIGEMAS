@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
 using Sigemas.Noyau;
 
 namespace Sigemas.Donnees;
@@ -21,9 +22,22 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
     public DbSet<Affectation> Affectations => Set<Affectation>();
 
+    /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
+    public Session? Session { get; set; }
+
+    internal bool EnInstallation { get; private set; }
+
+    /// <summary>Écritures de l'installation (nomenclature, premier administrateur), sans session.</summary>
+    internal void ExecuterEnInstallation(Action action)
+    {
+        EnInstallation = true;
+        try { action(); }
+        finally { EnInstallation = false; }
+    }
+
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
-        => builder.AddInterceptors(new GardeCampagneCloturee());
+        => builder.AddInterceptors(new GardeSession(), new GardeCampagneCloturee());
 
     /// <summary>
     /// Contexte sur la base SQLite locale du poste (un fichier par installation).

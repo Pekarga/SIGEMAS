@@ -18,6 +18,9 @@ public class BaseLocaleTests : IDisposable
             Assert.Equal("Microsoft.EntityFrameworkCore.Sqlite", db.Database.ProviderName);
             db.Database.Migrate();
             ChargeurNomenclature.Initialiser(db);
+            var comptes = new ServiceComptes(db);
+            comptes.CreerPremierAdministrateur("admin", "Administrateur", "Budget2027!");
+            db.Session = comptes.Connecter("admin", "Budget2027!", "POSTE-TEST");
             new ServiceCampagne(db).Ouvrir(2027);
         }
         Assert.True(File.Exists(fichier));

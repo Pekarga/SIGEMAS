@@ -1,4 +1,5 @@
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
 using Sigemas.Noyau;
 using Sigemas.Noyau.Calcul;
 
@@ -13,6 +14,7 @@ public class ServiceMouvements(SigemasContext db)
             ?? throw new ErreurMetier($"Campagne {campagneId} introuvable.");
         if (!db.Epns.Any(e => e.Id == epnId && e.CampagneId == campagneId))
             throw new ErreurMetier("Cet EPN n'appartient pas à la campagne choisie.");
+        Droits.ExigerSaisie(db, epnId);
         if (agentId is int a && !db.Agents.Any(x => x.Id == a && x.EpnId == epnId))
             throw new ErreurMetier("Cet agent n'appartient pas à l'EPN choisi.");
 
@@ -60,7 +62,12 @@ public class ServiceMouvements(SigemasContext db)
         db.SaveChanges();
     }
 
+    /// <summary>Charge le mouvement et vérifie que la session peut saisir sur son EPN.</summary>
     private MouvementSaisi Charger(int mouvementId)
-        => db.Mouvements.SingleOrDefault(x => x.Id == mouvementId)
-           ?? throw new ErreurMetier($"Mouvement {mouvementId} introuvable.");
+    {
+        var m = db.Mouvements.SingleOrDefault(x => x.Id == mouvementId)
+                ?? throw new ErreurMetier($"Mouvement {mouvementId} introuvable.");
+        Droits.ExigerSaisie(db, m.EpnId);
+        return m;
+    }
 }

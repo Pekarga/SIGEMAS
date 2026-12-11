@@ -2,31 +2,76 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Sigemas.Donnees;
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
 using Sigemas.Donnees.Seed;
+using Sigemas.Donnees.Services;
 
 namespace Sigemas.Donnees.Tests;
 
-/// <summary>Base SQLite en mémoire, créée par les migrations comme sur un poste, nomenclature chargée.</summary>
+/// <summary>
+/// Base SQLite en mémoire créée par les migrations, nomenclature chargée, trois utilisateurs :
+/// admin (Administrateur), chef (ChefEquipe) et aya (ChargeEtude, affectée à INPHB, membre de l'équipe de chef).
+/// Mot de passe de tous : <see cref="MotDePasseTest"/>.
+/// </summary>
 public abstract class BaseDeTest : IDisposable
 {
+    public const string MotDePasseTest = "Budget2027!";
+    private static readonly Lazy<string> Hache = new(() => MotDePasse.Hacher(MotDePasseTest));
     private readonly SqliteConnection _connexion;
+    private bool _utilisateursCrees;
 
     protected BaseDeTest()
     {
         _connexion = new SqliteConnection("DataSource=:memory:");
         _connexion.Open();
-        using var db = NouveauContexte();
+        using var db = Contexte();
         db.Database.Migrate();
         ChargeurNomenclature.Initialiser(db);
     }
 
-    /// <summary>Nouveau contexte sur la même base (comme une nouvelle session de l'application).</summary>
-    protected SigemasContext NouveauContexte()
+    private SigemasContext Contexte()
     {
         var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlite(_connexion);
         SigemasContext.Configurer(b);
         return new SigemasContext(b.Options);
     }
+
+    private void CreerUtilisateurs()
+    {
+        if (_utilisateursCrees) return;
+        _utilisateursCrees = true;
+        using var db = Contexte();
+        var admin = new Utilisateur { Identifiant = "admin", NomComplet = "Administrateur", Profil = Profil.Administrateur, HacheMotDePasse = Hache.Value };
+        db.Utilisateurs.Add(admin);
+        db.ExecuterEnInstallation(() => db.SaveChanges());
+        db.Session = new ServiceComptes(db).OuvrirSession(admin, "POSTE-TEST");
+        var chef = new Utilisateur { Identifiant = "chef", NomComplet = "Traoré Awa", Profil = Profil.ChefEquipe, HacheMotDePasse = Hache.Value };
+        db.Utilisateurs.Add(chef);
+        db.SaveChanges();
+        var aya = new Utilisateur { Identifiant = "aya", NomComplet = "Kouassi Aya", Profil = Profil.ChargeEtude, ChefEquipeId = chef.Id, HacheMotDePasse = Hache.Value };
+        db.Utilisateurs.Add(aya);
+        db.SaveChanges();
+        db.Affectations.Add(new Affectation { UtilisateurId = aya.Id, CodeEpn = "INPHB" });
+        db.SaveChanges();
+    }
+
+    /// <summary>Nouveau contexte avec la session de l'utilisateur indiqué (admin par défaut).</summary>
+    protected SigemasContext NouveauContexte(string identifiant = "admin")
+    {
+        CreerUtilisateurs();
+        var db = Contexte();
+        db.Session = SessionDe(db, identifiant);
+        return db;
+    }
+
+    protected SigemasContext ContexteSansSession(bool avecUtilisateurs = true)
+    {
+        if (avecUtilisateurs) CreerUtilisateurs();
+        return Contexte();
+    }
+
+    protected static Session SessionDe(SigemasContext db, string identifiant)
+        => new ServiceComptes(db).OuvrirSession(db.Utilisateurs.AsNoTracking().Single(u => u.Identifiant == identifiant), "POSTE-TEST");
 
     protected static (Section Section, Epn Epn) AjouterEpn(SigemasContext db, int campagneId, string code = "INPHB")
     {
