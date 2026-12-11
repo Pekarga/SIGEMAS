@@ -39,18 +39,18 @@ public sealed partial class PrincipalViewModel : ObservableObject
 }
 
 /// <summary>Espace de travail d'un EPN : onglets agents, mouvements et fiche.</summary>
-public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialogues dialogues, Campagne campagne, Epn epn, Action retour)
+public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialogues dialogues, Exercice exercice, Epn epn, Action retour)
     : ObservableObject
 {
-    public string Titre { get; } = $"{epn.Code} · {epn.Nom} · campagne {campagne.ExerciceN1}";
+    public string Titre { get; } = $"{epn.Code} · {epn.Nom} · exercice {exercice.ExerciceN1}";
     public FabriqueContexte Fabrique { get; } = fabrique;
     public IDialogues Dialogues { get; } = dialogues;
-    public int CampagneId { get; } = campagne.Id;
+    public int ExerciceId { get; } = exercice.Id;
     public int EpnId { get; } = epn.Id;
 
-    public AgentsViewModel Agents => field ??= new AgentsViewModel(Fabrique, CampagneId, EpnId);
-    public MouvementsViewModel Mouvements => field ??= new MouvementsViewModel(Fabrique, Dialogues, CampagneId, EpnId);
-    public FicheViewModel Fiche => field ??= new FicheViewModel(Fabrique, Dialogues, CampagneId, EpnId);
+    public AgentsViewModel Agents => field ??= new AgentsViewModel(Fabrique, ExerciceId, EpnId);
+    public MouvementsViewModel Mouvements => field ??= new MouvementsViewModel(Fabrique, Dialogues, ExerciceId, EpnId);
+    public FicheViewModel Fiche => field ??= new FicheViewModel(Fabrique, Dialogues, ExerciceId, EpnId);
 
     /// <summary>Onglet affiché (0 agents, 1 mouvements, 2 fiche) : chaque onglet relit ce que les autres ont pu changer.</summary>
     [ObservableProperty] private int _onglet;

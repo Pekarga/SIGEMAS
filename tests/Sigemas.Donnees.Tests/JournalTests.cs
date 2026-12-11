@@ -8,10 +8,10 @@ namespace Sigemas.Donnees.Tests;
 
 public class JournalTests : BaseDeTest
 {
-    private (int CampagneId, int EpnId) Preparer()
+    private (int ExerciceId, int EpnId) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id, "INPHB");
         return (c.Id, epn.Id);
     }
@@ -38,7 +38,7 @@ public class JournalTests : BaseDeTest
         var (c, e) = Preparer();
         using (var db = NouveauContexte())
         {
-            db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c, EpnId = e, Code = "661100", Population = Population.Permanent });
+            db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = c, EpnId = e, Code = "661100", Population = Population.Permanent });
             db.SaveChanges();
             db.LignesBudget.Single().Ajustement = 10m;
             db.SaveChanges();

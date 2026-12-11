@@ -6,10 +6,10 @@ public enum StatutFiche { Validee, Rouverte, ARevoir }
 /// Version validée de la fiche d'un EPN (CI-13) : instantané des lignes et des paramètres au moment de la validation.
 /// Une réouverture ne l'efface pas ; la validation suivante crée la version N+1.
 /// </summary>
-public class VersionFiche : IAppartientACampagne
+public class VersionFiche : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int EpnId { get; set; }
     public int Numero { get; set; }
     public StatutFiche Statut { get; set; }
@@ -21,10 +21,10 @@ public class VersionFiche : IAppartientACampagne
 }
 
 /// <summary>Justification d'une alerte de contrôle, exigée avant la validation de la fiche (CI-13).</summary>
-public class CommentaireAlerte : IAppartientACampagne
+public class CommentaireAlerte : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int EpnId { get; set; }
     public required string Code { get; set; }
     public required string Cle { get; set; }

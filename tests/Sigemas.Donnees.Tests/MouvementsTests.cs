@@ -9,10 +9,10 @@ public class MouvementsTests : BaseDeTest
     internal static readonly ChangementIndice Glissement = new(TypeMouvement.GlissementCategoriel, Sens.Entree, new(2026, 7, 1),
         Categorie.A, 1000, 1100, new Bulletin(0m, 50_000m, 500_000m));
 
-    private (int CampagneId, int EpnId) Preparer()
+    private (int ExerciceId, int EpnId) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id);
         return (c.Id, epn.Id);
     }
@@ -111,11 +111,11 @@ public class MouvementsTests : BaseDeTest
     }
 
     [Fact]
-    public void Ajouter_EpnDUneAutreCampagne_Refuse()
+    public void Ajouter_EpnDUneAutreExercice_Refuse()
     {
         var (c, e) = Preparer();
         using var db = NouveauContexte();
-        var c2028 = new ServiceCampagne(db).Ouvrir(2028);
+        var c2028 = new ServiceExercice(db).Ouvrir(2028);
         Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c2028.Id, e, AgentDe(e), Glissement));
     }
 

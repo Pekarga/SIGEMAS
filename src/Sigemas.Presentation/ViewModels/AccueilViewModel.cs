@@ -7,7 +7,7 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Presentation.ViewModels;
 
-/// <summary>Choix de la campagne et de l'EPN ; ouverture de campagne et ajout d'EPN pour l'administrateur.</summary>
+/// <summary>Choix de l'exercice et de l'EPN ; pour l'administrateur : ouverture d'exercice, ajout, modification et suppression d'EPN.</summary>
 public sealed partial class AccueilViewModel : ViewModelBase
 {
     private readonly FabriqueContexte _fabrique;
@@ -17,19 +17,19 @@ public sealed partial class AccueilViewModel : ViewModelBase
         _fabrique = fabrique;
         Dialogues = dialogues;
         EstAdministrateur = fabrique.Session?.PeutAdministrer == true;
-        ChargerCampagnes(null);
+        ChargerExercices(null);
     }
 
     public IDialogues Dialogues { get; }
     public bool EstAdministrateur { get; }
     public string Utilisateur => _fabrique.Session?.Identifiant ?? "";
-    public ObservableCollection<Campagne> Campagnes { get; } = [];
+    public ObservableCollection<Exercice> Exercices { get; } = [];
     public ObservableCollection<Epn> Epns { get; } = [];
     public IReadOnlyList<TypeEpn> TypesEpn { get; } = Enum.GetValues<TypeEpn>();
 
-    public event Action<Campagne, Epn>? EpnOuvert;
+    public event Action<Exercice, Epn>? EpnOuvert;
 
-    [ObservableProperty] private Campagne? _campagneChoisie;
+    [ObservableProperty] private Exercice? _exerciceChoisi;
     [ObservableProperty] private Epn? _epnChoisi;
     [ObservableProperty] private string _nouveauCodeSection = "";
     [ObservableProperty] private string _nouveauLibelleSection = "";
@@ -37,49 +37,105 @@ public sealed partial class AccueilViewModel : ViewModelBase
     [ObservableProperty] private string _nouveauSigle = "";
     [ObservableProperty] private string _nouveauNom = "";
     [ObservableProperty] private TypeEpn _nouveauType = TypeEpn.EPA;
+    [ObservableProperty] private string _nouveauChargeEtude = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EnModification), nameof(TitreFormulaire))] private Epn? _epnEnModification;
 
-    partial void OnCampagneChoisieChanged(Campagne? value) => ChargerEpns();
+    public bool EnModification => EpnEnModification is not null;
+    public string TitreFormulaire => EpnEnModification is { } e ? $"Modifier l'EPN {e.Code}" : "Ajouter un EPN";
 
-    private void ChargerCampagnes(int? choisir)
+    partial void OnExerciceChoisiChanged(Exercice? value) => ChargerEpns();
+
+    private void ChargerExercices(int? choisir)
     {
         using var db = _fabrique.Ouvrir();
-        Campagnes.Clear();
-        foreach (var c in new ServiceReferentiels(db).Campagnes()) Campagnes.Add(c);
-        CampagneChoisie = Campagnes.FirstOrDefault(c => c.Id == choisir) ?? Campagnes.FirstOrDefault();
+        Exercices.Clear();
+        foreach (var c in new ServiceReferentiels(db).Exercices()) Exercices.Add(c);
+        ExerciceChoisi = Exercices.FirstOrDefault(c => c.Id == choisir) ?? Exercices.FirstOrDefault();
     }
 
-    private void ChargerEpns()
+    private void ChargerEpns(int? choisir = null)
     {
         Epns.Clear();
-        if (CampagneChoisie is null) return;
+        if (ExerciceChoisi is null) return;
         using var db = _fabrique.Ouvrir();
-        foreach (var e in new ServiceReferentiels(db).EpnAccessibles(CampagneChoisie.Id)) Epns.Add(e);
-        EpnChoisi = Epns.FirstOrDefault();
+        foreach (var e in new ServiceReferentiels(db).EpnAccessibles(ExerciceChoisi.Id)) Epns.Add(e);
+        EpnChoisi = Epns.FirstOrDefault(e => e.Id == choisir) ?? Epns.FirstOrDefault();
+    }
+
+    private void ViderFormulaire()
+    {
+        EpnEnModification = null;
+        NouveauCode = NouveauSigle = NouveauNom = NouveauChargeEtude = "";
+        NouveauType = TypeEpn.EPA;
     }
 
     [RelayCommand]
-    private void OuvrirCampagne() => Executer(() =>
+    private void OuvrirExercice() => Executer(() =>
     {
-        var exercice = Campagnes.Count > 0 ? Campagnes.Max(c => c.ExerciceN1) + 1 : DateTime.Today.Year + 1;
+        var exercice = Exercices.Count > 0 ? Exercices.Max(c => c.ExerciceN1) + 1 : DateTime.Today.Year + 1;
         int id;
-        using (var db = _fabrique.Ouvrir()) id = new ServiceCampagne(db).Ouvrir(exercice).Id;
-        ChargerCampagnes(id);
+        using (var db = _fabrique.Ouvrir()) id = new ServiceExercice(db).Ouvrir(exercice).Id;
+        ChargerExercices(id);
     });
 
     [RelayCommand]
     private void AjouterEpn() => Executer(() =>
     {
-        if (CampagneChoisie is null) throw new ErreurMetier("Choisissez d'abord une campagne.");
+        if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
+        int id;
         using (var db = _fabrique.Ouvrir())
-            new ServiceReferentiels(db).AjouterEpn(CampagneChoisie.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType);
-        NouveauCode = NouveauSigle = NouveauNom = "";
+            id = new ServiceReferentiels(db).AjouterEpn(ExerciceChoisi.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude).Id;
+        ViderFormulaire();
+        ChargerEpns(id);
+    });
+
+    /// <summary>Recopie l'EPN choisi dans le formulaire pour le corriger.</summary>
+    [RelayCommand]
+    private void ModifierEpnChoisi() => Executer(() =>
+    {
+        if (EpnChoisi is null) throw new ErreurMetier("Choisissez l'EPN à modifier.");
+        var e = EpnChoisi;
+        using (var db = _fabrique.Ouvrir())
+        {
+            var section = db.Sections.Single(s => s.Id == e.SectionId);
+            NouveauCodeSection = section.Code;
+            NouveauLibelleSection = section.Libelle;
+        }
+        NouveauCode = e.Code;
+        NouveauSigle = e.Sigle;
+        NouveauNom = e.Nom;
+        NouveauType = e.Type;
+        NouveauChargeEtude = e.ChargeEtude ?? "";
+        EpnEnModification = e;
+    });
+
+    [RelayCommand]
+    private void EnregistrerModifications() => Executer(() =>
+    {
+        if (EpnEnModification is not { } e) throw new ErreurMetier("Aucun EPN en cours de modification.");
+        using (var db = _fabrique.Ouvrir())
+            new ServiceReferentiels(db).ModifierEpn(e.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude);
+        ViderFormulaire();
+        ChargerEpns(e.Id);
+    });
+
+    [RelayCommand]
+    private void AnnulerModification() => ViderFormulaire();
+
+    [RelayCommand]
+    private void SupprimerEpnChoisi() => Executer(() =>
+    {
+        if (EpnChoisi is not { } e) throw new ErreurMetier("Choisissez l'EPN à supprimer.");
+        if (!Dialogues.Confirmer($"Supprimer l'EPN {e.Code} ({e.Nom}) de l'exercice ?")) return;
+        using (var db = _fabrique.Ouvrir()) new ServiceReferentiels(db).SupprimerEpn(e.Id);
+        if (EpnEnModification?.Id == e.Id) ViderFormulaire();
         ChargerEpns();
     });
 
     [RelayCommand]
     private void OuvrirEpn() => Executer(() =>
     {
-        if (CampagneChoisie is null || EpnChoisi is null) throw new ErreurMetier("Choisissez une campagne et un EPN.");
-        EpnOuvert?.Invoke(CampagneChoisie, EpnChoisi);
+        if (ExerciceChoisi is null || EpnChoisi is null) throw new ErreurMetier("Choisissez un exercice et un EPN.");
+        EpnOuvert?.Invoke(ExerciceChoisi, EpnChoisi);
     });
 }

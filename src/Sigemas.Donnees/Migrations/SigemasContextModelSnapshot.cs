@@ -48,9 +48,6 @@ namespace Sigemas.Donnees.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Categorie")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -60,6 +57,9 @@ namespace Sigemas.Donnees.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Indemnites")
@@ -87,38 +87,12 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CampagneId");
+                    b.HasIndex("ExerciceId");
 
                     b.HasIndex("EpnId", "Matricule")
                         .IsUnique();
 
                     b.ToTable("Agents");
-                });
-
-            modelBuilder.Entity("Sigemas.Donnees.Entites.Campagne", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ExerciceN1")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Parametres")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Statut")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExerciceN1")
-                        .IsUnique();
-
-                    b.ToTable("Campagnes");
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
@@ -128,9 +102,6 @@ namespace Sigemas.Donnees.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Auteur")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("CampagneId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Cle")
@@ -146,6 +117,9 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<int>("EpnId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("Le")
                         .HasColumnType("TEXT");
 
@@ -158,7 +132,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("EpnId");
 
-                    b.HasIndex("CampagneId", "EpnId", "Code", "Cle")
+                    b.HasIndex("ExerciceId", "EpnId", "Code", "Cle")
                         .IsUnique();
 
                     b.ToTable("CommentairesAlerte");
@@ -251,15 +225,15 @@ namespace Sigemas.Donnees.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("ChargeEtude")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -286,10 +260,36 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("SectionId");
 
-                    b.HasIndex("CampagneId", "Code")
+                    b.HasIndex("ExerciceId", "Code")
                         .IsUnique();
 
                     b.ToTable("Epns");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Exercice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceN1")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Parametres")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciceN1")
+                        .IsUnique();
+
+                    b.ToTable("Exercices");
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
@@ -306,9 +306,6 @@ namespace Sigemas.Donnees.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -324,6 +321,9 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<decimal>("Execution")
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Observation")
                         .HasColumnType("TEXT");
@@ -343,7 +343,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("Code", "Population");
 
-                    b.HasIndex("CampagneId", "EpnId", "Code", "Population")
+                    b.HasIndex("ExerciceId", "EpnId", "Code", "Population")
                         .IsUnique();
 
                     b.ToTable("LignesBudget");
@@ -358,9 +358,6 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<int?>("AgentId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("TEXT");
 
@@ -372,6 +369,9 @@ namespace Sigemas.Donnees.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("MotifAnnulation")
@@ -399,7 +399,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("EpnId");
 
-                    b.HasIndex("CampagneId", "EpnId");
+                    b.HasIndex("ExerciceId", "EpnId");
 
                     b.ToTable("Mouvements");
                 });
@@ -410,12 +410,12 @@ namespace Sigemas.Donnees.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<byte[]>("Contenu")
                         .IsRequired()
                         .HasColumnType("BLOB");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("MouvementId")
                         .HasColumnType("INTEGER");
@@ -427,7 +427,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CampagneId");
+                    b.HasIndex("ExerciceId");
 
                     b.HasIndex("MouvementId")
                         .IsUnique();
@@ -530,10 +530,10 @@ namespace Sigemas.Donnees.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
+                    b.Property<int>("EpnId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("EpnId")
+                    b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("FicheJson")
@@ -566,7 +566,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("EpnId");
 
-                    b.HasIndex("CampagneId", "EpnId", "Numero")
+                    b.HasIndex("ExerciceId", "EpnId", "Numero")
                         .IsUnique();
 
                     b.ToTable("VersionsFiche");
@@ -583,39 +583,39 @@ namespace Sigemas.Donnees.Migrations
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Epn", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
-                        .HasForeignKey("CampagneId")
+                        .HasForeignKey("ExerciceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -633,16 +633,16 @@ namespace Sigemas.Donnees.Migrations
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Sigemas.Donnees.Entites.Compte", null)
@@ -659,24 +659,24 @@ namespace Sigemas.Donnees.Migrations
                         .HasForeignKey("AgentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.PieceJustificative", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
-                        .HasForeignKey("CampagneId")
+                        .HasForeignKey("ExerciceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -706,16 +706,16 @@ namespace Sigemas.Donnees.Migrations
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.VersionFiche", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

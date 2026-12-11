@@ -16,14 +16,14 @@
 | --- | --- | --- |
 | L0 Socle | Comptes, profils, affectations, connexion, journal chaîné, revue des accès (données) | Écran de connexion (L2) |
 | L2 Saisie | Annulation avec motif, contrôles de saisie CI-01, CI-03, CI-04, CI-05, validation et réouverture des fiches (CI-13, CI-14), versions, paramètres datés, CI-15 | Écrans WPF, verrou d'édition |
-| L3, L4, L5 | Contrôles de calcul CI-08, CI-09, CI-11 sur la fiche | CI-02 (grilles, L4), CI-06/CI-07 (imports, L4), CI-10 (synthèses, L5), CI-12 (campagne précédente, L6), état « Anomalies » (L3), paquets d'échange (L5) |
+| L3, L4, L5 | Contrôles de calcul CI-08, CI-09, CI-11 sur la fiche | CI-02 (grilles, L4), CI-06/CI-07 (imports, L4), CI-10 (synthèses, L5), CI-12 (exercice précédent, L6), état « Anomalies » (L3), paquets d'échange (L5) |
 
 ## Global Constraints
 
 - Contraintes du plan L1 toujours valables : `net10.0`, `TreatWarningsAsErrors`, montants `decimal` arrondis à l'unité, identifiants en français sans accents, messages d'erreur en français, `dotnet test SIGEMAS.slnx` vert sous Linux.
 - Base SQLite locale ; chaque changement de modèle s'accompagne d'une migration (`dotnet tool run dotnet-ef migrations add <Nom> -p src/Sigemas.Donnees -o Migrations`) ; les tests appliquent les migrations (`BaseDeTest` appelle `Database.Migrate()`).
 - Profils (§2) : `ChargeEtude`, `ChefEquipe`, `Administrateur`. Hypothèse retenue (§8, point « Profils ») : le chef d'équipe valide les fiches, donc CI-14 est bloquant.
-- Seuils (§8) : variation 10 % (`SeuilVariation = 0.10m`), ratio d'imposition entre 0 et 35 % (`RatioMin = 0m`, `RatioMax = 0.35m`), dans `ParametresCampagne`, avec ces valeurs par défaut pour relire les campagnes déjà enregistrées.
+- Seuils (§8) : variation 10 % (`SeuilVariation = 0.10m`), ratio d'imposition entre 0 et 35 % (`RatioMin = 0m`, `RatioMax = 0.35m`), dans `ParametresExercice`, avec ces valeurs par défaut pour relire les exercices déjà enregistrées.
 - Journal : SHA-256 en hexadécimal minuscule ; empreinte de la première ligne calculée avec une empreinte précédente de 64 zéros ; horodatage UTC au format ISO 8601 `O`.
 - Mots de passe : 8 caractères au moins ; PBKDF2-SHA256, 600 000 itérations, sel aléatoire de 16 octets, clé de 32 octets ; comparaison en temps constant (`CryptographicOperations.FixedTimeEquals`).
 - Un compte utilisateur se désactive, ne se supprime jamais ; un mouvement s'annule avec motif, ne se supprime jamais (§7.2).
@@ -35,7 +35,7 @@
 2. **Écriture sans session** (code qui oublie d'ouvrir une session) : refus explicite, pas d'écriture anonyme dans le journal. Test : Task 2 `Ecriture_SansSession_Refusee`.
 3. **Chargé d'étude qui agit sur un EPN qui ne lui est pas affecté** : refus nommant l'EPN. Test : Task 2 `ChargeEtude_EpnNonAffecte_Refuse`.
 4. **Fiche validée puis mouvement ajouté ou annulé** : refus tant que la fiche n'est pas rouverte (§2 « une fiche validée est verrouillée »). Test : Task 7 `FicheValidee_AjoutMouvement_Refuse`.
-5. **Paramètres modifiés après validation** (CI-15) : les fiches validées de la campagne passent « à revoir » et la version figée garde les anciens paramètres. Test : Task 7 `ModificationParametres_FichesValideesARevoir`.
+5. **Paramètres modifiés après validation** (CI-15) : les fiches validées de l'exercice passent « à revoir » et la version figée garde les anciens paramètres. Test : Task 7 `ModificationParametres_FichesValideesARevoir`.
 
 ---
 
@@ -43,7 +43,7 @@
 
 ```
 src/Sigemas.Noyau/
-  ParametresCampagne.cs            + SeuilVariation, RatioMin, RatioMax
+  ParametresExercice.cs            + SeuilVariation, RatioMin, RatioMax
   Controles/Anomalie.cs            NiveauControle, Anomalie
   Controles/ControlesFiche.cs      CI-08, CI-09, CI-11
   Audit/Empreinte.cs               SHA-256 du journal
@@ -77,7 +77,7 @@ tests/…                            un fichier de tests par service
   - `static class MotDePasse` : `string Hacher(string motDePasse)` (format `pbkdf2-sha256$600000$<sel base64>$<clé base64>`), `bool Verifier(string motDePasse, string hache)` ; mot de passe de moins de 8 caractères → `ErreurMetier("Le mot de passe doit contenir au moins 8 caractères.")`
   - `enum Profil { ChargeEtude, ChefEquipe, Administrateur }`
   - `Utilisateur { Id, Identifiant (unique, insensible à la casse : stocké en minuscules), NomComplet, Profil, int? ChefEquipeId, bool Actif, string HacheMotDePasse, DateTime CreeLe }`
-  - `Affectation { Id, UtilisateurId, string CodeEpn }`, unique `(UtilisateurId, CodeEpn)` ; l'affectation suit le code EPN d'une campagne à l'autre
+  - `Affectation { Id, UtilisateurId, string CodeEpn }`, unique `(UtilisateurId, CodeEpn)` ; l'affectation suit le code EPN d'un exercice à l'autre
   - `ServiceComptes(SigemasContext db)` : `Utilisateur Creer(string identifiant, string nomComplet, Profil profil, string motDePasse, int? chefEquipeId = null)` ; `void Affecter(int utilisateurId, string codeEpn)` ; `void Desaffecter(int utilisateurId, string codeEpn)` ; `void Desactiver(int utilisateurId)` ; `void ChangerMotDePasse(int utilisateurId, string nouveau)` ; `Session Connecter(string identifiant, string motDePasse, string poste)` ; `IReadOnlyList<LigneRevueAcces> RevueDesAcces()` avec `record LigneRevueAcces(string Identifiant, string NomComplet, Profil Profil, bool Actif, string? ChefEquipe, IReadOnlyList<string> Epn)`
   - Connexion refusée (identifiant inconnu, mot de passe faux, compte désactivé) → même message `ErreurMetier("Identifiant ou mot de passe incorrect.")`
   - `Session` est défini en Task 2 ; en Task 1, `Connecter` renvoie `new Session(utilisateur.Id, utilisateur.Identifiant, utilisateur.Profil, poste, codesEpnAffectes, idsMembresEquipe)` — Task 2 lui ajoute ses méthodes
@@ -107,7 +107,7 @@ tests/…                            un fichier de tests par service
 
 **Files:**
 - Create: `src/Sigemas.Donnees/Securite/Session.cs`
-- Modify: `src/Sigemas.Donnees/SigemasContext.cs` (propriété `Session`), `src/Sigemas.Donnees/Services/ServiceCampagne.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`, `tests/Sigemas.Donnees.Tests/BaseDeTest.cs`
+- Modify: `src/Sigemas.Donnees/SigemasContext.cs` (propriété `Session`), `src/Sigemas.Donnees/Services/ServiceExercice.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`, `tests/Sigemas.Donnees.Tests/BaseDeTest.cs`
 - Test: `tests/Sigemas.Donnees.Tests/DroitsTests.cs`
 
 **Interfaces:**
@@ -118,12 +118,12 @@ tests/…                            un fichier de tests par service
   - `sealed class AccesRefuse(string message) : ErreurMetier(message)`
   - `SigemasContext.Session { get; set; }` (nullable)
   - Règles appliquées dans les services, avant toute écriture :
-    - `ServiceCampagne.Ouvrir`, `Cloturer`, modification des paramètres → `PeutAdministrer`, sinon `AccesRefuse("Action réservée à l'administrateur.")`
+    - `ServiceExercice.Ouvrir`, `Cloturer`, modification des paramètres → `PeutAdministrer`, sinon `AccesRefuse("Action réservée à l'administrateur.")`
     - `ServiceMouvements.Ajouter`, `JoindrePiece`, `Valider`, `Annuler` (Task 4) → `PeutSaisir(epn.Code)`, sinon `AccesRefuse($"L'EPN {code} ne vous est pas affecté.")`
     - `SigemasContext.Session == null` au moment d'un `SaveChanges` qui modifie une entité métier → `AccesRefuse("Aucune session ouverte : connectez-vous avant de modifier des données.")` (contrôlé par l'intercepteur du journal en Task 3 ; en Task 2 par un intercepteur provisoire `GardeSession` que Task 3 remplace)
     - Exception : `ChargeurNomenclature.Initialiser` et la création du premier administrateur (`ServiceComptes.CreerPremierAdministrateur(identifiant, nom, motDePasse)`, refusé s'il existe déjà un utilisateur) fonctionnent sans session
   - `BaseDeTest` : crée un administrateur `admin`, un chef `chef` et une chargée `aya` (affectée à `INPHB`, membre de l'équipe de `chef`) ; `NouveauContexte()` ouvre une session `admin` ; `NouveauContexte(string identifiant)` ouvre la session de cet utilisateur
-  - `ServiceCampagne.Cloturer` sur un identifiant inconnu → `ErreurMetier($"Campagne {id} introuvable.")` ; sur une campagne déjà clôturée → retour sans erreur (mineurs différés de la relecture L1)
+  - `ServiceExercice.Cloturer` sur un identifiant inconnu → `ErreurMetier($"Exercice {id} introuvable.")` ; sur une exercice déjà clos → retour sans erreur (mineurs différés de la relecture L1)
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -132,7 +132,7 @@ tests/…                            un fichier de tests par service
 [Fact] public void ChargeEtude_EpnNonAffecte_Refuse();            // aya ajoute un mouvement sur ENSEA → message "L'EPN ENSEA ne vous est pas affecté."
 [Fact] public void ChargeEtude_EpnAffecte_Autorise();             // aya sur INPHB
 [Fact] public void ChefEquipe_EpnDeSonEquipe_PeutValider();       // chef.PeutValider("INPHB") == true, aya.PeutValider("INPHB") == false
-[Fact] public void ChargeEtude_OuvrirCampagne_Refuse();           // "Action réservée à l'administrateur."
+[Fact] public void ChargeEtude_OuvrirExercice_Refuse();           // "Action réservée à l'administrateur."
 [Fact] public void PremierAdministrateur_SansSession_UneSeuleFois();
 [Fact] public void Cloturer_DejaCloturee_SansErreur();
 [Fact] public void Cloturer_Inconnue_ErreurMetier();
@@ -221,17 +221,17 @@ tests/…                            un fichier de tests par service
 
 **Files:**
 - Create: `src/Sigemas.Noyau/Controles/Anomalie.cs`, `src/Sigemas.Donnees/Services/ServiceControles.cs`
-- Modify: `src/Sigemas.Noyau/ParametresCampagne.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`
-- Test: `tests/Sigemas.Donnees.Tests/ControlesSaisieTests.cs`, `tests/Sigemas.Noyau.Tests/ParametresCampagneTests.cs`
+- Modify: `src/Sigemas.Noyau/ParametresExercice.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`
+- Test: `tests/Sigemas.Donnees.Tests/ControlesSaisieTests.cs`, `tests/Sigemas.Noyau.Tests/ParametresExerciceTests.cs`
 
 **Interfaces:**
 - Produces :
-  - `ParametresCampagne` : trois paramètres ajoutés en fin de record avec valeur par défaut `decimal SeuilVariation = 0.10m, decimal RatioMin = 0m, decimal RatioMax = 0.35m` ; une campagne enregistrée avant ce lot se relit avec ces valeurs
+  - `ParametresExercice` : trois paramètres ajoutés en fin de record avec valeur par défaut `decimal SeuilVariation = 0.10m, decimal RatioMin = 0m, decimal RatioMax = 0.35m` ; un exercice enregistrée avant ce lot se relit avec ces valeurs
   - `enum NiveauControle { Bloquant, Alerte }` ; `sealed record Anomalie(string Code, NiveauControle Niveau, string Message, string Cle)` ; `Cle` identifie l'occurrence pour son commentaire (`"M:<mouvementId>"`, `"C:<code>:<population>"` ou `"EPN"`)
-  - `ServiceControles(SigemasContext db)` : `IReadOnlyList<Anomalie> ControlerMouvements(int campagneId, int epnId)` :
+  - `ServiceControles(SigemasContext db)` : `IReadOnlyList<Anomalie> ControlerMouvements(int exerciceId, int epnId)` :
     - CI-01 bloquant à l'ajout (dans `ServiceMouvements.Ajouter`, `ErreurMetier`) : un mouvement de type `GlissementCategoriel`, `Avancement`, `Retraite`, `Deces`, `MiseADisposition` ou `TransfertSolde` exige un `agentId` → `"Choisissez l'agent concerné par ce mouvement."` ; date d'effet avant le 01/01 de l'année N−5 → `"La date d'effet est antérieure au 01/01/<N−5>."` (la limite haute existe déjà dans le moteur)
     - CI-03 alerte : deux mouvements non annulés du même agent, même type, même date d'effet → `"Doublon possible : même agent, même type, même date d'effet."`, une anomalie par mouvement concerné
-    - CI-04 alerte : mouvement d'entrée d'un agent qui a, dans la même campagne, une retraite ou un décès non annulé de date d'effet antérieure → `"Entrée après la sortie de l'agent (retraite ou décès)."`
+    - CI-04 alerte : mouvement d'entrée d'un agent qui a, dans la même exercice, une retraite ou un décès non annulé de date d'effet antérieure → `"Entrée après la sortie de l'agent (retraite ou décès)."`
     - CI-05 alerte : ratio du bulletin (`ChangementIndice`, `SituationAgent`) hors `[RatioMin, RatioMax]` → `$"Ratio d'imposition {ratio:P1} hors de la plage {min:P0} à {max:P0}."` (culture fr-FR)
   - `CI-02` (grille indiciaire) : non traité ici, la grille arrive au lot L4
 
@@ -248,7 +248,7 @@ tests/…                            un fichier de tests par service
 [Fact] public void SaisieSaine_AucuneAnomalie();
 ```
 
-- [ ] **Step 2 : Lancer** `dotnet test SIGEMAS.slnx --filter "FullyQualifiedName~ControlesSaisie|FullyQualifiedName~ParametresCampagne"` → échec.
+- [ ] **Step 2 : Lancer** `dotnet test SIGEMAS.slnx --filter "FullyQualifiedName~ControlesSaisie|FullyQualifiedName~ParametresExercice"` → échec.
 - [ ] **Step 3 : Implémenter.**
 - [ ] **Step 4 : Lancer** `dotnet test SIGEMAS.slnx` → PASS.
 - [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(controles): contrôles de saisie CI-01, CI-03, CI-04, CI-05"`
@@ -263,14 +263,14 @@ tests/…                            un fichier de tests par service
 - Test: `tests/Sigemas.Noyau.Tests/ControlesFicheTests.cs`
 
 **Interfaces:**
-- Consumes: `FicheBudgetaire`, `ResultatMouvement`, `ParametresCampagne.SeuilVariation`.
+- Consumes: `FicheBudgetaire`, `ResultatMouvement`, `ParametresExercice.SeuilVariation`.
 - Produces :
-  - `static IReadOnlyList<Anomalie> ControlesFiche.Evaluer(FicheBudgetaire fiche, IEnumerable<ResultatMouvement> resultats, ParametresCampagne p)` :
+  - `static IReadOnlyList<Anomalie> ControlesFiche.Evaluer(FicheBudgetaire fiche, IEnumerable<ResultatMouvement> resultats, ParametresExercice p)` :
     - CI-08 bloquant : pour chaque résultat, `Rappel.Total + Encours.Total == Total.Total` ; sinon `"Ventilation incohérente pour un mouvement."`, `Cle "EPN"`
     - CI-09 bloquant : chaque ligne `Projet == Actuel − Sorties + Entrees + Ajustement`, et `TotalGeneral.Projet` = somme des `Projet` des lignes ; sinon `$"Équation budgétaire fausse sur le compte {code}."`
     - CI-11 alerte par compte : `Actuel > 0` et `|Projet − Actuel| / Actuel > SeuilVariation` → `$"Projet {code} : {variation:+0.0 %;-0.0 %} par rapport au budget actuel."` (culture fr-FR), `Cle "C:<code>:<population>"` ; `Actuel == 0` et `Projet != 0` → même alerte avec le texte `"nouveau compte"` à la place du pourcentage
     - CI-11 alerte EPN : même règle sur `TotalGeneral`, `Cle "EPN"`
-  - `ServiceControles.ControlerFiche(int campagneId, int epnId) : IReadOnlyList<Anomalie>` = contrôles de saisie (Task 5) + `ControlesFiche.Evaluer` sur les mouvements validés
+  - `ServiceControles.ControlerFiche(int exerciceId, int epnId) : IReadOnlyList<Anomalie>` = contrôles de saisie (Task 5) + `ControlesFiche.Evaluer` sur les mouvements validés
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -294,22 +294,22 @@ tests/…                            un fichier de tests par service
 
 **Files:**
 - Create: `src/Sigemas.Donnees/Entites/Validation.cs`, `src/Sigemas.Donnees/GardeFicheValidee.cs`, `src/Sigemas.Donnees/Services/ServiceValidation.cs`
-- Modify: `SigemasContext.cs`, `ServiceCampagne.cs` (modification des paramètres), migration `Validation`
+- Modify: `SigemasContext.cs`, `ServiceExercice.cs` (modification des paramètres), migration `Validation`
 - Test: `tests/Sigemas.Donnees.Tests/ValidationFicheTests.cs`
 
 **Interfaces:**
 - Consumes: `ServiceControles.ControlerFiche`, `ServiceFiche.Calculer`, `Session.PeutValider`, `MouvementSaisi.CreePar`.
 - Produces :
   - `enum StatutFiche { Validee, Rouverte, ARevoir }`
-  - `VersionFiche : IAppartientACampagne { Id, CampagneId, EpnId, int Numero (1, 2, … par EPN), StatutFiche Statut, int ValideePar, DateTime ValideeLe, string ParametresJson, string FicheJson, string? MotifReouverture }` ; `FicheJson` = lignes de la fiche (code, population, voté, actuel, exécution, sorties, entrées, ajustement, projet, demande) ; `ParametresJson` = paramètres de la campagne au moment de la validation
-  - `CommentaireAlerte : IAppartientACampagne { Id, CampagneId, EpnId, string Code, string Cle, string Texte, int Auteur, DateTime Le }`, unique `(CampagneId, EpnId, Code, Cle)`
+  - `VersionFiche : IAppartientAExercice { Id, ExerciceId, EpnId, int Numero (1, 2, … par EPN), StatutFiche Statut, int ValideePar, DateTime ValideeLe, string ParametresJson, string FicheJson, string? MotifReouverture }` ; `FicheJson` = lignes de la fiche (code, population, voté, actuel, exécution, sorties, entrées, ajustement, projet, demande) ; `ParametresJson` = paramètres de l'exercice au moment de la validation
+  - `CommentaireAlerte : IAppartientAExercice { Id, ExerciceId, EpnId, string Code, string Cle, string Texte, int Auteur, DateTime Le }`, unique `(ExerciceId, EpnId, Code, Cle)`
   - `ServiceValidation(SigemasContext db)` :
-    - `void Commenter(int campagneId, int epnId, string code, string cle, string texte)` (texte obligatoire)
-    - `VersionFiche Valider(int campagneId, int epnId)` : `PeutValider` sinon `AccesRefuse` ; CI-13 : refus si une anomalie bloquante, une alerte sans commentaire, ou un mouvement `Brouillon` → `ErreurMetier` qui liste les causes, une par ligne ; CI-14 : refus si la session a créé un mouvement non annulé de l'EPN → `"Vous avez saisi des mouvements de cet EPN : la validation revient à une autre personne."` ; écrit `Validation` au journal
-    - `void Rouvrir(int campagneId, int epnId, string motif)` : chef d'équipe ou administrateur ; motif obligatoire ; dernière version → `Rouverte` ; écrit `Reouverture` au journal
-    - `VersionFiche? DerniereVersion(int campagneId, int epnId)`
+    - `void Commenter(int exerciceId, int epnId, string code, string cle, string texte)` (texte obligatoire)
+    - `VersionFiche Valider(int exerciceId, int epnId)` : `PeutValider` sinon `AccesRefuse` ; CI-13 : refus si une anomalie bloquante, une alerte sans commentaire, ou un mouvement `Brouillon` → `ErreurMetier` qui liste les causes, une par ligne ; CI-14 : refus si la session a créé un mouvement non annulé de l'EPN → `"Vous avez saisi des mouvements de cet EPN : la validation revient à une autre personne."` ; écrit `Validation` au journal
+    - `void Rouvrir(int exerciceId, int epnId, string motif)` : chef d'équipe ou administrateur ; motif obligatoire ; dernière version → `Rouverte` ; écrit `Reouverture` au journal
+    - `VersionFiche? DerniereVersion(int exerciceId, int epnId)`
   - `GardeFicheValidee : SaveChangesInterceptor` : ajout, modification ou annulation d'un `MouvementSaisi`, `LigneBudgetSaisie` ou `PieceJustificative` d'un EPN dont la dernière version est `Validee` → `ErreurMetier("La fiche de cet EPN est validée : demandez sa réouverture avant de la modifier.")`
-  - `ServiceCampagne.ModifierParametres(int campagneId, ParametresCampagne nouveaux)` : administrateur ; CI-15 : toutes les dernières versions `Validee` de la campagne passent `ARevoir` ; renvoie la liste des codes EPN concernés ; journalisé
+  - `ServiceExercice.ModifierParametres(int exerciceId, ParametresExercice nouveaux)` : administrateur ; CI-15 : toutes les dernières versions `Validee` de l'exercice passent `ARevoir` ; renvoie la liste des codes EPN concernés ; journalisé
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -338,7 +338,7 @@ tests/…                            un fichier de tests par service
 | Point | Choix appliqué |
 | --- | --- |
 | Qui valide les fiches (§8) | Le chef d'équipe ; CI-14 bloquant |
-| Seuils CI-05 et CI-11 (§8) | 10 % et ratio de 0 à 35 %, modifiables par campagne |
+| Seuils CI-05 et CI-11 (§8) | 10 % et ratio de 0 à 35 %, modifiables par exercice |
 | Profil contrôle en lecture seule (§8) | Pas dans ce plan ; facile à ajouter comme 4e profil sans droit d'écriture |
 | Journal non effaçable sur un fichier local (ADR-002) | Impossible d'empêcher une suppression hors application ; la chaîne d'empreintes la rend visible |
 | Paquets d'échange EPN (ADR-002) | Lot L5 ; le journal et les versions de ce plan seront inclus dans le paquet |

@@ -22,13 +22,13 @@ public sealed record ResultatFiche(FicheBudgetaire Fiche, IReadOnlyList<DetailMo
 /// </summary>
 public class ServiceFiche(SigemasContext db)
 {
-    public ResultatFiche Calculer(int campagneId, int epnId)
+    public ResultatFiche Calculer(int exerciceId, int epnId)
     {
         Droits.ExigerSaisie(db, epnId);
-        var parametres = db.Campagnes.AsNoTracking().Where(c => c.Id == campagneId).Select(c => c.Parametres).Single();
+        var parametres = db.Exercices.AsNoTracking().Where(c => c.Id == exerciceId).Select(c => c.Parametres).Single();
         var nomenclature = db.Comptes.AsNoTracking().AsEnumerable().Select(c => c.VersNoyau()).ToList();
         var budgets = db.LignesBudget.AsNoTracking()
-            .Where(l => l.CampagneId == campagneId && l.EpnId == epnId)
+            .Where(l => l.ExerciceId == exerciceId && l.EpnId == epnId)
             .AsEnumerable()
             .ToDictionary(l => l.Cle, l => l.VersNoyau());
         var agents = db.Agents.AsNoTracking()
@@ -36,7 +36,7 @@ public class ServiceFiche(SigemasContext db)
             .Select(a => new { a.Id, a.Nom, a.Matricule })
             .ToDictionary(a => a.Id);
         var saisis = db.Mouvements.AsNoTracking()
-            .Where(m => m.CampagneId == campagneId && m.EpnId == epnId)
+            .Where(m => m.ExerciceId == exerciceId && m.EpnId == epnId)
             .OrderBy(m => m.Id)
             .ToList();
 

@@ -19,7 +19,7 @@ public class ConsolidationTests
 
     static ResultatMouvement Forfait(Sens sens, CleCompte compte, decimal montant)
         => MoteurCalcul.Calculer(new MontantForfaitaire(TypeMouvement.Regularisation, sens, new(2027, 1, 1), compte, montant, Periode.Encours),
-            ParametresCampagne.Initiaux(2027));
+            ParametresExercice.Initiaux(2027));
 
     static FicheBudgetaire FicheDeReference() => Consolidation.Construire(
         Nomenclature,

@@ -5,8 +5,8 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Donnees;
 
-/// <summary>RG-11 : aucune écriture sur une campagne clôturée.</summary>
-public sealed class GardeCampagneCloturee : SaveChangesInterceptor
+/// <summary>RG-11 : aucune écriture sur un exercice clos.</summary>
+public sealed class GardeExerciceClos : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -27,28 +27,28 @@ public sealed class GardeCampagneCloturee : SaveChangesInterceptor
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
 
-        // Une campagne déjà clôturée en base ne se modifie plus : statut relu en base, pas dans le suivi
+        // Un exercice déjà clôturée en base ne se modifie plus : statut relu en base, pas dans le suivi
         // (une entité détachée passée à Update() n'a pas de valeur d'origine fiable).
         var ids = modifiees
-            .Where(e => e.Entity is Campagne && e.State is EntityState.Modified or EntityState.Deleted)
-            .Select(e => ((Campagne)e.Entity).Id)
+            .Where(e => e.Entity is Exercice && e.State is EntityState.Modified or EntityState.Deleted)
+            .Select(e => ((Exercice)e.Entity).Id)
             .ToList();
 
-        // Valeur actuelle ET valeur d'origine du CampagneId : on ne sort pas une ligne d'une campagne clôturée.
-        foreach (var e in modifiees.Where(e => e.Entity is IAppartientACampagne))
+        // Valeur actuelle ET valeur d'origine du ExerciceId : on ne sort pas une ligne d'un exercice clos.
+        foreach (var e in modifiees.Where(e => e.Entity is IAppartientAExercice))
         {
-            ids.Add(((IAppartientACampagne)e.Entity).CampagneId);
+            ids.Add(((IAppartientAExercice)e.Entity).ExerciceId);
             if (e.State is EntityState.Modified or EntityState.Deleted)
-                ids.Add((int)e.Property(nameof(IAppartientACampagne.CampagneId)).OriginalValue!);
+                ids.Add((int)e.Property(nameof(IAppartientAExercice.ExerciceId)).OriginalValue!);
         }
         ids = ids.Distinct().ToList();
         if (ids.Count == 0) return;
-        var cloturee = db.Campagnes.AsNoTracking()
-            .Where(c => ids.Contains(c.Id) && c.Statut == StatutCampagne.Cloturee)
+        var cloturee = db.Exercices.AsNoTracking()
+            .Where(c => ids.Contains(c.Id) && c.Statut == StatutExercice.Clos)
             .Select(c => (int?)c.ExerciceN1)
             .FirstOrDefault();
         if (cloturee is int exercice) throw Refus(exercice);
     }
 
-    private static ErreurMetier Refus(int exercice) => new($"La campagne {exercice} est clôturée : modification impossible.");
+    private static ErreurMetier Refus(int exercice) => new($"L'exercice {exercice} est clos : modification impossible.");
 }

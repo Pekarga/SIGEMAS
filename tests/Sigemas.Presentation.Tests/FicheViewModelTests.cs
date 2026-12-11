@@ -15,18 +15,18 @@ public class FicheViewModelTests : BaseEcran
         using (var db = admin.Ouvrir())
         {
             foreach (var c in db.Comptes.AsNoTracking().ToList())
-                db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = CampagneId, EpnId = Inphb, Code = c.Code, Population = c.Population, Actuel = 100_000_000m });
+                db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = ExerciceId, EpnId = Inphb, Code = c.Code, Population = c.Population, Actuel = 100_000_000m });
             db.SaveChanges();
         }
         using var a = Fabrique("aya").Ouvrir();
         var s = new ServiceMouvements(a);
-        var id = s.Ajouter(CampagneId, Inphb, AgentInphb, new ChangementIndice(TypeMouvement.GlissementCategoriel, Sens.Entree,
+        var id = s.Ajouter(ExerciceId, Inphb, AgentInphb, new ChangementIndice(TypeMouvement.GlissementCategoriel, Sens.Entree,
             new(2026, 7, 1), Categorie.B, 1050, 1100, bulletin ?? new Bulletin(300_000m, 30_000m, 400_000m))).Id;
         s.JoindrePiece(id, "arrete.pdf", [1]);
         s.Valider(id);
     }
 
-    private FicheViewModel Vm(string qui = "chef") => new(Fabrique(qui), Dialogues, CampagneId, Inphb);
+    private FicheViewModel Vm(string qui = "chef") => new(Fabrique(qui), Dialogues, ExerciceId, Inphb);
 
     [Fact]
     public void Charger_LignesEtTotal()

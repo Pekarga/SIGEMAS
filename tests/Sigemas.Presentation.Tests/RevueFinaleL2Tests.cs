@@ -16,15 +16,15 @@ public class RevueFinaleL2Tests : BaseEcran
     [Fact]
     public void Agent_MontantAvecDecimales_PasArrondiALaRelecture()
     {
-        var vm = new AgentsViewModel(Fabrique("aya"), CampagneId, Inphb);
+        var vm = new AgentsViewModel(Fabrique("aya"), ExerciceId, Inphb);
         vm.AgentChoisi = vm.Agents.Single();
         vm.SoldeBase = "1250000,5";
         vm.EnregistrerCommand.Execute(null);
-        var relu = new AgentsViewModel(Fabrique("aya"), CampagneId, Inphb);
+        var relu = new AgentsViewModel(Fabrique("aya"), ExerciceId, Inphb);
         relu.AgentChoisi = relu.Agents.Single();
         Assert.Equal("1 250 000,5", relu.SoldeBase.Replace(' ', ' ').Replace(' ', ' '));
         relu.EnregistrerCommand.Execute(null);
-        Assert.Equal(1_250_000.5m, new AgentsViewModel(Fabrique("aya"), CampagneId, Inphb).Agents.Single().SoldeBase);
+        Assert.Equal(1_250_000.5m, new AgentsViewModel(Fabrique("aya"), ExerciceId, Inphb).Agents.Single().SoldeBase);
     }
 
     private void MouvementIncalculable()
@@ -32,7 +32,7 @@ public class RevueFinaleL2Tests : BaseEcran
         using var db = Fabrique("admin").Ouvrir();
         db.Mouvements.Add(new MouvementSaisi
         {
-            CampagneId = CampagneId, EpnId = Inphb, Type = TypeMouvement.Arrieres, Sens = Sens.Entree, Statut = StatutMouvement.Valide,
+            ExerciceId = ExerciceId, EpnId = Inphb, Type = TypeMouvement.Arrieres, Sens = Sens.Entree, Statut = StatutMouvement.Valide,
             DonneesJson = MouvementSaisi.EnJson(new MontantForfaitaire(TypeMouvement.Arrieres, Sens.Entree, new(2027, 1, 1),
                 CleCompte.Permanent("999999"), 10m, Periode.Encours)),
         });
@@ -43,7 +43,7 @@ public class RevueFinaleL2Tests : BaseEcran
     public void Mouvements_FicheIncalculable_MessageAuLieuDUnOngletVide()
     {
         MouvementIncalculable();
-        var vm = new MouvementsViewModel(Fabrique("aya"), Dialogues, CampagneId, Inphb);
+        var vm = new MouvementsViewModel(Fabrique("aya"), Dialogues, ExerciceId, Inphb);
         Assert.Contains("999999", vm.Erreur);
     }
 
@@ -51,14 +51,14 @@ public class RevueFinaleL2Tests : BaseEcran
     public void Fiche_Incalculable_MessageAuLieuDUnOngletVide()
     {
         MouvementIncalculable();
-        var vm = new FicheViewModel(Fabrique("chef"), Dialogues, CampagneId, Inphb);
+        var vm = new FicheViewModel(Fabrique("chef"), Dialogues, ExerciceId, Inphb);
         Assert.Contains("999999", vm.Erreur);
     }
 
     [Fact]
     public void JoindrePiece_FichierIllisible_MessageFrancais()
     {
-        var vm = new MouvementsViewModel(Fabrique("aya"), Dialogues, CampagneId, Inphb);
+        var vm = new MouvementsViewModel(Fabrique("aya"), Dialogues, ExerciceId, Inphb);
         var f = vm.Formulaire;
         (f.Type, f.DateEffet, f.CodeCompte, f.Montant) = (TypeMouvement.Arrieres, new DateTime(2027, 1, 1), "669900", "5000");
         vm.EnregistrerCommand.Execute(null);

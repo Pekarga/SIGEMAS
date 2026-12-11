@@ -9,10 +9,10 @@ public class ControlesSaisieTests : BaseDeTest
     static readonly SituationAgent Retraite = new(TypeMouvement.Retraite, Sens.Sortie, new(2026, 5, 10), Categorie.B,
         new Bulletin(300_000m, 30_000m, 400_000m), []);
 
-    private (int CampagneId, int EpnId, int AgentId) Preparer()
+    private (int ExerciceId, int EpnId, int AgentId) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id);
         return (c.Id, epn.Id, AgentDe(epn.Id));
     }

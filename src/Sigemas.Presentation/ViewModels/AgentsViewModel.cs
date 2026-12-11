@@ -18,13 +18,13 @@ public sealed partial class LigneIndemnite : ObservableObject
 public sealed partial class AgentsViewModel : ViewModelBase
 {
     private readonly FabriqueContexte _fabrique;
-    private readonly int _campagneId;
+    private readonly int _exerciceId;
     private readonly int _epnId;
     private int _idEnCours;
 
-    public AgentsViewModel(FabriqueContexte fabrique, int campagneId, int epnId)
+    public AgentsViewModel(FabriqueContexte fabrique, int exerciceId, int epnId)
     {
-        (_fabrique, _campagneId, _epnId) = (fabrique, campagneId, epnId);
+        (_fabrique, _exerciceId, _epnId) = (fabrique, exerciceId, epnId);
         Charger(null);
     }
 
@@ -87,7 +87,7 @@ public sealed partial class AgentsViewModel : ViewModelBase
         if (!int.TryParse(Indice.Trim(), out var indice)) throw new ErreurMetier($"Indice illisible : {Indice}");
         var agent = new Agent
         {
-            Id = _idEnCours, CampagneId = _campagneId, EpnId = _epnId, Matricule = Matricule, Nom = Nom, Emploi = Emploi,
+            Id = _idEnCours, ExerciceId = _exerciceId, EpnId = _epnId, Matricule = Matricule, Nom = Nom, Emploi = Emploi,
             Categorie = Categorie, Indice = indice,
             SoldeBase = Format.ExigerMontant(SoldeBase, "Solde de base"),
             Its = Format.ExigerMontant(Its, "ITS"),

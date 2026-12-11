@@ -5,7 +5,7 @@ namespace Sigemas.Presentation.Tests;
 
 public class AgentsViewModelTests : BaseEcran
 {
-    private AgentsViewModel Vm() => new(Fabrique("aya"), CampagneId, Inphb);
+    private AgentsViewModel Vm() => new(Fabrique("aya"), ExerciceId, Inphb);
 
     private static void Remplir(AgentsViewModel vm, string matricule)
     {

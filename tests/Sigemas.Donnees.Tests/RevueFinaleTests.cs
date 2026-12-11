@@ -9,12 +9,12 @@ namespace Sigemas.Donnees.Tests;
 /// <summary>Corrections issues de la revue finale du lot L0.</summary>
 public class RevueFinaleTests : BaseDeTest
 {
-    private (int CampagneId, int EpnId) Preparer()
+    private (int ExerciceId, int EpnId) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id);
-        db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent });
+        db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent });
         db.SaveChanges();
         return (c.Id, epn.Id);
     }
@@ -90,7 +90,7 @@ public class RevueFinaleTests : BaseDeTest
         using (var db = NouveauContexte())
         {
             foreach (var l in db.Comptes.AsNoTracking().Where(x => x.Code != "661100" || x.Population != Population.Permanent).ToList())
-                db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c, EpnId = e, Code = l.Code, Population = l.Population, Actuel = 100_000_000m });
+                db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = c, EpnId = e, Code = l.Code, Population = l.Population, Actuel = 100_000_000m });
             db.LignesBudget.Single(x => x.Code == "661100" && x.Population == Population.Permanent).Actuel = 100_000_000m;
             db.SaveChanges();
         }

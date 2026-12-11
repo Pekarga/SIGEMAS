@@ -22,13 +22,13 @@ public sealed class ServiceAgents(SigemasContext db)
         var matricule = agent.Matricule.Trim();
         if (db.Agents.Any(a => a.EpnId == agent.EpnId && a.Matricule == matricule && a.Id != agent.Id))
             throw new ErreurMetier($"Le matricule {matricule} existe déjà dans cet EPN.");
-        if (!db.Epns.Any(e => e.Id == agent.EpnId && e.CampagneId == agent.CampagneId))
-            throw new ErreurMetier("Cet EPN n'appartient pas à la campagne choisie.");
+        if (!db.Epns.Any(e => e.Id == agent.EpnId && e.ExerciceId == agent.ExerciceId))
+            throw new ErreurMetier("Cet EPN n'appartient pas à l'exercice choisi.");
 
         Agent cible;
         if (agent.Id == 0)
         {
-            cible = new Agent { CampagneId = agent.CampagneId, EpnId = agent.EpnId, Matricule = matricule, Nom = "" };
+            cible = new Agent { ExerciceId = agent.ExerciceId, EpnId = agent.EpnId, Matricule = matricule, Nom = "" };
             db.Agents.Add(cible);
         }
         else

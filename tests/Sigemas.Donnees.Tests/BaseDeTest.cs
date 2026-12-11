@@ -75,15 +75,15 @@ public abstract class BaseDeTest : IDisposable
     protected static Session SessionDe(SigemasContext db, string identifiant)
         => new ServiceComptes(db).OuvrirSession(db.Utilisateurs.AsNoTracking().Single(u => u.Identifiant == identifiant), "POSTE-TEST");
 
-    protected static (Section Section, Epn Epn) AjouterEpn(SigemasContext db, int campagneId, string code = "INPHB")
+    protected static (Section Section, Epn Epn) AjouterEpn(SigemasContext db, int exerciceId, string code = "INPHB")
     {
         var section = db.Sections.FirstOrDefault(s => s.Code == "333")
             ?? db.Sections.Add(new Section { Code = "333", Libelle = "Ministère de l'Enseignement Supérieur et de la Recherche Scientifique" }).Entity;
         db.SaveChanges();
-        var epn = new Epn { CampagneId = campagneId, Sigle = code, Code = code, Nom = "Institut " + code, Type = TypeEpn.EPA, SectionId = section.Id };
+        var epn = new Epn { ExerciceId = exerciceId, Sigle = code, Code = code, Nom = "Institut " + code, Type = TypeEpn.EPA, SectionId = section.Id };
         db.Epns.Add(epn);
         db.SaveChanges();
-        db.Agents.Add(ReferentielsTests.NouvelAgent(campagneId, epn.Id, MatriculeAuto));
+        db.Agents.Add(ReferentielsTests.NouvelAgent(exerciceId, epn.Id, MatriculeAuto));
         db.SaveChanges();
         return (section, epn);
     }

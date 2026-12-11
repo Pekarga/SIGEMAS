@@ -18,12 +18,12 @@ public sealed partial class FicheViewModel : ViewModelBase
 {
     private readonly FabriqueContexte _fabrique;
     private readonly IDialogues _dialogues;
-    private readonly int _campagneId;
+    private readonly int _exerciceId;
     private readonly int _epnId;
 
-    public FicheViewModel(FabriqueContexte fabrique, IDialogues dialogues, int campagneId, int epnId)
+    public FicheViewModel(FabriqueContexte fabrique, IDialogues dialogues, int exerciceId, int epnId)
     {
-        (_fabrique, _dialogues, _campagneId, _epnId) = (fabrique, dialogues, campagneId, epnId);
+        (_fabrique, _dialogues, _exerciceId, _epnId) = (fabrique, dialogues, exerciceId, epnId);
         using (var db = fabrique.Ouvrir())
         {
             var code = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => e.Code).Single();
@@ -43,19 +43,19 @@ public sealed partial class FicheViewModel : ViewModelBase
     private void Charger()
     {
         using var db = _fabrique.Ouvrir();
-        var r = new ServiceFiche(db).Calculer(_campagneId, _epnId);
+        var r = new ServiceFiche(db).Calculer(_exerciceId, _epnId);
         Lignes.Clear();
         foreach (var l in r.Fiche.Lignes) Lignes.Add(l);
         Total = r.Fiche.TotalGeneral;
 
         var commentaires = db.CommentairesAlerte.AsNoTracking()
-            .Where(c => c.CampagneId == _campagneId && c.EpnId == _epnId).ToList()
+            .Where(c => c.ExerciceId == _exerciceId && c.EpnId == _epnId).ToList()
             .ToDictionary(c => (c.Code, c.Cle), c => c.Texte);
         Alertes.Clear();
-        foreach (var a in new ServiceControles(db).ControlerFiche(_campagneId, _epnId))
+        foreach (var a in new ServiceControles(db).ControlerFiche(_exerciceId, _epnId))
             Alertes.Add(new AlerteAffichee(a, commentaires.GetValueOrDefault((a.Code, a.Cle))));
 
-        var v = new ServiceValidation(db).DerniereVersion(_campagneId, _epnId);
+        var v = new ServiceValidation(db).DerniereVersion(_exerciceId, _epnId);
         StatutFiche = v?.Statut switch
         {
             null => "Non validée",
@@ -74,14 +74,14 @@ public sealed partial class FicheViewModel : ViewModelBase
         var a = AlerteChoisie?.Anomalie ?? throw new ErreurMetier("Choisissez d'abord une alerte.");
         var texte = _dialogues.Demander($"Justification de l'alerte {a.Code} :\n{a.Message}");
         if (texte is null) return;
-        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Commenter(_campagneId, _epnId, a.Code, a.Cle, texte);
+        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Commenter(_exerciceId, _epnId, a.Code, a.Cle, texte);
         Charger();
     });
 
     [RelayCommand]
     private void Valider() => Executer(() =>
     {
-        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Valider(_campagneId, _epnId);
+        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Valider(_exerciceId, _epnId);
         Charger();
     });
 
@@ -90,7 +90,7 @@ public sealed partial class FicheViewModel : ViewModelBase
     {
         var motif = _dialogues.Demander("Motif de la réouverture (obligatoire) :");
         if (motif is null) return;
-        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Rouvrir(_campagneId, _epnId, motif);
+        using (var db = _fabrique.Ouvrir()) new ServiceValidation(db).Rouvrir(_exerciceId, _epnId, motif);
         Charger();
     });
 }

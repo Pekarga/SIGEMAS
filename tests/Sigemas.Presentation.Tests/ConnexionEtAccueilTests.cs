@@ -60,26 +60,26 @@ public class ConnexionEtAccueilTests : BaseEcran
     public void Epn_ChargeEtude_SeulementLesSiens()
     {
         var vm = new AccueilViewModel(Fabrique("aya"), Dialogues);
-        Assert.Equal(2027, vm.CampagneChoisie!.ExerciceN1);
+        Assert.Equal(2027, vm.ExerciceChoisi!.ExerciceN1);
         Assert.Equal(["INPHB"], vm.Epns.Select(e => e.Code));
         Assert.False(vm.EstAdministrateur);
     }
 
     [Fact]
-    public void OuvrirCampagne_Administrateur_AjouteLaCampagne()
+    public void OuvrirExercice_Administrateur_AjouteLExercice()
     {
         var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
-        vm.OuvrirCampagneCommand.Execute(null);
-        Assert.Equal([2028, 2027], vm.Campagnes.Select(c => c.ExerciceN1));
-        Assert.Equal(2028, vm.CampagneChoisie!.ExerciceN1);
+        vm.OuvrirExerciceCommand.Execute(null);
+        Assert.Equal([2028, 2027], vm.Exercices.Select(c => c.ExerciceN1));
+        Assert.Equal(2028, vm.ExerciceChoisi!.ExerciceN1);
         Assert.Equal(["ENSEA", "INPHB"], vm.Epns.Select(e => e.Code));
     }
 
     [Fact]
-    public void OuvrirCampagne_ChargeEtude_Erreur()
+    public void OuvrirExercice_ChargeEtude_Erreur()
     {
         var vm = new AccueilViewModel(Fabrique("aya"), Dialogues);
-        vm.OuvrirCampagneCommand.Execute(null);
+        vm.OuvrirExerciceCommand.Execute(null);
         Assert.Equal("Action réservée à l'administrateur.", vm.Erreur);
     }
 
@@ -101,7 +101,7 @@ public class ConnexionEtAccueilTests : BaseEcran
         vm.EpnOuvert += (c, e) => ouvert = (c.Id, e.Id);
         vm.EpnChoisi = vm.Epns.Single();
         vm.OuvrirEpnCommand.Execute(null);
-        Assert.Equal((CampagneId, Inphb), ouvert);
+        Assert.Equal((ExerciceId, Inphb), ouvert);
     }
 }
 

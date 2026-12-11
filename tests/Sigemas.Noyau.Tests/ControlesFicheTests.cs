@@ -9,7 +9,7 @@ public class ControlesFicheTests
 {
     static readonly CleCompte Traitement = CleCompte.Permanent("661100");
     static readonly CleCompte Arrieres = CleCompte.Permanent("669900");
-    static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+    static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
 
     static readonly IReadOnlyList<CompteBudgetaire> Nomenclature =
     [

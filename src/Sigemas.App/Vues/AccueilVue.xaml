@@ -6,7 +6,7 @@
     </UserControl.Resources>
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <TextBlock Text="Choisir la campagne et l'EPN" Style="{StaticResource Titre}" />
+            <TextBlock Text="Choisir l'exercice et l'EPN" Style="{StaticResource Titre}" />
             <TextBlock Text="{Binding Utilisateur, StringFormat='  · connecté : {0}'}" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="Gray" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
@@ -17,14 +17,20 @@
                 <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,16,0">
-                <TextBlock DockPanel.Dock="Top" Text="Campagne" FontWeight="SemiBold" />
-                <Button DockPanel.Dock="Bottom" Content="Ouvrir la campagne suivante" Command="{Binding OuvrirCampagneCommand}" Margin="0,8,0,0"
+                <TextBlock DockPanel.Dock="Top" Text="Exercice" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
-                <ListBox ItemsSource="{Binding Campagnes}" SelectedItem="{Binding CampagneChoisie}" DisplayMemberPath="ExerciceN1" />
+                <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}" DisplayMemberPath="ExerciceN1" />
             </DockPanel>
             <DockPanel Grid.Column="1" Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="EPN" FontWeight="SemiBold" />
-                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'EPN" Command="{Binding OuvrirEpnCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button Content="Ouvrir l'EPN" Command="{Binding OuvrirEpnCommand}" />
+                    <Button Content="Modifier l'EPN" Command="{Binding ModifierEpnChoisiCommand}" Margin="8,0,0,0"
+                            Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                    <Button Content="Supprimer l'EPN" Command="{Binding SupprimerEpnChoisiCommand}" Margin="8,0,0,0"
+                            Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                </StackPanel>
                 <DataGrid ItemsSource="{Binding Epns}" SelectedItem="{Binding EpnChoisi}" AutoGenerateColumns="False" IsReadOnly="True"
                           SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
                     <DataGrid.Columns>
@@ -32,11 +38,12 @@
                         <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" />
                         <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
                         <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
+                        <DataGridTextColumn Header="Chargé d'étude" Binding="{Binding ChargeEtude}" />
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
             <StackPanel Grid.Column="2" Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}">
-                <TextBlock Text="Ajouter un EPN" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding TitreFormulaire}" FontWeight="SemiBold" />
                 <TextBlock Text="Code de la section" />
                 <TextBox Text="{Binding NouveauCodeSection}" />
                 <TextBlock Text="Libellé de la section (si nouvelle)" />
@@ -48,8 +55,24 @@
                 <TextBlock Text="Nom" />
                 <TextBox Text="{Binding NouveauNom}" />
                 <TextBlock Text="Type" />
-                <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,8" />
-                <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left" />
+                <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,0" />
+                <TextBlock Text="Chargé d'étude" />
+                <TextBox Text="{Binding NouveauChargeEtude}" Margin="0,2,0,8" />
+                <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding EnModification}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding EnModification, Converter={StaticResource Visible}}">
+                    <Button Content="Enregistrer les modifications" Command="{Binding EnregistrerModificationsCommand}" />
+                    <Button Content="Annuler" Command="{Binding AnnulerModificationCommand}" Margin="8,0,0,0" />
+                </StackPanel>
             </StackPanel>
         </Grid>
     </DockPanel>

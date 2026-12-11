@@ -25,32 +25,32 @@ public sealed class GardeFicheValidee : SaveChangesInterceptor
 
     private static void Verifier(SigemasContext db)
     {
-        var epns = new HashSet<(int Campagne, int Epn)>();
+        var epns = new HashSet<(int Exercice, int Epn)>();
         foreach (var e in db.ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
             switch (e.Entity)
             {
                 case MouvementSaisi m:
-                    epns.Add((m.CampagneId, m.EpnId));
-                    if (e.State != EntityState.Added) epns.Add(((int)e.Property(nameof(m.CampagneId)).OriginalValue!, (int)e.Property(nameof(m.EpnId)).OriginalValue!));
+                    epns.Add((m.ExerciceId, m.EpnId));
+                    if (e.State != EntityState.Added) epns.Add(((int)e.Property(nameof(m.ExerciceId)).OriginalValue!, (int)e.Property(nameof(m.EpnId)).OriginalValue!));
                     break;
                 case LigneBudgetSaisie l:
-                    epns.Add((l.CampagneId, l.EpnId));
-                    if (e.State != EntityState.Added) epns.Add(((int)e.Property(nameof(l.CampagneId)).OriginalValue!, (int)e.Property(nameof(l.EpnId)).OriginalValue!));
+                    epns.Add((l.ExerciceId, l.EpnId));
+                    if (e.State != EntityState.Added) epns.Add(((int)e.Property(nameof(l.ExerciceId)).OriginalValue!, (int)e.Property(nameof(l.EpnId)).OriginalValue!));
                     break;
                 case PieceJustificative p:
                     foreach (var id in new[] { p.MouvementId, (int)(e.State == EntityState.Added ? p.MouvementId : e.Property(nameof(p.MouvementId)).OriginalValue!) }.Distinct())
                     {
-                        var m = db.Mouvements.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.CampagneId, x.EpnId }).SingleOrDefault();
-                        if (m is not null) epns.Add((m.CampagneId, m.EpnId));
+                        var m = db.Mouvements.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.ExerciceId, x.EpnId }).SingleOrDefault();
+                        if (m is not null) epns.Add((m.ExerciceId, m.EpnId));
                     }
                     break;
             }
         }
-        foreach (var (campagne, epn) in epns)
+        foreach (var (exercice, epn) in epns)
         {
             var statut = db.VersionsFiche.AsNoTracking()
-                .Where(v => v.CampagneId == campagne && v.EpnId == epn)
+                .Where(v => v.ExerciceId == exercice && v.EpnId == epn)
                 .OrderByDescending(v => v.Numero).Select(v => (StatutFiche?)v.Statut).FirstOrDefault();
             if (statut == StatutFiche.Validee) throw new ErreurMetier(Refus);
         }

@@ -9,7 +9,7 @@ namespace Sigemas.Presentation.Tests;
 
 public class MouvementsViewModelTests : BaseEcran
 {
-    private MouvementsViewModel Vm() => new(Fabrique("aya"), Dialogues, CampagneId, Inphb);
+    private MouvementsViewModel Vm() => new(Fabrique("aya"), Dialogues, ExerciceId, Inphb);
 
     private static void Glissement(MouvementsViewModel vm)
     {
@@ -37,7 +37,7 @@ public class MouvementsViewModelTests : BaseEcran
         Assert.Equal(Sens.Entree, vm.Formulaire.Sens);
         Assert.False(vm.Formulaire.SensModifiable);
         var attendu = MoteurCalcul.Calculer(new ChangementIndice(TypeMouvement.GlissementCategoriel, Sens.Entree, new(2026, 7, 1),
-            Categorie.A, 1050, 1100, new Bulletin(300_000m, 30_000m, 400_000m)), ParametresCampagne.Initiaux(2027));
+            Categorie.A, 1050, 1100, new Bulletin(300_000m, 30_000m, 400_000m)), ParametresExercice.Initiaux(2027));
         Assert.Equal($"Rappel N : {Format.Montant(attendu.Rappel.Total)} · Encours N+1 : {Format.Montant(attendu.Encours.Total)} · Total : {Format.Montant(attendu.Total.Total)}",
             vm.Apercu);
     }

@@ -21,13 +21,13 @@ public class BaseLocaleTests : IDisposable
             var comptes = new ServiceComptes(db);
             comptes.CreerPremierAdministrateur("admin", "Administrateur", "Budget2027!");
             db.Session = comptes.Connecter("admin", "Budget2027!", "POSTE-TEST");
-            new ServiceCampagne(db).Ouvrir(2027);
+            new ServiceExercice(db).Ouvrir(2027);
         }
         Assert.True(File.Exists(fichier));
         using var relue = SigemasContext.Sqlite(fichier);
         Assert.Empty(relue.Database.GetPendingMigrations());
         Assert.Equal(60, relue.Comptes.Count());
-        Assert.Equal(233.456m, relue.Campagnes.Single().Parametres.PointIndice);
+        Assert.Equal(233.456m, relue.Exercices.Single().Parametres.PointIndice);
     }
 
     public void Dispose()

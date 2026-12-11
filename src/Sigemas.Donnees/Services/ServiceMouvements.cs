@@ -8,25 +8,25 @@ namespace Sigemas.Donnees.Services;
 /// <summary>M4/M5 : saisie des mouvements ; RG-09 : pièce obligatoire pour valider.</summary>
 public class ServiceMouvements(SigemasContext db)
 {
-    public MouvementSaisi Ajouter(int campagneId, int epnId, int? agentId, Mouvement m)
+    public MouvementSaisi Ajouter(int exerciceId, int epnId, int? agentId, Mouvement m)
     {
-        var campagne = db.Campagnes.SingleOrDefault(c => c.Id == campagneId)
-            ?? throw new ErreurMetier($"Campagne {campagneId} introuvable.");
-        if (!db.Epns.Any(e => e.Id == epnId && e.CampagneId == campagneId))
-            throw new ErreurMetier("Cet EPN n'appartient pas à la campagne choisie.");
+        var exercice = db.Exercices.SingleOrDefault(c => c.Id == exerciceId)
+            ?? throw new ErreurMetier($"Exercice {exerciceId} introuvable.");
+        if (!db.Epns.Any(e => e.Id == epnId && e.ExerciceId == exerciceId))
+            throw new ErreurMetier("Cet EPN n'appartient pas à l'exercice choisi.");
         Droits.ExigerSaisie(db, epnId);
-        ServiceControles.ControlerAjout(campagne.Parametres, agentId, m);
+        ServiceControles.ControlerAjout(exercice.Parametres, agentId, m);
         if (agentId is int a && !db.Agents.Any(x => x.Id == a && x.EpnId == epnId))
             throw new ErreurMetier("Cet agent n'appartient pas à l'EPN choisi.");
 
         // Rejette tout de suite une saisie invalide, et un compte hors nomenclature qui rendrait la fiche incalculable.
-        var resultat = MoteurCalcul.Calculer(m, campagne.Parametres);
+        var resultat = MoteurCalcul.Calculer(m, exercice.Parametres);
         foreach (var cle in resultat.Total.Lignes.Keys)
             if (!db.Comptes.Any(c => c.Code == cle.Code && c.Population == cle.Population))
                 throw new CompteInconnu(cle);
         var saisi = new MouvementSaisi
         {
-            CampagneId = campagneId, EpnId = epnId, AgentId = agentId, Type = m.Type, Sens = m.Sens,
+            ExerciceId = exerciceId, EpnId = epnId, AgentId = agentId, Type = m.Type, Sens = m.Sens,
             Statut = StatutMouvement.Brouillon, DonneesJson = MouvementSaisi.EnJson(m), CreeLe = DateTime.UtcNow,
             CreePar = Droits.Exiger(db).UtilisateurId,
         };
@@ -41,7 +41,7 @@ public class ServiceMouvements(SigemasContext db)
         var m = Charger(mouvementId);
         var piece = db.Pieces.SingleOrDefault(p => p.MouvementId == mouvementId);
         if (piece is null)
-            db.Pieces.Add(new PieceJustificative { CampagneId = m.CampagneId, MouvementId = mouvementId, NomFichier = nomFichier, Contenu = contenu });
+            db.Pieces.Add(new PieceJustificative { ExerciceId = m.ExerciceId, MouvementId = mouvementId, NomFichier = nomFichier, Contenu = contenu });
         else
             (piece.NomFichier, piece.Contenu) = (nomFichier, contenu);
         db.SaveChanges();

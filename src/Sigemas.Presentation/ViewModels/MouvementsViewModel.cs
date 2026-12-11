@@ -15,20 +15,20 @@ public sealed partial class MouvementsViewModel : ViewModelBase
 
     private readonly FabriqueContexte _fabrique;
     private readonly IDialogues _dialogues;
-    private readonly int _campagneId;
+    private readonly int _exerciceId;
     private readonly int _epnId;
-    private ParametresCampagne? _parametres;
+    private ParametresExercice? _parametres;
 
-    public MouvementsViewModel(FabriqueContexte fabrique, IDialogues dialogues, int campagneId, int epnId)
+    public MouvementsViewModel(FabriqueContexte fabrique, IDialogues dialogues, int exerciceId, int epnId)
     {
-        (_fabrique, _dialogues, _campagneId, _epnId) = (fabrique, dialogues, campagneId, epnId);
+        (_fabrique, _dialogues, _exerciceId, _epnId) = (fabrique, dialogues, exerciceId, epnId);
         Formulaire.PropertyChanged += (_, _) => CalculerApercu();
         // Chargement sous Executer : une erreur s'affiche dans l'écran au lieu de laisser un onglet vide.
         Executer(() =>
         {
             using (var db = fabrique.Ouvrir())
             {
-                _parametres = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
+                _parametres = db.Exercices.AsNoTracking().Single(c => c.Id == exerciceId).Parametres;
                 foreach (var a in new ServiceAgents(db).Lister(epnId)) Formulaire.Agents.Add(a);
             }
             Charger(null);
@@ -56,7 +56,7 @@ public sealed partial class MouvementsViewModel : ViewModelBase
     {
         using var db = _fabrique.Ouvrir();
         Mouvements.Clear();
-        foreach (var m in new ServiceFiche(db).Calculer(_campagneId, _epnId).Mouvements) Mouvements.Add(m);
+        foreach (var m in new ServiceFiche(db).Calculer(_exerciceId, _epnId).Mouvements) Mouvements.Add(m);
         MouvementChoisi = Mouvements.FirstOrDefault(m => m.MouvementId == choisir);
     }
 
@@ -79,7 +79,7 @@ public sealed partial class MouvementsViewModel : ViewModelBase
     {
         var m = Formulaire.Construire();
         int id;
-        using (var db = _fabrique.Ouvrir()) id = new ServiceMouvements(db).Ajouter(_campagneId, _epnId, Formulaire.Agent?.Id, m).Id;
+        using (var db = _fabrique.Ouvrir()) id = new ServiceMouvements(db).Ajouter(_exerciceId, _epnId, Formulaire.Agent?.Id, m).Id;
         Charger(id);
     });
 

@@ -14,7 +14,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<Programme> Programmes => Set<Programme>();
     public DbSet<Epn> Epns => Set<Epn>();
     public DbSet<Compte> Comptes => Set<Compte>();
-    public DbSet<Campagne> Campagnes => Set<Campagne>();
+    public DbSet<Exercice> Exercices => Set<Exercice>();
     public DbSet<Agent> Agents => Set<Agent>();
     public DbSet<MouvementSaisi> Mouvements => Set<MouvementSaisi>();
     public DbSet<PieceJustificative> Pieces => Set<PieceJustificative>();
@@ -113,7 +113,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
 
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
-        => builder.AddInterceptors(new GardeCampagneCloturee(), new GardeFicheValidee());
+        => builder.AddInterceptors(new GardeExerciceClos(), new GardeFicheValidee());
 
     /// <summary>
     /// Contexte sur la base SQLite locale du poste (un fichier par installation).
@@ -139,8 +139,8 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
 
         m.Entity<Epn>(e =>
         {
-            e.HasIndex(x => new { x.CampagneId, x.Code }).IsUnique();
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId);
+            e.HasIndex(x => new { x.ExerciceId, x.Code }).IsUnique();
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId);
             e.HasOne<Section>().WithMany().HasForeignKey(x => x.SectionId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Programme>().WithMany().HasForeignKey(x => x.ProgrammeId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -151,17 +151,17 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.Property(x => x.Code).HasMaxLength(10);
         });
 
-        m.Entity<Campagne>(e =>
+        m.Entity<Exercice>(e =>
         {
             e.HasIndex(x => x.ExerciceN1).IsUnique();
-            e.Property(x => x.Parametres).HasConversion(Json<ParametresCampagne>()).Metadata.SetValueComparer(ComparateurJson<ParametresCampagne>());
+            e.Property(x => x.Parametres).HasConversion(Json<ParametresExercice>()).Metadata.SetValueComparer(ComparateurJson<ParametresExercice>());
         });
 
         m.Entity<Agent>(e =>
         {
             e.HasIndex(x => new { x.EpnId, x.Matricule }).IsUnique();
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.Ignore(x => x.Bulletin);
             e.Property(x => x.Indemnites).HasConversion(Json<List<IndemniteMensuelle>>()).Metadata.SetValueComparer(ComparateurJson<List<IndemniteMensuelle>>());
         });
@@ -176,16 +176,16 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         });
         m.Entity<VersionFiche>(e =>
         {
-            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Numero }).IsUnique();
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Numero }).IsUnique();
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.MotifReouverture).HasMaxLength(500);
         });
         m.Entity<CommentaireAlerte>(e =>
         {
-            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Code, x.Cle }).IsUnique();
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Code, x.Cle }).IsUnique();
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Code).HasMaxLength(10);
             e.Property(x => x.Cle).HasMaxLength(60);
             e.Property(x => x.Texte).HasMaxLength(2000);
@@ -210,10 +210,10 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     {
         m.Entity<MouvementSaisi>(e =>
         {
-            e.HasIndex(x => new { x.CampagneId, x.EpnId });
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId });
             e.Property(x => x.MotifAnnulation).HasMaxLength(500);
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Agent>().WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Piece).WithOne().HasForeignKey<PieceJustificative>(p => p.MouvementId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -221,15 +221,15 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         {
             e.HasIndex(x => x.MouvementId).IsUnique();
             e.Property(x => x.NomFichier).HasMaxLength(260);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
         });
         m.Entity<LigneBudgetSaisie>(e =>
         {
-            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Code, x.Population }).IsUnique();
+            e.HasIndex(x => new { x.ExerciceId, x.EpnId, x.Code, x.Population }).IsUnique();
             e.Property(x => x.Code).HasMaxLength(10);
             e.Ignore(x => x.Cle);
             e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
-            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Compte>().WithMany().HasForeignKey(x => new { x.Code, x.Population }).OnDelete(DeleteBehavior.Restrict);
         });
     }

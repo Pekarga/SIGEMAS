@@ -5,45 +5,96 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Donnees.Services;
 
-/// <summary>Listes de travail (campagnes, EPN accessibles, nomenclature) et ajout manuel d'un EPN.</summary>
+/// <summary>Listes de travail (exercices, EPN accessibles, nomenclature) et ajout manuel d'un EPN.</summary>
 public sealed class ServiceReferentiels(SigemasContext db)
 {
-    public IReadOnlyList<Campagne> Campagnes()
-        => db.Campagnes.AsNoTracking().OrderByDescending(c => c.ExerciceN1).ToList();
+    public IReadOnlyList<Exercice> Exercices()
+        => db.Exercices.AsNoTracking().OrderByDescending(c => c.ExerciceN1).ToList();
 
-    /// <summary>EPN de la campagne que la session peut traiter (les siens, ceux de son équipe, ou tous pour l'administrateur).</summary>
-    public IReadOnlyList<Epn> EpnAccessibles(int campagneId)
+    /// <summary>EPN de l'exercice que la session peut traiter (les siens, ceux de son équipe, ou tous pour l'administrateur).</summary>
+    public IReadOnlyList<Epn> EpnAccessibles(int exerciceId)
     {
         var session = Droits.Exiger(db);
-        return db.Epns.AsNoTracking().Where(e => e.CampagneId == campagneId).OrderBy(e => e.Code).AsEnumerable()
+        return db.Epns.AsNoTracking().Where(e => e.ExerciceId == exerciceId).OrderBy(e => e.Code).AsEnumerable()
             .Where(e => session.PeutSaisir(e.Code)).ToList();
     }
 
-    public Epn AjouterEpn(int campagneId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type)
+    public Epn AjouterEpn(int exerciceId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude = null)
     {
         Droits.ExigerAdministrateur(db);
         if (new[] { codeSection, code, nom }.Any(string.IsNullOrWhiteSpace))
             throw new ErreurMetier("Le code de section, le code et le nom de l'EPN sont obligatoires.");
         code = code.Trim().ToUpperInvariant();
-        if (!db.Campagnes.Any(c => c.Id == campagneId)) throw new ErreurMetier($"Campagne {campagneId} introuvable.");
-        if (db.Epns.Any(e => e.CampagneId == campagneId && e.Code == code))
-            throw new ErreurMetier($"L'EPN {code} existe déjà dans cette campagne.");
-        codeSection = codeSection.Trim();
-        var section = db.Sections.SingleOrDefault(s => s.Code == codeSection);
-        if (section is null)
-        {
-            if (string.IsNullOrWhiteSpace(libelleSection)) throw new ErreurMetier($"La section {codeSection} est nouvelle : indiquez son libellé.");
-            section = db.Sections.Add(new Section { Code = codeSection, Libelle = libelleSection.Trim() }).Entity;
-            db.SaveChanges();
-        }
+        if (!db.Exercices.Any(c => c.Id == exerciceId)) throw new ErreurMetier($"Exercice {exerciceId} introuvable.");
+        if (db.Epns.Any(e => e.ExerciceId == exerciceId && e.Code == code))
+            throw new ErreurMetier($"L'EPN {code} existe déjà dans cet exercice.");
+        var section = SectionPour(codeSection, libelleSection);
         var epn = new Epn
         {
-            CampagneId = campagneId, SectionId = section.Id, Code = code, Sigle = string.IsNullOrWhiteSpace(sigle) ? code : sigle.Trim(),
-            Nom = nom.Trim(), Type = type,
+            ExerciceId = exerciceId, SectionId = section.Id, Code = code, Sigle = string.IsNullOrWhiteSpace(sigle) ? code : sigle.Trim(),
+            Nom = nom.Trim(), Type = type, ChargeEtude = string.IsNullOrWhiteSpace(chargeEtude) ? null : chargeEtude.Trim(),
         };
         db.Epns.Add(epn);
         db.SaveChanges();
         return epn;
+    }
+
+    /// <summary>Modifie la fiche d'identité d'un EPN (administrateur). Un changement de code suit les affectations des chargés d'étude.</summary>
+    public void ModifierEpn(int epnId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude)
+    {
+        Droits.ExigerAdministrateur(db);
+        if (new[] { codeSection, code, nom }.Any(string.IsNullOrWhiteSpace))
+            throw new ErreurMetier("Le code de section, le code et le nom de l'EPN sont obligatoires.");
+        var epn = db.Epns.SingleOrDefault(e => e.Id == epnId) ?? throw new ErreurMetier("EPN introuvable.");
+        code = code.Trim().ToUpperInvariant();
+        var ancienCode = epn.Code;
+        if (code != ancienCode && db.Epns.Any(e => e.ExerciceId == epn.ExerciceId && e.Code == code))
+            throw new ErreurMetier($"L'EPN {code} existe déjà dans cet exercice.");
+        var section = SectionPour(codeSection, libelleSection);
+        epn.SectionId = section.Id;
+        epn.Code = code;
+        epn.Sigle = string.IsNullOrWhiteSpace(sigle) ? code : sigle.Trim();
+        epn.Nom = nom.Trim();
+        epn.Type = type;
+        epn.ChargeEtude = string.IsNullOrWhiteSpace(chargeEtude) ? null : chargeEtude.Trim();
+        if (code != ancienCode)
+        {
+            var codeEncoreUtilise = db.Epns.Any(e => e.Id != epnId && e.Code == ancienCode);
+            foreach (var a in db.Affectations.Where(a => a.CodeEpn == ancienCode).ToList())
+            {
+                if (!db.Affectations.Any(x => x.UtilisateurId == a.UtilisateurId && x.CodeEpn == code))
+                    db.Affectations.Add(new Affectation { UtilisateurId = a.UtilisateurId, CodeEpn = code });
+                if (!codeEncoreUtilise) db.Affectations.Remove(a);
+            }
+        }
+        db.SaveChanges();
+    }
+
+    /// <summary>Supprime un EPN saisi par erreur (administrateur), seulement s'il n'a encore ni agent ni saisie.</summary>
+    public void SupprimerEpn(int epnId)
+    {
+        Droits.ExigerAdministrateur(db);
+        var epn = db.Epns.SingleOrDefault(e => e.Id == epnId) ?? throw new ErreurMetier("EPN introuvable.");
+        if (db.Agents.Any(a => a.EpnId == epnId) || db.Mouvements.Any(m => m.EpnId == epnId) || db.LignesBudget.Any(l => l.EpnId == epnId)
+            || db.VersionsFiche.Any(v => v.EpnId == epnId) || db.CommentairesAlerte.Any(c => c.EpnId == epnId))
+            throw new ErreurMetier($"L'EPN {epn.Code} a déjà des agents ou des saisies : il ne peut pas être supprimé.");
+        db.Epns.Remove(epn);
+        db.SaveChanges();
+    }
+
+    private Section SectionPour(string codeSection, string libelleSection)
+    {
+        codeSection = codeSection.Trim();
+        var section = db.Sections.SingleOrDefault(s => s.Code == codeSection);
+        if (section is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(libelleSection) && section.Libelle != libelleSection.Trim()) section.Libelle = libelleSection.Trim();
+            return section;
+        }
+        if (string.IsNullOrWhiteSpace(libelleSection)) throw new ErreurMetier($"La section {codeSection} est nouvelle : indiquez son libellé.");
+        section = db.Sections.Add(new Section { Code = codeSection, Libelle = libelleSection.Trim() }).Entity;
+        db.SaveChanges();
+        return section;
     }
 
     public IReadOnlyList<Compte> Nomenclature() => db.Comptes.AsNoTracking().OrderBy(c => c.Ordre).ToList();

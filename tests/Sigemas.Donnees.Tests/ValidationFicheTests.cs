@@ -10,16 +10,16 @@ public class ValidationFicheTests : BaseDeTest
 {
     private const string Verrou = "La fiche de cet EPN est validée : demandez sa réouverture avant de la modifier.";
 
-    /// <summary>Campagne 2027, INPHB avec un budget actuel de 100 millions par compte, glissement saisi et validé par aya.</summary>
-    private (int CampagneId, int EpnId, int AgentId) Preparer()
+    /// <summary>Exercice 2027, INPHB avec un budget actuel de 100 millions par compte, glissement saisi et validé par aya.</summary>
+    private (int ExerciceId, int EpnId, int AgentId) Preparer()
     {
         int c, e, a;
         using (var db = NouveauContexte())
         {
-            c = new ServiceCampagne(db).Ouvrir(2027).Id;
+            c = new ServiceExercice(db).Ouvrir(2027).Id;
             e = AjouterEpn(db, c).Epn.Id;
             foreach (var compte in db.Comptes.AsNoTracking().ToList())
-                db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c, EpnId = e, Code = compte.Code, Population = compte.Population, Actuel = 100_000_000m });
+                db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = c, EpnId = e, Code = compte.Code, Population = compte.Population, Actuel = 100_000_000m });
             db.SaveChanges();
             a = AgentDe(e);
         }
@@ -186,14 +186,14 @@ public class ValidationFicheTests : BaseDeTest
         var (c, e, _) = Preparer();
         Valider(c, e);
         using var db = NouveauContexte();
-        var service = new ServiceCampagne(db);
-        var nouveaux = db.Campagnes.AsNoTracking().Single(x => x.Id == c).Parametres with { PointIndice = 240m };
+        var service = new ServiceExercice(db);
+        var nouveaux = db.Exercices.AsNoTracking().Single(x => x.Id == c).Parametres with { PointIndice = 240m };
         Assert.Equal(["INPHB"], service.ModifierParametres(c, nouveaux));
         using var db2 = NouveauContexte();
         var v1 = new ServiceValidation(db2).DerniereVersion(c, e)!;
         Assert.Equal(StatutFiche.ARevoir, v1.Statut);
         Assert.Contains("233.456", v1.ParametresJson);
-        Assert.Equal(240m, db2.Campagnes.Single(x => x.Id == c).Parametres.PointIndice);
+        Assert.Equal(240m, db2.Exercices.Single(x => x.Id == c).Parametres.PointIndice);
     }
 
     [Fact]
@@ -201,6 +201,6 @@ public class ValidationFicheTests : BaseDeTest
     {
         var (c, _, _) = Preparer();
         using var db = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceCampagne(db).ModifierParametres(c, ParametresCampagne.Initiaux(2027)));
+        Assert.Throws<AccesRefuse>(() => new ServiceExercice(db).ModifierParametres(c, ParametresExercice.Initiaux(2027)));
     }
 }

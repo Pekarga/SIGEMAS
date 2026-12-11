@@ -2,12 +2,12 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Noyau.Tests;
 
-public class ParametresCampagneTests
+public class ParametresExerciceTests
 {
     [Fact]
     public void Initiaux_ValeursDuCahierDesCharges()
     {
-        var p = ParametresCampagne.Initiaux(2027);
+        var p = ParametresExercice.Initiaux(2027);
         Assert.Equal(233.456m, p.PointIndice);
         Assert.Equal((0.15m, 0.1667m, 0.0833m, 0.012m, 0.004m, 0.012m),
             (p.TauxResidence, p.TauxCgraePatronal, p.TauxCgraeSalarie, p.TauxImpotPatronal, p.TauxTaxeApprentissage, p.TauxTfpc));
@@ -20,7 +20,7 @@ public class ParametresCampagneTests
     [Fact]
     public void PourExercice_CopieLesTaux()
     {
-        var p = ParametresCampagne.Initiaux(2027) with { PointIndice = 240m };
+        var p = ParametresExercice.Initiaux(2027) with { PointIndice = 240m };
         var q = p.PourExercice(2028);
         Assert.Equal(2028, q.ExerciceN1);
         Assert.Equal(240m, q.PointIndice);
@@ -30,11 +30,11 @@ public class ParametresCampagneTests
     [Fact]
     public void Parametres_AnciensJson_ValeursParDefautDesSeuils()
     {
-        var json = System.Text.Json.JsonSerializer.Serialize(ParametresCampagne.Initiaux(2027));
+        var json = System.Text.Json.JsonSerializer.Serialize(ParametresExercice.Initiaux(2027));
         foreach (var champ in new[] { "SeuilVariation", "RatioMin", "RatioMax" })
             json = System.Text.RegularExpressions.Regex.Replace(json, $",\"{champ}\":[0-9.]+", "");
         Assert.DoesNotContain("Seuil", json);
-        var p = System.Text.Json.JsonSerializer.Deserialize<ParametresCampagne>(json)!;
+        var p = System.Text.Json.JsonSerializer.Deserialize<ParametresExercice>(json)!;
         Assert.Equal((0.10m, 0m, 0.35m), (p.SeuilVariation, p.RatioMin, p.RatioMax));
     }
 }

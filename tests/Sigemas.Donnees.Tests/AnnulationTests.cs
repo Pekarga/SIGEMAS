@@ -6,10 +6,10 @@ namespace Sigemas.Donnees.Tests;
 
 public class AnnulationTests : BaseDeTest
 {
-    private (int CampagneId, int EpnId, int MouvementId) Preparer(bool valider = false)
+    private (int ExerciceId, int EpnId, int MouvementId) Preparer(bool valider = false)
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id);
         var service = new ServiceMouvements(db);
         var id = service.Ajouter(c.Id, epn.Id, null, new MontantForfaitaire(TypeMouvement.Arrieres, Sens.Entree,

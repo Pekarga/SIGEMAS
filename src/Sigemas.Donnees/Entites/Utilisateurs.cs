@@ -17,7 +17,7 @@ public class Utilisateur
     public DateTime CreeLe { get; set; }
 }
 
-/// <summary>EPN affecté à un utilisateur, par code (vaut pour toutes les campagnes).</summary>
+/// <summary>EPN affecté à un utilisateur, par code (vaut pour toutes les exercices).</summary>
 public class Affectation
 {
     public int Id { get; set; }

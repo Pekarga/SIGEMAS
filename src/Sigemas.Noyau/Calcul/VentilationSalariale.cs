@@ -3,7 +3,7 @@ namespace Sigemas.Noyau.Calcul;
 /// <summary>RG-04 : ventilation d'un montant de solde de base G sur les comptes de personnel permanent.</summary>
 public static class VentilationSalariale
 {
-    public static Ventilation Ventiler(decimal baseG, decimal ratio, Categorie categorie, ParametresCampagne p)
+    public static Ventilation Ventiler(decimal baseG, decimal ratio, Categorie categorie, ParametresExercice p)
     {
         var i = baseG * p.TauxResidence;
         var k = baseG + i;

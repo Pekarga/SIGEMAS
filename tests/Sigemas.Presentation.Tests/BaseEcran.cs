@@ -22,7 +22,7 @@ public sealed class DialoguesTest : IDialogues
 
 /// <summary>
 /// Base SQLite en mémoire migrée, nomenclature chargée. Avec <c>avecDonnees</c> : admin, chef, aya (affectée à INPHB,
-/// équipe de chef), campagne 2027, EPN INPHB et ENSEA, un agent « AUTO-001 » par EPN.
+/// équipe de chef), exercice 2027, EPN INPHB et ENSEA, un agent « AUTO-001 » par EPN.
 /// </summary>
 public abstract class BaseEcran : IDisposable
 {
@@ -30,7 +30,7 @@ public abstract class BaseEcran : IDisposable
     private readonly SqliteConnection _connexion = new("DataSource=:memory:");
     private readonly AncreMemoire _ancre = new();
     protected readonly DialoguesTest Dialogues = new();
-    protected int CampagneId, Inphb, Ensea, AgentInphb;
+    protected int ExerciceId, Inphb, Ensea, AgentInphb;
 
     protected BaseEcran(bool avecDonnees = true)
     {
@@ -69,15 +69,15 @@ public abstract class BaseEcran : IDisposable
         var chef = comptes.Creer("chef", "Traoré Awa", Profil.ChefEquipe, Mdp);
         var aya = comptes.Creer("aya", "Kouassi Aya", Profil.ChargeEtude, Mdp, chef.Id);
         comptes.Affecter(aya.Id, "INPHB");
-        CampagneId = new ServiceCampagne(a).Ouvrir(2027).Id;
+        ExerciceId = new ServiceExercice(a).Ouvrir(2027).Id;
         var r = new ServiceReferentiels(a);
-        Inphb = r.AjouterEpn(CampagneId, "333", "Enseignement supérieur", "INPHB", "INPHB", "Institut polytechnique", TypeEpn.EPA).Id;
-        Ensea = r.AjouterEpn(CampagneId, "333", "", "ENSEA", "ENSEA", "École de statistique", TypeEpn.EPA).Id;
+        Inphb = r.AjouterEpn(ExerciceId, "333", "Enseignement supérieur", "INPHB", "INPHB", "Institut polytechnique", TypeEpn.EPA).Id;
+        Ensea = r.AjouterEpn(ExerciceId, "333", "", "ENSEA", "ENSEA", "École de statistique", TypeEpn.EPA).Id;
         foreach (var e in new[] { Inphb, Ensea })
         {
             var id = new ServiceAgents(a).Enregistrer(new Agent
             {
-                CampagneId = CampagneId, EpnId = e, Matricule = "AUTO-001", Nom = "KOUASSI Aya", Emploi = "Professeur",
+                ExerciceId = ExerciceId, EpnId = e, Matricule = "AUTO-001", Nom = "KOUASSI Aya", Emploi = "Professeur",
                 Categorie = Categorie.B, Indice = 1050, SoldeBase = 300_000m, Its = 30_000m, BrutImposable = 400_000m,
                 Indemnites = [new("663200", 50_000m)],
             }).Id;

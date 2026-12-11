@@ -8,7 +8,7 @@ public static class ControlesFiche
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
-    public static IReadOnlyList<Anomalie> Evaluer(FicheBudgetaire fiche, IEnumerable<ResultatMouvement> resultats, ParametresCampagne p)
+    public static IReadOnlyList<Anomalie> Evaluer(FicheBudgetaire fiche, IEnumerable<ResultatMouvement> resultats, ParametresExercice p)
     {
         var anomalies = new List<Anomalie>();
 
@@ -33,7 +33,7 @@ public static class ControlesFiche
     private static string Cle(LigneFiche l) => $"C:{l.Compte.Cle.Code}:{l.Compte.Cle.Population}";
 
     /// <summary>Fin du message CI-11, ou null si la variation reste dans le seuil (strict).</summary>
-    private static string? Variation(decimal actuel, decimal projet, ParametresCampagne p)
+    private static string? Variation(decimal actuel, decimal projet, ParametresExercice p)
     {
         if (actuel == 0m) return projet != 0m ? "nouveau compte, sans budget actuel." : null;
         var variation = (projet - actuel) / actuel;

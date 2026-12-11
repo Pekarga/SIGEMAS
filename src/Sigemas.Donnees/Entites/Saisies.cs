@@ -7,10 +7,10 @@ namespace Sigemas.Donnees.Entites;
 public enum StatutMouvement { Brouillon, Valide, Annule }
 
 /// <summary>Mouvement saisi pour un EPN ; le détail est le record du noyau sérialisé en JSON.</summary>
-public class MouvementSaisi : IAppartientACampagne
+public class MouvementSaisi : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int EpnId { get; set; }
     public int? AgentId { get; set; }
     public TypeMouvement Type { get; set; }
@@ -32,20 +32,20 @@ public class MouvementSaisi : IAppartientACampagne
 }
 
 /// <summary>M12 : pièce justificative stockée dans la base avec son mouvement (ADR-002).</summary>
-public class PieceJustificative : IAppartientACampagne
+public class PieceJustificative : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int MouvementId { get; set; }
     public required string NomFichier { get; set; }
     public required byte[] Contenu { get; set; }
 }
 
 /// <summary>Budget voté, actuel, exécution, demande et ajustement d'un compte pour un EPN.</summary>
-public class LigneBudgetSaisie : IAppartientACampagne
+public class LigneBudgetSaisie : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int EpnId { get; set; }
     public required string Code { get; set; }
     public Population Population { get; set; }

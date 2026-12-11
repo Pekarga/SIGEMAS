@@ -3,14 +3,14 @@ namespace Sigemas.Noyau.Calcul;
 /// <summary>M7 : calcule le coût d'un mouvement, ventilé par compte.</summary>
 public static class MoteurCalcul
 {
-    public static ResultatMouvement Calculer(Mouvement m, ParametresCampagne p)
+    public static ResultatMouvement Calculer(Mouvement m, ParametresExercice p)
     {
         Verifier(m, p);
         return CalculerSansVerifier(m, p);
     }
 
     /// <summary>Refuse les saisies incohérentes au lieu de produire un coût faux sans le dire.</summary>
-    private static void Verifier(Mouvement m, ParametresCampagne p)
+    private static void Verifier(Mouvement m, ParametresExercice p)
     {
         if (m.DateEffet > p.ReferenceEncours)
             throw new ErreurMetier($"La date d'effet {m.DateEffet:dd/MM/yyyy} est postérieure au {p.ReferenceEncours:dd/MM/yyyy}, fin de l'exercice {p.ExerciceN1}.");
@@ -45,7 +45,7 @@ public static class MoteurCalcul
             throw new ErreurMetier("L'ITS ne peut pas dépasser le brut imposable.");
     }
 
-    private static ResultatMouvement CalculerSansVerifier(Mouvement m, ParametresCampagne p) => m switch
+    private static ResultatMouvement CalculerSansVerifier(Mouvement m, ParametresExercice p) => m switch
     {
         ChangementIndice c => CalculerChangementIndice(c, p),
         SituationAgent s => CalculerSituationAgent(s, p),
@@ -54,7 +54,7 @@ public static class MoteurCalcul
         _ => throw new ErreurMetier($"Mouvement non pris en charge : {m.GetType().Name}."),
     };
 
-    private static ResultatMouvement CalculerChangementIndice(ChangementIndice c, ParametresCampagne p)
+    private static ResultatMouvement CalculerChangementIndice(ChangementIndice c, ParametresExercice p)
     {
         if (c.NouvelIndice <= c.AncienIndice)
             throw new ErreurMetier("Le nouvel indice doit être supérieur à l'ancien indice.");
@@ -67,7 +67,7 @@ public static class MoteurCalcul
     }
 
     /// <summary>RG-05 : sortie = 12 mois d'encours ; entrée = mois de rappel et d'encours selon la date d'effet.</summary>
-    private static ResultatMouvement CalculerSituationAgent(SituationAgent s, ParametresCampagne p)
+    private static ResultatMouvement CalculerSituationAgent(SituationAgent s, ParametresExercice p)
     {
         var (moisRappel, moisEncours) = s.Sens == Sens.Sortie
             ? (0m, 12m)
@@ -75,7 +75,7 @@ public static class MoteurCalcul
         return new ResultatMouvement(s, CoutAgent(s, moisRappel, p), CoutAgent(s, moisEncours, p));
     }
 
-    private static Ventilation CoutAgent(SituationAgent s, decimal mois, ParametresCampagne p)
+    private static Ventilation CoutAgent(SituationAgent s, decimal mois, ParametresExercice p)
     {
         if (mois == 0m) return Ventilation.Vide;
         var v = VentilerSiNonNul(s.Bulletin.SoldeBase * mois, s.Bulletin.Ratio, s.Categorie, p);
@@ -85,7 +85,7 @@ public static class MoteurCalcul
     }
 
     /// <summary>Écart de montant × durée ; RG-06 pour les primes trimestrielles.</summary>
-    private static ResultatMouvement CalculerVariationIndemnite(VariationIndemnite v, ParametresCampagne p)
+    private static ResultatMouvement CalculerVariationIndemnite(VariationIndemnite v, ParametresExercice p)
     {
         var ecart = Math.Abs(v.NouveauMontant - v.AncienMontant); // le sens porte le signe
         var (moisRappel, moisEncours) = DecoupageRappelEncours.Calculer(v.DateEffet, p);
@@ -117,6 +117,6 @@ public static class MoteurCalcul
         return arrondi == 0m ? Ventilation.Vide : Ventilation.Vide.Avec(compte, arrondi);
     }
 
-    private static Ventilation VentilerSiNonNul(decimal baseG, decimal ratio, Categorie categorie, ParametresCampagne p)
+    private static Ventilation VentilerSiNonNul(decimal baseG, decimal ratio, Categorie categorie, ParametresExercice p)
         => baseG == 0m ? Ventilation.Vide : VentilationSalariale.Ventiler(baseG, ratio, categorie, p);
 }

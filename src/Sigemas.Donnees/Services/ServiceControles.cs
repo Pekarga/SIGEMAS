@@ -19,7 +19,7 @@ public sealed class ServiceControles(SigemasContext db)
     ];
 
     /// <summary>CI-01 : refuse la saisie (agent manquant, date d'effet avant le 01/01/N−5).</summary>
-    internal static void ControlerAjout(ParametresCampagne p, int? agentId, Mouvement m)
+    internal static void ControlerAjout(ParametresExercice p, int? agentId, Mouvement m)
     {
         if (agentId is null && TypesAvecAgent.Contains(m.Type))
             throw new ErreurMetier("Choisissez l'agent concerné par ce mouvement.");
@@ -29,12 +29,12 @@ public sealed class ServiceControles(SigemasContext db)
     }
 
     /// <summary>Alertes sur les mouvements non annulés d'un EPN.</summary>
-    public IReadOnlyList<Anomalie> ControlerMouvements(int campagneId, int epnId)
+    public IReadOnlyList<Anomalie> ControlerMouvements(int exerciceId, int epnId)
     {
         Droits.ExigerSaisie(db, epnId);
-        var p = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
+        var p = db.Exercices.AsNoTracking().Single(c => c.Id == exerciceId).Parametres;
         var mouvements = db.Mouvements.AsNoTracking()
-            .Where(m => m.CampagneId == campagneId && m.EpnId == epnId && m.Statut != StatutMouvement.Annule)
+            .Where(m => m.ExerciceId == exerciceId && m.EpnId == epnId && m.Statut != StatutMouvement.Annule)
             .OrderBy(m => m.Id).ToList()
             .Select(s => (Saisi: s, Noyau: s.VersNoyau())).ToList();
         var anomalies = new List<Anomalie>();
@@ -59,11 +59,11 @@ public sealed class ServiceControles(SigemasContext db)
     }
 
     /// <summary>Contrôles de saisie puis contrôles de la fiche calculée sur les mouvements validés.</summary>
-    public IReadOnlyList<Anomalie> ControlerFiche(int campagneId, int epnId)
+    public IReadOnlyList<Anomalie> ControlerFiche(int exerciceId, int epnId)
     {
-        var saisie = ControlerMouvements(campagneId, epnId);
-        var p = db.Campagnes.AsNoTracking().Single(c => c.Id == campagneId).Parametres;
-        var r = new ServiceFiche(db).Calculer(campagneId, epnId);
+        var saisie = ControlerMouvements(exerciceId, epnId);
+        var p = db.Exercices.AsNoTracking().Single(c => c.Id == exerciceId).Parametres;
+        var r = new ServiceFiche(db).Calculer(exerciceId, epnId);
         return [.. saisie, .. ControlesFiche.Evaluer(r.Fiche, r.Resultats, p)];
     }
 

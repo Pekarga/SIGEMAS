@@ -15,7 +15,7 @@ Objectifs de SIGEMAS :
 2. Produire sans copier-coller la fiche budgétaire de chaque EPN, la synthèse par ministère et le tableau récapitulatif national.
 3. Contrôler le projet global par rapport au cadrage transmis.
 4. Centraliser les paramètres (point d'indice, taux, grilles, nomenclature) au lieu de les répéter dans les formules.
-5. Conserver chaque campagne et comparer les années entre elles.
+5. Conserver chaque exercice et comparer les années entre elles.
 6. Tracer qui a saisi ou modifié quoi, et rattacher chaque montant à sa pièce justificative.
 
 ## 2. Utilisateurs et droits
@@ -26,7 +26,7 @@ Seuls les agents de la DCB utilisent SIGEMAS. Les EPN n'y accèdent pas : leurs 
 | --- | --- |
 | Chargé d'étude | Saisir et modifier les mouvements des EPN qui lui sont affectés, lancer les calculs, éditer la fiche EPN et le courrier de mesures nouvelles |
 | Chef d'équipe | Tout ce que fait le chargé d'étude pour les EPN de son équipe, valider ou renvoyer une fiche, saisir les ajustements et observations |
-| Administrateur | Gérer les comptes, les affectations EPN, les paramètres, ouvrir et clôturer une campagne |
+| Administrateur | Gérer les comptes, les affectations EPN, les paramètres, ouvrir et clôturer un exercice |
 
 Une fiche validée est verrouillée ; seule une réouverture par le chef d'équipe permet de la modifier.
 
@@ -35,7 +35,7 @@ Une fiche validée est verrouillée ; seule une réouverture par le chef d'équi
 | N° | Module | Fonctions attendues |
 | --- | --- | --- |
 | M1 | Référentiels | Ministères (sections) et programmes ; EPN (sigle, code, nom, type EPA/EPIC, section, programme, chargé d'étude) ; nomenclature des comptes avec sous-totaux, distinguant permanents et contractuels ; grilles indiciaires (statut général 2018 et grilles particulières) ; catalogue des primes et indemnités avec leur compte. |
-| M2 | Paramètres de campagne | Exercice N+1, dates de référence (31/12/N, 31/12/N+1), valeur du point d'indice, taux (résidence 15 %, CGRAE 16,67 % et 8,33 %, impôt patronal 1,2 %, TA 0,4 %, TFPC 1,2 %), montants forfaitaires (ex. prime de tenue 125 000 puis 65 000). Une campagne copie les paramètres de la précédente. |
+| M2 | Paramètres de l'exercice | Année N+1, dates de référence (31/12/N, 31/12/N+1), valeur du point d'indice, taux (résidence 15 %, CGRAE 16,67 % et 8,33 %, impôt patronal 1,2 %, TA 0,4 %, TFPC 1,2 %), montants forfaitaires (ex. prime de tenue 125 000 puis 65 000). Un exercice copie les paramètres de la précédente. |
 | M3 | Agents | Fiche agent par EPN : nom, matricule, emploi, catégorie/grade, indice, solde de base, ITS et brut imposable du bulletin, indemnités mensuelles. Réutilisable d'un mouvement à l'autre et d'une année à l'autre. |
 | M4 | Entrées | Glissements catégoriels ; avancements ; transferts de solde positifs ; spécialité médicale ; prime exceptionnelle N+1 ; recrutements (fonctionnaires et contractuels) ; primes et indemnités par thème (recherche, encadrement, académique, émoluments hospitaliers, logement, transport, fonction, risque, intéressement, etc.) ; capital décès ; frais d'obsèques ; arriérés fiscaux et sociaux ; régularisations. Chaque mouvement est scindé en rappel N et encours N+1. |
 | M5 | Sorties | Retraites ; décès ; mises à disponibilité ; transferts de solde négatifs ; avantages hors bulletin ; mesures ponctuelles de N venant en diminution (rappels, rallonges, prime exceptionnelle N, arriérés). |
@@ -44,12 +44,12 @@ Une fiche validée est verrouillée ; seule une réouverture par le chef d'équi
 | M8 | Fiche budgétaire EPN | Budget voté N, budget actuel N, exécution au 30/06, sorties, entrées, projection, ajustements, projet N+1, demande de l'EPN, observations ; historique d'exécution sur 5 ans ; synthèse des entrées et sorties ; financement sur ressources propres. |
 | M9 | Mesures nouvelles et observations | Génération du courrier de mesures nouvelles par EPN (tableaux nominatifs par mesure), commentaires et « prise en compte des observations DCB ». |
 | M10 | Synthèses et cadrage | Récapitulatif par ministère et national (143 EPN) : budget voté, actuel, consommation, demande, projet, ressources propres, subvention, variation. Suivi du cadrage transmis et de ses composantes (mesures nouvelles, transferts de solde, sorties de carrière). |
-| M11 | Historique et comparaison | Conservation des campagnes clôturées en lecture seule ; comparaison d'un EPN, d'un ministère ou d'un compte d'une année à l'autre. |
+| M11 | Historique et comparaison | Conservation des exercices clos en lecture seule ; comparaison d'un EPN, d'un ministère ou d'un compte d'une année à l'autre. |
 | M12 | Pièces justificatives et traçabilité | Pièce jointe (décision, arrêté, état de paie) par mouvement ; journal de qui a créé, modifié ou validé quoi et quand. |
 
 ## 4. Règles de gestion et de calcul
 
-Tous les taux et valeurs cités viennent des paramètres de campagne (M2), jamais d'une valeur codée en dur.
+Tous les taux et valeurs cités viennent des paramètres de l'exercice (M2), jamais d'une valeur codée en dur.
 
 - **RG-01 Équation budgétaire** : pour chaque compte, Projection = Budget actuel N − Sorties + Entrées ; Projet N+1 = Projection + Ajustements.
 - **RG-02 Ratio d'imposition** de l'agent = ITS ÷ brut imposable, lus sur son bulletin.
@@ -61,7 +61,7 @@ Tous les taux et valeurs cités viennent des paramètres de campagne (M2), jamai
 - **RG-08 Compte unique** : chaque montant va sur un seul compte ; l'impôt part salariale va sur 629134 (la ligne 629139 « Autres taxes » reste disponible pour les autres cas).
 - **RG-09 Pièce justificative** obligatoire pour valider un mouvement.
 - **RG-10 Contrôle du cadrage** : alerte si le total national des projets dépasse le cadrage transmis.
-- **RG-11 Campagne clôturée** : plus aucune modification, consultation et comparaison seulement.
+- **RG-11 Exercice clos** : plus aucune modification, consultation et comparaison seulement.
 
 ## 5. États et exports
 
@@ -75,7 +75,7 @@ Chaque état s'exporte en Excel et en PDF, avec l'en-tête du Ministère et de l
 | Synthèse par ministère | Section | Totaux des EPN de la section, sous-total |
 | Récapitulatif national | Tous les EPN | Tableau des 143 EPN par section, avec commentaires et prise en compte des observations DCB |
 | Suivi du cadrage | National | Cadrage transmis, composantes, écart avec le total des projets |
-| Comparaison pluriannuelle | EPN, ministère ou compte | Montants et variations d'une campagne à l'autre |
+| Comparaison pluriannuelle | EPN, ministère ou compte | Montants et variations d'un exercice à l'autre |
 
 ## 6. Exigences techniques
 
@@ -84,14 +84,14 @@ Chaque état s'exporte en Excel et en PDF, avec l'en-tête du Ministère et de l
 - **Sécurité** : connexion par identifiant et mot de passe, droits selon le profil et les EPN affectés, journal des modifications non effaçable.
 - **Imports** : lecture des fichiers Excel (.xlsx) et extraction des tableaux des PDF SIGOBE ; tout import passe par un écran de vérification avant enregistrement.
 - **Exports** : Excel (.xlsx) et PDF ; courrier de mesures nouvelles aussi en Word (.docx) pour signature.
-- **Reprise de l'existant** : import des classeurs 2027 actuels pour initialiser la première campagne et l'historique d'exécution.
+- **Reprise de l'existant** : import des classeurs 2027 actuels pour initialiser le premier exercice et l'historique d'exécution.
 - **Performance** : recalcul d'un EPN en moins d'une seconde ; récapitulatif national en moins de 10 secondes.
-- **Sauvegarde** : sauvegarde quotidienne de la base et export complet d'une campagne à la clôture.
+- **Sauvegarde** : sauvegarde quotidienne de la base et export complet d'un exercice à la clôture.
 - **Montants** : en FCFA, arrondis à l'unité, séparateur de milliers par espace.
 
 ## 7. Contrôles internes et piste d'audit
 
-SIGEMAS contrôle chaque donnée au moment où elle entre et garde la trace de chaque action, pour qu'un contrôleur puisse refaire n'importe quel montant d'une fiche jusqu'à sa pièce justificative. Un contrôle **bloquant** empêche d'enregistrer ou de valider ; une **alerte** laisse passer mais exige un commentaire avant validation de la fiche. Les seuils cités sont des paramètres de campagne (M2).
+SIGEMAS contrôle chaque donnée au moment où elle entre et garde la trace de chaque action, pour qu'un contrôleur puisse refaire n'importe quel montant d'une fiche jusqu'à sa pièce justificative. Un contrôle **bloquant** empêche d'enregistrer ou de valider ; une **alerte** laisse passer mais exige un commentaire avant validation de la fiche. Les seuils cités sont des paramètres de l'exercice (M2).
 
 ### 7.1 Contrôles de cohérence
 
@@ -108,10 +108,10 @@ SIGEMAS contrôle chaque donnée au moment où elle entre et garde la trace de c
 | CI-09 | Calcul | Équation RG-01 vérifiée pour chaque compte et pour le total de l'EPN | Bloquant |
 | CI-10 | Consolidation | Synthèse ministère égale à la somme de ses fiches EPN ; récapitulatif national égal à la somme des ministères | Bloquant |
 | CI-11 | Analyse | Variation du projet N+1 par rapport au budget actuel N au-delà du seuil (par compte ou par EPN) | Alerte |
-| CI-12 | Analyse | Écart avec le projet de la campagne précédente au-delà du seuil | Alerte |
+| CI-12 | Analyse | Écart avec le projet de l'exercice précédent au-delà du seuil | Alerte |
 | CI-13 | Validation | Aucune fiche validée tant qu'il reste un contrôle bloquant, une alerte sans commentaire ou un mouvement sans pièce (RG-09) | Bloquant |
 | CI-14 | Validation | La personne qui valide une fiche n'est pas celle qui a saisi ses mouvements | Bloquant |
-| CI-15 | Paramètres | Modification d'un paramètre en cours de campagne : recalcul, liste des EPN touchés, et fiches validées concernées repassées « à revoir » | Alerte |
+| CI-15 | Paramètres | Modification d'un paramètre en cours d'exercice : recalcul, liste des EPN touchés, et fiches validées concernées repassées « à revoir » | Alerte |
 
 Un état « Anomalies » liste, par EPN, les contrôles en échec et les alertes avec leur commentaire ; il s'exporte en Excel et en PDF comme les autres états.
 
@@ -121,11 +121,13 @@ Un état « Anomalies » liste, par EPN, les contrôles en échec et les alertes
 - **Pas de suppression définitive** : un mouvement retiré passe à l'état « annulé » avec un motif obligatoire et reste visible dans le détail.
 - **Remontée d'un montant** : depuis chaque case de la fiche EPN, un clic affiche les mouvements qui la composent, puis pour chacun les paramètres utilisés (point d'indice, taux, ratio) et la pièce jointe.
 - **Versions de fiche** : chaque validation fige une version numérotée. La réouverture exige un motif, et un état compare deux versions compte par compte.
-- **Paramètres datés** : chaque calcul garde la version des paramètres qui l'a produit, si bien qu'une campagne clôturée se recalcule à l'identique.
+- **Paramètres datés** : chaque calcul garde la version des paramètres qui l'a produit, si bien qu'un exercice clos se recalcule à l'identique.
 - **Fichiers importés conservés** : copie du fichier source et de son empreinte, reliée aux lignes qu'il a créées.
 - **États identifiés** : chaque état exporté porte la date, l'utilisateur, la version de la fiche et son statut ; un PDF non validé porte la mention « Provisoire ».
 - **Revue des accès** : la liste des comptes, profils et EPN affectés s'exporte pour revue ; un compte est désactivé, jamais supprimé.
 - **Consultation du journal** : écran filtrable par EPN, utilisateur, période et type d'action, exportable en Excel, ouvert au chef d'équipe et à l'administrateur.
+
+> Terminologie (décision d'ABDEL du 11/12/2026) : on parle d'**exercice** (budgétaire N+1), jamais de « campagne ».
 
 ## 8. Hypothèses retenues et points à confirmer
 

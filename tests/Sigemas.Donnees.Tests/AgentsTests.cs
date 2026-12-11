@@ -7,10 +7,10 @@ namespace Sigemas.Donnees.Tests;
 
 public class AgentsTests : BaseDeTest
 {
-    private (int CampagneId, int Inphb, int Ensea) Preparer()
+    private (int ExerciceId, int Inphb, int Ensea) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         return (c.Id, AjouterEpn(db, c.Id).Epn.Id, AjouterEpn(db, c.Id, "ENSEA").Epn.Id);
     }
 
