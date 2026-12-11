@@ -27,13 +27,21 @@ public sealed class GardeCampagneCloturee : SaveChangesInterceptor
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
 
-        foreach (var e in modifiees.Where(e => e.Entity is Campagne && e.State is EntityState.Modified or EntityState.Deleted))
-        {
-            if (e.Property(nameof(Campagne.Statut)).OriginalValue is StatutCampagne.Cloturee)
-                throw Refus(((Campagne)e.Entity).ExerciceN1);
-        }
+        // Une campagne déjà clôturée en base ne se modifie plus : statut relu en base, pas dans le suivi
+        // (une entité détachée passée à Update() n'a pas de valeur d'origine fiable).
+        var ids = modifiees
+            .Where(e => e.Entity is Campagne && e.State is EntityState.Modified or EntityState.Deleted)
+            .Select(e => ((Campagne)e.Entity).Id)
+            .ToList();
 
-        var ids = modifiees.Select(e => e.Entity).OfType<IAppartientACampagne>().Select(x => x.CampagneId).Distinct().ToList();
+        // Valeur actuelle ET valeur d'origine du CampagneId : on ne sort pas une ligne d'une campagne clôturée.
+        foreach (var e in modifiees.Where(e => e.Entity is IAppartientACampagne))
+        {
+            ids.Add(((IAppartientACampagne)e.Entity).CampagneId);
+            if (e.State is EntityState.Modified or EntityState.Deleted)
+                ids.Add((int)e.Property(nameof(IAppartientACampagne.CampagneId)).OriginalValue!);
+        }
+        ids = ids.Distinct().ToList();
         if (ids.Count == 0) return;
         var cloturee = db.Campagnes.AsNoTracking()
             .Where(c => ids.Contains(c.Id) && c.Statut == StatutCampagne.Cloturee)

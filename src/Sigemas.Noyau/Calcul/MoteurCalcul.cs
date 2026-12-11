@@ -3,7 +3,49 @@ namespace Sigemas.Noyau.Calcul;
 /// <summary>M7 : calcule le coût d'un mouvement, ventilé par compte.</summary>
 public static class MoteurCalcul
 {
-    public static ResultatMouvement Calculer(Mouvement m, ParametresCampagne p) => m switch
+    public static ResultatMouvement Calculer(Mouvement m, ParametresCampagne p)
+    {
+        Verifier(m, p);
+        return CalculerSansVerifier(m, p);
+    }
+
+    /// <summary>Refuse les saisies incohérentes au lieu de produire un coût faux sans le dire.</summary>
+    private static void Verifier(Mouvement m, ParametresCampagne p)
+    {
+        if (m.DateEffet > p.ReferenceEncours)
+            throw new ErreurMetier($"La date d'effet {m.DateEffet:dd/MM/yyyy} est postérieure au {p.ReferenceEncours:dd/MM/yyyy}, fin de l'exercice {p.ExerciceN1}.");
+        switch (m)
+        {
+            case ChangementIndice c:
+                if (c.AncienIndice <= 0) throw new ErreurMetier("L'ancien indice doit être positif.");
+                VerifierBulletin(c.Bulletin);
+                break;
+            case SituationAgent s:
+                VerifierBulletin(s.Bulletin);
+                if (s.Indemnites.Any(i => i.Montant < 0m)) throw new ErreurMetier("Une indemnité mensuelle ne peut pas être négative.");
+                break;
+            case VariationIndemnite v:
+                if (v.AncienMontant < 0m || v.NouveauMontant < 0m) throw new ErreurMetier("Les montants de l'indemnité ne peuvent pas être négatifs.");
+                if (v.Sens == Sens.Entree && v.NouveauMontant <= v.AncienMontant)
+                    throw new ErreurMetier("Pour une entrée, le nouveau montant doit être supérieur à l'ancien.");
+                if (v.Sens == Sens.Sortie && v.NouveauMontant >= v.AncienMontant)
+                    throw new ErreurMetier("Pour une sortie, le nouveau montant doit être inférieur à l'ancien.");
+                break;
+            case MontantForfaitaire f:
+                if (f.Montant < 0m) throw new ErreurMetier("Le montant ne peut pas être négatif ; choisissez le sens Sortie pour une diminution.");
+                break;
+        }
+    }
+
+    private static void VerifierBulletin(Bulletin b)
+    {
+        if (b.SoldeBase < 0m || b.Its < 0m || b.BrutImposable < 0m)
+            throw new ErreurMetier("Les montants du bulletin ne peuvent pas être négatifs.");
+        if (b.BrutImposable > 0m && b.Its > b.BrutImposable)
+            throw new ErreurMetier("L'ITS ne peut pas dépasser le brut imposable.");
+    }
+
+    private static ResultatMouvement CalculerSansVerifier(Mouvement m, ParametresCampagne p) => m switch
     {
         ChangementIndice c => CalculerChangementIndice(c, p),
         SituationAgent s => CalculerSituationAgent(s, p),
@@ -45,7 +87,7 @@ public static class MoteurCalcul
     /// <summary>Écart de montant × durée ; RG-06 pour les primes trimestrielles.</summary>
     private static ResultatMouvement CalculerVariationIndemnite(VariationIndemnite v, ParametresCampagne p)
     {
-        var ecart = v.NouveauMontant - v.AncienMontant;
+        var ecart = Math.Abs(v.NouveauMontant - v.AncienMontant); // le sens porte le signe
         var (moisRappel, moisEncours) = DecoupageRappelEncours.Calculer(v.DateEffet, p);
         decimal rappel, encours;
         if (v.Periodicite == Periodicite.Trimestrielle)

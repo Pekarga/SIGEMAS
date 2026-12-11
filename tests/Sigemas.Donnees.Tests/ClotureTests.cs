@@ -75,6 +75,26 @@ public class ClotureTests : BaseDeTest
     }
 
     [Fact]
+    public void CampagneCloturee_DeplacementMouvementVersCampagneOuverte_Refuse()
+    {
+        PreparerCampagneCloturee();
+        using var db = NouveauContexte();
+        var ouverte = new ServiceCampagne(db).Ouvrir(2028);
+        db.Mouvements.Single().CampagneId = ouverte.Id;
+        Assert.Throws<ErreurMetier>(() => db.SaveChanges());
+    }
+
+    [Fact]
+    public void CampagneCloturee_ReouvertureParEntiteDetachee_Refuse()
+    {
+        var (c, _, _) = PreparerCampagneCloturee();
+        using var db = NouveauContexte();
+        var detachee = new Campagne { Id = c, ExerciceN1 = 2027, Statut = StatutCampagne.Ouverte, Parametres = ParametresCampagne.Initiaux(2027) };
+        db.Update(detachee);
+        Assert.Throws<ErreurMetier>(() => db.SaveChanges());
+    }
+
+    [Fact]
     public void CampagneCloturee_LectureAutorisee()
     {
         PreparerCampagneCloturee();

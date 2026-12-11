@@ -111,4 +111,36 @@ public class MouvementsTests : BaseDeTest
         Assert.Empty(db.Mouvements);
         Assert.Empty(db.Pieces);
     }
+
+    [Fact]
+    public void Ajouter_CompteHorsNomenclature_Refuse()
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        var m = new MontantForfaitaire(TypeMouvement.Arrieres, Sens.Entree, new(2027, 1, 1), new CleCompte("661100", Population.Contractuel), 10m, Periode.Encours);
+        var ex = Assert.Throws<CompteInconnu>(() => new ServiceMouvements(db).Ajouter(c, e, null, m));
+        Assert.Contains("661100", ex.Message);
+        Assert.Empty(db.Mouvements);
+    }
+
+    [Fact]
+    public void Ajouter_EpnDUneAutreCampagne_Refuse()
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        var c2028 = new ServiceCampagne(db).Ouvrir(2028);
+        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c2028.Id, e, null, Glissement));
+    }
+
+    [Fact]
+    public void Ajouter_AgentDUnAutreEpn_Refuse()
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        var (_, autre) = AjouterEpn(db, c, "ENSEA");
+        var agent = ReferentielsTests.NouvelAgent(c, autre.Id, "999999Z");
+        db.Agents.Add(agent);
+        db.SaveChanges();
+        Assert.Throws<ErreurMetier>(() => new ServiceMouvements(db).Ajouter(c, e, agent.Id, Glissement));
+    }
 }
