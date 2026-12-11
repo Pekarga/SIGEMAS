@@ -12,6 +12,12 @@ public sealed class DialoguesWpf : IDialogues
         return d.ShowDialog() == true ? d.FileName : null;
     }
 
+    public string? ChoisirEmplacement(string filtre, string nomPropose)
+    {
+        var d = new SaveFileDialog { Filter = filtre, FileName = nomPropose, OverwritePrompt = true };
+        return d.ShowDialog() == true ? d.FileName : null;
+    }
+
     public bool Confirmer(string question)
         => MessageBox.Show(question, "SIGEMAS", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 

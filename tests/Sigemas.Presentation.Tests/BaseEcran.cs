@@ -16,6 +16,10 @@ public sealed class DialoguesTest : IDialogues
     public bool Reponse { get; set; } = true;
     public Queue<string?> Textes { get; } = new();
     public string? ChoisirFichier(string filtre) => Fichier;
+    /// <summary>Emplacement d'enregistrement renvoyé par le faux dialogue (null = annulation).</summary>
+    public string? Emplacement { get; set; }
+    public string? NomPropose { get; private set; }
+    public string? ChoisirEmplacement(string filtre, string nomPropose) { NomPropose = nomPropose; return Emplacement; }
     public bool Confirmer(string question) => Reponse;
     public string? Demander(string question) => Textes.Count > 0 ? Textes.Dequeue() : null;
 }

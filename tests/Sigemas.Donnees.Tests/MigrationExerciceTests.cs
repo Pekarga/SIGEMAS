@@ -17,7 +17,8 @@ public class MigrationExerciceTests
         var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlite(connexion);
         using (var db = new SigemasContext(b.Options))
         {
-            var avant = db.Database.GetMigrations().Last(m => !m.EndsWith("_Exercice"));
+            var migrations = db.Database.GetMigrations().ToList();
+            var avant = migrations[migrations.FindIndex(m => m.EndsWith("_Exercice")) - 1];
             db.GetService<IMigrator>().Migrate(avant);
             db.Database.ExecuteSqlRaw("INSERT INTO Campagnes (ExerciceN1, Statut, Parametres) VALUES (2026, 'Cloturee', '{{}}'), (2027, 'Ouverte', '{{}}')");
             db.Database.ExecuteSqlRaw("INSERT INTO Sections (Code, Libelle) VALUES ('333', 'Sup')");
