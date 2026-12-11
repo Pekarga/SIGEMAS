@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Sigemas.Donnees\Sigemas.Donnees.csproj" />
     <ProjectReference Include="..\Sigemas.Etats\Sigemas.Etats.csproj" />
+    <ProjectReference Include="..\Sigemas.Imports\Sigemas.Imports.csproj" />
   </ItemGroup>
 
   <ItemGroup>

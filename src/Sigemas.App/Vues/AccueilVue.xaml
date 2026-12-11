@@ -10,6 +10,7 @@
             <TextBlock Text="{Binding Utilisateur, StringFormat='  · connecté : {0}'}" VerticalAlignment="Top" Margin="0,4,0,0" Foreground="Gray" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Foreground="DarkGreen" />
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="220" />
@@ -18,6 +19,8 @@
             </Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="Exercice" FontWeight="SemiBold" />
+                <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
+                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}" DisplayMemberPath="ExerciceN1" />

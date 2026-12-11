@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sigemas.Donnees.Entites;
 using Sigemas.Donnees.Services;
+using Sigemas.Imports;
 using Sigemas.Noyau;
 
 namespace Sigemas.Presentation.ViewModels;
@@ -39,6 +40,8 @@ public sealed partial class AccueilViewModel : ViewModelBase
     [ObservableProperty] private TypeEpn _nouveauType = TypeEpn.EPA;
     [ObservableProperty] private string _nouveauChargeEtude = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(EnModification), nameof(TitreFormulaire))] private Epn? _epnEnModification;
+
+    [ObservableProperty] private string? _information;
 
     public bool EnModification => EpnEnModification is not null;
     public string TitreFormulaire => EpnEnModification is { } e ? $"Modifier l'EPN {e.Code}" : "Ajouter un EPN";
@@ -137,5 +140,25 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         if (ExerciceChoisi is null || EpnChoisi is null) throw new ErreurMetier("Choisissez un exercice et un EPN.");
         EpnOuvert?.Invoke(ExerciceChoisi, EpnChoisi);
+    });
+
+    /// <summary>Administrateur : charge ou remplace une grille indiciaire depuis un classeur (contrôle CI-02).</summary>
+    [RelayCommand]
+    private void ImporterGrille() => Executer(() =>
+    {
+        Information = null;
+        var chemin = Dialogues.ChoisirFichier("Classeur Excel (*.xlsx)|*.xlsx;*.xlsm");
+        if (chemin is null) return;
+        var nom = Dialogues.Demander("Nom de la grille (par exemple « Statut général ») :");
+        if (string.IsNullOrWhiteSpace(nom)) return;
+        byte[] contenu;
+        try { contenu = File.ReadAllBytes(chemin); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier("Impossible de lire le fichier : il est peut-être ouvert dans un autre programme.");
+        }
+        int n;
+        using (var db = _fabrique.Ouvrir()) n = new ServiceImports(db).ImporterGrille(nom, Path.GetFileName(chemin), contenu, null);
+        Information = $"Grille « {nom.Trim()} » importée : {n} indices.";
     });
 }

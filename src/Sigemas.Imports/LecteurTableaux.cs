@@ -82,10 +82,12 @@ public static partial class LecteurTableaux
         if (lignes.Count == 0) throw new ErreurMetier($"Aucun code de compte trouvé dans l'onglet « {feuille.Name} ».");
 
         var premiere = lignes.Min(l => l.Numero);
-        var colonnes = lignes.SelectMany(l => l.Montants.Keys).Distinct().Order().ToDictionary(c => c, c =>
+        // Toutes les colonnes à droite du libellé, même vides dans un modèle non rempli, avec leur intitulé.
+        var derniere = Math.Max(feuille.LastColumnUsed()?.ColumnNumber() ?? 3, lignes.SelectMany(l => l.Montants.Keys).DefaultIfEmpty(3).Max());
+        var colonnes = Enumerable.Range(3, Math.Max(1, derniere - 2)).Union(lignes.SelectMany(l => l.Montants.Keys)).Distinct().Order().ToDictionary(c => c, c =>
         {
             var intitule = string.Join(" ", Enumerable.Range(Math.Max(1, premiere - 6), Math.Min(6, premiere - 1))
-                .Select(r => Texte(feuille.Cell(r, c))).Where(s => s.Length > 0 && !s.StartsWith('(')));
+                .Select(r => Texte(feuille.Cell(r, c))).Where(s => s.Length > 0 && !s.StartsWith('(') && !LireNombre(s, out _)));
             var lettre = XLHelper.GetColumnLetterFromNumber(c);
             return intitule.Length > 0 ? $"{lettre} · {intitule}" : $"Colonne {lettre}";
         });

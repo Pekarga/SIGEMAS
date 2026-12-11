@@ -51,8 +51,9 @@ public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialo
     public AgentsViewModel Agents => field ??= new AgentsViewModel(Fabrique, ExerciceId, EpnId);
     public MouvementsViewModel Mouvements => field ??= new MouvementsViewModel(Fabrique, Dialogues, ExerciceId, EpnId);
     public FicheViewModel Fiche => field ??= new FicheViewModel(Fabrique, Dialogues, ExerciceId, EpnId);
+    public ImportViewModel Imports => field ??= new ImportViewModel(Fabrique, Dialogues, ExerciceId, EpnId);
 
-    /// <summary>Onglet affiché (0 agents, 1 mouvements, 2 fiche) : chaque onglet relit ce que les autres ont pu changer.</summary>
+    /// <summary>Onglet affiché (0 agents, 1 mouvements, 2 fiche, 3 imports) : chaque onglet relit ce que les autres ont pu changer.</summary>
     [ObservableProperty] private int _onglet;
 
     partial void OnOngletChanged(int value)

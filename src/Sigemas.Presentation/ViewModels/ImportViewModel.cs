@@ -1,0 +1,159 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Sigemas.Donnees.Entites;
+using Sigemas.Imports;
+using Sigemas.Noyau;
+
+namespace Sigemas.Presentation.ViewModels;
+
+/// <summary>Colonne du fichier proposée à l'utilisateur.</summary>
+public sealed record ColonneProposee(int Numero, string Libelle)
+{
+    public override string ToString() => Libelle;
+}
+
+/// <summary>Correspondance entre une donnée attendue et une colonne du fichier (null : non importée).</summary>
+public sealed partial class ChoixColonne(Donnee donnee, Action changement) : ObservableObject
+{
+    public Donnee Donnee { get; } = donnee;
+    public string Libelle { get; } = Correspondances.Libelle(donnee);
+
+    [ObservableProperty] private ColonneProposee? _colonne;
+
+    partial void OnColonneChanged(ColonneProposee? value) => changement();
+}
+
+/// <summary>M6 : import d'un fichier Excel ou PDF pour l'EPN, avec écran de vérification (CI-06, CI-07) avant intégration.</summary>
+public sealed partial class ImportViewModel : ViewModelBase
+{
+    private readonly FabriqueContexte _fabrique;
+    private readonly IDialogues _dialogues;
+    private readonly int _exerciceId;
+    private readonly int _epnId;
+    private byte[]? _contenu;
+    private string? _nomFichier;
+    private bool _chargement;
+
+    public ImportViewModel(FabriqueContexte fabrique, IDialogues dialogues, int exerciceId, int epnId)
+    {
+        (_fabrique, _dialogues, _exerciceId, _epnId) = (fabrique, dialogues, exerciceId, epnId);
+        PreparerColonnes();
+    }
+
+    public IReadOnlyList<KeyValuePair<TypeImport, string>> Types { get; } =
+        [.. Enum.GetValues<TypeImport>().Select(t => KeyValuePair.Create(t, LibelleType(t)))];
+    public ObservableCollection<string> Onglets { get; } = [];
+    public ObservableCollection<ChoixColonne> Colonnes { get; } = [];
+    public ObservableCollection<ColonneProposee?> ColonnesDisponibles { get; } = [];
+
+    [ObservableProperty] private TypeImport _type = TypeImport.Budget;
+    [ObservableProperty] private string? _onglet;
+    [ObservableProperty] private string? _fichier;
+    [ObservableProperty] private AnalyseImport? _analyse;
+    [ObservableProperty] private string? _resume;
+    [ObservableProperty] private string? _information;
+
+    public static string LibelleType(TypeImport t) => t == TypeImport.Budget ? "Budget voté, actuel et exécution (SIGOBE)" : "Données de la Solde";
+
+    partial void OnTypeChanged(TypeImport value)
+    {
+        PreparerColonnes();
+        Relancer();
+    }
+
+    partial void OnOngletChanged(string? value)
+    {
+        if (_chargement) return;
+        Executer(() => Lire(value));
+    }
+
+    private bool EstPdf => Path.GetExtension(_nomFichier ?? "").Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+
+    private void PreparerColonnes()
+    {
+        _chargement = true;
+        Colonnes.Clear();
+        var defauts = Correspondances.ParDefaut(Type, EstPdf);
+        foreach (var d in Correspondances.Attendues(Type))
+            Colonnes.Add(new ChoixColonne(d, Relancer)
+            {
+                Colonne = ColonnesDisponibles.FirstOrDefault(c => c?.Numero == defauts[d]),
+            });
+        _chargement = false;
+    }
+
+    private void Relancer()
+    {
+        if (_chargement || _contenu is null) return;
+        Executer(Analyser);
+    }
+
+    [RelayCommand]
+    private void ChoisirFichier() => Executer(() =>
+    {
+        Information = null;
+        var chemin = _dialogues.ChoisirFichier("Classeur Excel ou PDF (*.xlsx;*.pdf)|*.xlsx;*.xlsm;*.pdf");
+        if (chemin is null) return;
+        try
+        {
+            if (new FileInfo(chemin).Length > ServiceImports.TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
+            _contenu = File.ReadAllBytes(chemin);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier("Impossible de lire le fichier : il est peut-être ouvert dans un autre programme.");
+        }
+        _nomFichier = Path.GetFileName(chemin);
+        Fichier = chemin;
+        Lire(null);
+    });
+
+    private void Lire(string? onglet)
+    {
+        if (_contenu is null || _nomFichier is null) return;
+        Analyse = null;
+        Resume = null;
+        var tableau = LecteurTableaux.Lire(_nomFichier, _contenu, onglet);
+        _chargement = true;
+        Onglets.Clear();
+        foreach (var o in tableau.Onglets) Onglets.Add(o);
+        Onglet = tableau.Onglet;
+        ColonnesDisponibles.Clear();
+        ColonnesDisponibles.Add(null);
+        foreach (var (numero, libelle) in tableau.Colonnes) ColonnesDisponibles.Add(new ColonneProposee(numero, libelle));
+        _chargement = false;
+        PreparerColonnes();
+        Analyser();
+    }
+
+    private Dictionary<Donnee, int> Correspondance()
+        => Colonnes.Where(c => c.Colonne is not null).ToDictionary(c => c.Donnee, c => c.Colonne!.Numero);
+
+    private void Analyser()
+    {
+        using var db = _fabrique.Ouvrir();
+        Analyse = new ServiceImports(db).Analyser(_exerciceId, _epnId, Type, _nomFichier!, _contenu!, EstPdf ? null : Onglet, Correspondance());
+        var a = Analyse;
+        Resume = $"{a.LignesLues} {(a.LignesLues > 1 ? "lignes lues" : "ligne lue")} : {a.LignesRetenues} {(a.LignesRetenues > 1 ? "lignes retenues" : "ligne retenue")}, "
+            + $"{a.LignesRejetees} {(a.LignesRejetees > 1 ? "rejetées" : "rejetée")}. "
+            + string.Join(" · ", a.TotauxRetenus.Select(t => $"{Correspondances.Libelle(t.Key)} : {Format.Montant(t.Value)} (fichier {Format.Montant(a.TotauxFichier[t.Key])})"));
+    }
+
+    [RelayCommand]
+    private void Integrer() => Executer(() =>
+    {
+        if (Analyse is null || _contenu is null) throw new ErreurMetier("Choisissez d'abord un fichier et vérifiez son contenu.");
+        var question = Analyse.DejaImporte is null
+            ? $"Intégrer {Analyse.LignesRetenues} lignes de « {Analyse.NomFichier} » ?"
+            : $"{Analyse.DejaImporte}\nL'importer à nouveau ?";
+        if (Type == TypeImport.Solde) question += "\nLes mouvements d'un import précédent des données de la Solde seront annulés et remplacés.";
+        if (!_dialogues.Confirmer(question)) return;
+        using (var db = _fabrique.Ouvrir())
+            new ServiceImports(db).Integrer(_exerciceId, _epnId, Analyse, _contenu, EstPdf ? null : Onglet, Correspondance());
+        Information = $"Import terminé : {Analyse.LignesRetenues} lignes intégrées depuis « {Analyse.NomFichier} ».";
+        Analyse = null;
+        Resume = null;
+        _contenu = null;
+    });
+}
