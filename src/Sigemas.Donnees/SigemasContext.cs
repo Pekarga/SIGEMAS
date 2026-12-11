@@ -15,11 +15,13 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<Compte> Comptes => Set<Compte>();
     public DbSet<Campagne> Campagnes => Set<Campagne>();
     public DbSet<Agent> Agents => Set<Agent>();
+    public DbSet<MouvementSaisi> Mouvements => Set<MouvementSaisi>();
+    public DbSet<PieceJustificative> Pieces => Set<PieceJustificative>();
+    public DbSet<LigneBudgetSaisie> LignesBudget => Set<LigneBudgetSaisie>();
 
     /// <summary>Ajoute ce que tout contexte SIGEMAS doit avoir, quel que soit le fournisseur.</summary>
     public static void Configurer(DbContextOptionsBuilder builder)
-    {
-    }
+        => builder.AddInterceptors(new GardeCampagneCloturee());
 
     /// <summary>Contexte SQL Server (serveur de la DCB, ou LocalDB pour une démonstration).</summary>
     public static SigemasContext SqlServer(string chaineConnexion)
@@ -67,6 +69,35 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
             e.Ignore(x => x.Bulletin);
             e.Property(x => x.Indemnites).HasConversion(Json<List<IndemniteMensuelle>>()).Metadata.SetValueComparer(ComparateurJson<List<IndemniteMensuelle>>());
+        });
+
+        ConfigurerSaisies(m);
+    }
+
+    private static void ConfigurerSaisies(ModelBuilder m)
+    {
+        m.Entity<MouvementSaisi>(e =>
+        {
+            e.HasIndex(x => new { x.CampagneId, x.EpnId });
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Agent>().WithMany().HasForeignKey(x => x.AgentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Piece).WithOne().HasForeignKey<PieceJustificative>(p => p.MouvementId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<PieceJustificative>(e =>
+        {
+            e.HasIndex(x => x.MouvementId).IsUnique();
+            e.Property(x => x.NomFichier).HasMaxLength(260);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+        });
+        m.Entity<LigneBudgetSaisie>(e =>
+        {
+            e.HasIndex(x => new { x.CampagneId, x.EpnId, x.Code, x.Population }).IsUnique();
+            e.Property(x => x.Code).HasMaxLength(10);
+            e.Ignore(x => x.Cle);
+            e.HasOne<Epn>().WithMany().HasForeignKey(x => x.EpnId);
+            e.HasOne<Campagne>().WithMany().HasForeignKey(x => x.CampagneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Compte>().WithMany().HasForeignKey(x => new { x.Code, x.Population }).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
