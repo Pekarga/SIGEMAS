@@ -187,6 +187,9 @@ public sealed partial class AccueilViewModel : ViewModelBase
         using (var db = _fabrique.Ouvrir()) r = new ServicePaquets(db).Lire(contenu);
         var question = $"Paquet de {r.CodeEpn} ({r.Sigle}), exercice {r.ExerciceN1}, émis par {r.Emetteur} sur {r.Poste} le {r.LeUtc.ToLocalTime():dd/MM/yyyy à HH:mm} : "
             + $"{r.Agents} agent(s), {r.Mouvements} mouvement(s).{Environment.NewLine}Empreinte SHA-256 : {r.Empreinte}{Environment.NewLine}{Environment.NewLine}"
+            + (r.DerniereModificationLocale is DateTime d && d > r.LeUtc
+                ? $"ATTENTION : {r.CodeEpn} a été modifié sur ce poste le {d.ToLocalTime():dd/MM/yyyy à HH:mm}, après l'émission du paquet. Ces modifications seront perdues.{Environment.NewLine}{Environment.NewLine}"
+                : "")
             + $"Les données de {r.CodeEpn} sur ce poste seront remplacées par celles du paquet. Continuer ?";
         if (!Dialogues.Confirmer(question)) return;
         using (var db = _fabrique.Ouvrir()) new ServicePaquets(db).Importer(contenu);

@@ -189,6 +189,133 @@ public class ServicePaquetsTests : BaseDeTest
     [Fact]
     public void NomFichier() => Assert.Equal("Paquet_INPHB_2027_20261211-1530.sgp", ServicePaquets.NomFichier("INPHB", 2027, new DateTime(2026, 12, 11, 15, 30, 0)));
 
+
+    private static byte[] Json(byte[] paquet, Action<System.Text.Json.Nodes.JsonObject> modification) => Resceller(Modifier(paquet, json =>
+    {
+        var o = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        modification(o);
+        return o.ToJsonString();
+    }));
+
+    /// <summary>Recalcule l'empreinte du manifeste, comme le ferait quelqu'un qui retouche un paquet.</summary>
+    private static byte[] Resceller(byte[] paquet)
+    {
+        var flux = new MemoryStream();
+        flux.Write(paquet);
+        using (var zip = new ZipArchive(flux, ZipArchiveMode.Update, true))
+        {
+            byte[] octets;
+            using (var r = zip.GetEntry("paquet.json")!.Open()) { var m = new MemoryStream(); r.CopyTo(m); octets = m.ToArray(); }
+            var entree = zip.GetEntry("manifeste.json")!;
+            System.Text.Json.Nodes.JsonObject manifeste;
+            using (var r = entree.Open()) manifeste = System.Text.Json.Nodes.JsonNode.Parse(r)!.AsObject();
+            manifeste["Empreinte"] = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(octets));
+            entree.Delete();
+            using var w = new StreamWriter(zip.CreateEntry("manifeste.json").Open());
+            w.Write(manifeste.ToJsonString());
+        }
+        return flux.ToArray();
+    }
+
+    private byte[] AvecVersionValidee(int c, int e) => Json(Exporter(c, e), o => o["Versions"] = System.Text.Json.Nodes.JsonNode.Parse(
+        "[{\"Numero\":1,\"Statut\":0,\"ValideePar\":\"chef\",\"ValideeLe\":\"2026-12-11T10:00:00Z\",\"ParametresJson\":\"{}\",\"FicheJson\":\"[]\",\"MotifReouverture\":null}]"));
+
+    [Fact]
+    public void Importer_VersionValideeParUnChargeDEtude_ARevoir()
+    {
+        var (c, e) = Preparer();
+        var paquet = AvecVersionValidee(c, e);
+        using (var db = NouveauContexte("aya")) new ServicePaquets(db).Importer(paquet);
+        using var db2 = NouveauContexte();
+        var v = db2.VersionsFiche.AsNoTracking().Single();
+        Assert.Equal(StatutFiche.ARevoir, v.Statut);
+        Assert.Contains("paquet", v.MotifReouverture);
+    }
+
+    [Fact]
+    public void Importer_VersionValideeParUnValideur_Gardee()
+    {
+        var (c, e) = Preparer();
+        var paquet = AvecVersionValidee(c, e);
+        using (var db = NouveauContexte()) new ServicePaquets(db).Importer(paquet);
+        using var db2 = NouveauContexte();
+        Assert.Equal(StatutFiche.Validee, db2.VersionsFiche.AsNoTracking().Single().Statut);
+    }
+
+    [Fact]
+    public void Importer_NonAdministrateur_GardeLeReferentielLocal()
+    {
+        var (c, e) = Preparer();
+        var paquet = Json(Exporter(c, e), o => { o["Epn"]!["CodeSection"] = "999"; o["Epn"]!["Nom"] = "Autre nom"; });
+        using (var db = NouveauContexte("aya")) new ServicePaquets(db).Importer(paquet);
+        using var db2 = NouveauContexte();
+        Assert.Equal("Institut INPHB", db2.Epns.Single().Nom);
+        Assert.False(db2.Sections.Any(s => s.Code == "999"));
+    }
+
+    [Fact]
+    public void Importer_NonAdministrateur_EpnAbsent_Refuse()
+    {
+        var (c, e) = Preparer();
+        var paquet = Exporter(c, e);
+        using var poste = new AutrePoste();
+        poste.OuvrirExercice(2027);
+        using var db = poste.Contexte("aya");
+        Assert.Contains("administrateur", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
+    }
+
+    public static TheoryData<string> Incoherences() => new()
+    {
+        "agent", "matricule", "nul", "compte", "donnees", "fiche",
+    };
+
+    [Theory]
+    [MemberData(nameof(Incoherences))]
+    public void Importer_PaquetIncoherentMaisRescelle_RefusClair(string cas)
+    {
+        var (c, e) = Preparer();
+        var paquet = Json(Exporter(c, e), o =>
+        {
+            switch (cas)
+            {
+                case "agent": o["Mouvements"]![0]!["AgentId"] = 9999; break;
+                case "matricule": o["Agents"]!.AsArray().Add(o["Agents"]![0]!.DeepClone()); o["Agents"]![1]!["Id"] = 9998; break;
+                case "nul": o["Agents"] = null; break;
+                case "compte": o["Budget"]![0]!["Code"] = "000000"; break;
+                case "donnees": o["Mouvements"]![0]!["DonneesJson"] = "{}"; break;
+                case "fiche": o["Versions"] = System.Text.Json.Nodes.JsonNode.Parse(
+                    "[{\"Numero\":1,\"Statut\":1,\"ValideePar\":\"chef\",\"ValideeLe\":\"2026-12-11T10:00:00Z\",\"ParametresJson\":\"{}\",\"FicheJson\":\"{}\",\"MotifReouverture\":\"x\"}]"); break;
+            }
+        });
+        using var poste = new AutrePoste();
+        poste.OuvrirExercice(2027);
+        using var db = poste.Contexte();
+        var ex = Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet));
+        Assert.StartsWith("Paquet incohérent", ex.Message);
+        Assert.Empty(db.Epns.AsNoTracking());
+    }
+
+    [Fact]
+    public void Lire_ModificationsLocalesPosterieures_Signalees()
+    {
+        var (c, e) = Preparer();
+        var paquet = Exporter(c, e);
+        using (var db = NouveauContexte()) new ServiceBudget(db).EnregistrerLigne(c, e, CleCompte.Permanent("661200"), 0m, 5m, 0m, 0m, 0m, null);
+        using var db2 = NouveauContexte();
+        var r = new ServicePaquets(db2).Lire(paquet);
+        Assert.NotNull(r.DerniereModificationLocale);
+        Assert.True(r.DerniereModificationLocale >= r.LeUtc);
+    }
+
+    [Fact]
+    public void Lire_ComptesTiresDuContenu()
+    {
+        var (c, e) = Preparer();
+        var paquet = Resceller(Modifier(Exporter(c, e), json => json)); // manifeste inchangé
+        using var db = NouveauContexte();
+        Assert.Equal(2, new ServicePaquets(db).Lire(paquet).Mouvements);
+    }
+
     private static byte[] Modifier(byte[] paquet, Func<string, string> modification)
     {
         var flux = new MemoryStream();

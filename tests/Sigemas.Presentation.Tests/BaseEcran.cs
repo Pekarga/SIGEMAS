@@ -20,7 +20,8 @@ public sealed class DialoguesTest : IDialogues
     public string? Emplacement { get; set; }
     public string? NomPropose { get; private set; }
     public string? ChoisirEmplacement(string filtre, string nomPropose) { NomPropose = nomPropose; return Emplacement; }
-    public bool Confirmer(string question) => Reponse;
+    public string? DerniereQuestion { get; private set; }
+    public bool Confirmer(string question) { DerniereQuestion = question; return Reponse; }
     public string? Demander(string question) => Textes.Count > 0 ? Textes.Dequeue() : null;
 }
 

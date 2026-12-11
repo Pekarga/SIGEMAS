@@ -29,7 +29,9 @@ public class MouvementSaisi : IAppartientAExercice
     /// <summary>Fichier importé dont provient le mouvement (données de la Solde), sinon null.</summary>
     public int? FichierImporteId { get; set; }
 
-    public Mouvement VersNoyau() => JsonSerializer.Deserialize<Mouvement>(DonneesJson, JsonMouvements.Options)!;
+    public Mouvement VersNoyau() => VersNoyauDepuis(DonneesJson)!;
+
+    public static Mouvement? VersNoyauDepuis(string json) => JsonSerializer.Deserialize<Mouvement>(json, JsonMouvements.Options);
 
     public static string EnJson(Mouvement m) => JsonSerializer.Serialize(m, JsonMouvements.Options);
 }

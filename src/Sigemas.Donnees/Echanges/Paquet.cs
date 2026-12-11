@@ -8,8 +8,9 @@ public sealed record Manifeste(int Format, int ExerciceN1, string CodeEpn, strin
     string Empreinte, int Agents, int Mouvements);
 
 /// <summary>Résumé montré avant l'import, et rendu après.</summary>
+/// <param name="DerniereModificationLocale">Dernière écriture du journal de ce poste pour l'EPN, pour avertir si elle est postérieure au paquet.</param>
 public sealed record ResumePaquet(string CodeEpn, string Sigle, int ExerciceN1, string Emetteur, string Poste, DateTime LeUtc, string Empreinte,
-    int Agents, int Mouvements);
+    int Agents, int Mouvements, DateTime? DerniereModificationLocale = null);
 
 /// <summary>Contenu d'un paquet d'échange EPN (ADR-002) : toutes les données d'un EPN pour un exercice, avec leurs pièces.</summary>
 internal sealed record ContenuPaquet(

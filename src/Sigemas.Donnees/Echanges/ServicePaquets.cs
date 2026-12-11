@@ -20,7 +20,7 @@ public sealed class ServicePaquets(SigemasContext db)
     public const int Format = 1;
     public const long TailleMax = 300L * 1024 * 1024;
     private const string EntreeContenu = "paquet.json", EntreeManifeste = "manifeste.json";
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.General);
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.General) { RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true };
 
     public static string NomFichier(string codeEpn, int exerciceN1, DateTime le)
     {
@@ -72,11 +72,18 @@ public sealed class ServicePaquets(SigemasContext db)
             using (var s = zip.CreateEntry(EntreeContenu, CompressionLevel.Optimal).Open()) s.Write(octets);
         }
         new ServiceJournal(db).Ecrire(ActionJournal.Export, "Paquet", $"{exerciceId}/{epnId}", e.Code, $"Empreinte {manifeste.Empreinte}");
-        return (flux.ToArray(), Resume(manifeste));
+        return (flux.ToArray(), Resume(manifeste, contenu));
     }
 
     /// <summary>Ouvre le paquet et vérifie son empreinte, sans rien écrire.</summary>
-    public ResumePaquet Lire(byte[] paquet) => Resume(Ouvrir(paquet).Manifeste);
+    public ResumePaquet Lire(byte[] paquet)
+    {
+        Droits.Exiger(db);
+        var (manifeste, contenu) = Ouvrir(paquet);
+        var derniere = db.Journal.AsNoTracking().Where(j => j.CodeEpn == manifeste.CodeEpn && j.Action != ActionJournal.Export && j.Action != ActionJournal.Connexion)
+            .OrderByDescending(j => j.Id).Select(j => (DateTime?)j.HorodatageUtc).FirstOrDefault();
+        return Resume(manifeste, contenu) with { DerniereModificationLocale = derniere };
+    }
 
     /// <summary>Remplace sur ce poste toutes les données de l'EPN par celles du paquet, en une seule transaction.</summary>
     public ResumePaquet Importer(byte[] paquet)
@@ -88,16 +95,21 @@ public sealed class ServicePaquets(SigemasContext db)
         if (exercice.Statut == StatutExercice.Clos) throw new ErreurMetier($"L'exercice {manifeste.ExerciceN1} est clos : import impossible.");
         if (!session.PeutSaisir(contenu.Epn.Code)) throw new AccesRefuse($"L'EPN {contenu.Epn.Code} ne vous est pas affecté.");
         var c = exercice.Id;
+        Verifier(contenu);
 
         var existant = db.Epns.SingleOrDefault(x => x.ExerciceId == c && x.Code == contenu.Epn.Code);
         if (existant is not null && db.VersionsFiche.AsNoTracking().Where(v => v.ExerciceId == c && v.EpnId == existant.Id)
                 .OrderByDescending(v => v.Numero).Select(v => (StatutFiche?)v.Statut).FirstOrDefault() == StatutFiche.Validee)
             throw new ErreurMetier($"La fiche de {contenu.Epn.Code} est validée sur ce poste : rouvrez-la avant d'importer un paquet.");
 
+        if (existant is null && !session.PeutAdministrer)
+            throw new ErreurMetier($"L'EPN {contenu.Epn.Code} n'existe pas sur ce poste pour l'exercice {manifeste.ExerciceN1} : seul l'administrateur peut le créer par un paquet.");
+        var validationReconnue = session.PeutValider(contenu.Epn.Code);
+
         using var transaction = db.Database.BeginTransaction();
         try
         {
-            var epn = Epn(c, contenu.Epn, existant);
+            var epn = session.PeutAdministrer ? Epn(c, contenu.Epn, existant) : existant!;
             Vider(c, epn.Id);
 
             var agents = contenu.Agents.ToDictionary(a => a.Id, a => new Agent
@@ -142,8 +154,12 @@ public sealed class ServicePaquets(SigemasContext db)
                 { ExerciceId = c, EpnId = epn.Id, Code = x.Code, Cle = x.Cle, Texte = x.Texte, Auteur = Utilisateur(x.Auteur), Le = x.Le }));
             db.VersionsFiche.AddRange(contenu.Versions.Select(v => new VersionFiche
             {
-                ExerciceId = c, EpnId = epn.Id, Numero = v.Numero, Statut = v.Statut, ValideePar = Utilisateur(v.ValideePar), ValideeLe = v.ValideeLe,
-                ParametresJson = v.ParametresJson, FicheJson = v.FicheJson, MotifReouverture = v.MotifReouverture,
+                ExerciceId = c, EpnId = epn.Id, Numero = v.Numero, ValideePar = Utilisateur(v.ValideePar), ValideeLe = v.ValideeLe,
+                ParametresJson = v.ParametresJson, FicheJson = v.FicheJson,
+                // Une validation n'est reprise telle quelle que par quelqu'un qui pourrait la donner lui-même (PeutValider).
+                Statut = v.Statut == StatutFiche.Validee && !validationReconnue ? StatutFiche.ARevoir : v.Statut,
+                MotifReouverture = v.Statut == StatutFiche.Validee && !validationReconnue
+                    ? $"Version validée par {v.ValideePar} selon le paquet : à revalider sur ce poste." : v.MotifReouverture,
             }));
             var archive = new FichierImporte
             {
@@ -157,13 +173,19 @@ public sealed class ServicePaquets(SigemasContext db)
             new ServiceJournal(db).Ecrire(ActionJournal.Import, "Paquet", archive.Id.ToString(CultureInfo.InvariantCulture), epn.Code,
                 $"Paquet de {manifeste.Emetteur} ({manifeste.Poste}) du {manifeste.LeUtc:yyyy-MM-dd HH:mm} UTC, empreinte {manifeste.Empreinte}");
             transaction.Commit();
+            if (db.Ancre is not null && JournalChaine.Dernier(db) is { } dernier) db.Ancre.Ecrire(dernier.Id, dernier.Empreinte);
+        }
+        catch (DbUpdateException ex)
+        {
+            db.ChangeTracker.Clear();
+            throw new ErreurMetier("Paquet incohérent : ses données ne peuvent pas être enregistrées sur ce poste (" + (ex.InnerException?.Message ?? ex.Message) + ").");
         }
         catch
         {
             db.ChangeTracker.Clear();
             throw;
         }
-        return Resume(manifeste);
+        return Resume(manifeste, contenu);
     }
 
     private Epn Epn(int exerciceId, EpnPaquet p, Epn? epn)
@@ -227,7 +249,9 @@ public sealed class ServicePaquets(SigemasContext db)
             var octets = Lire(zip, EntreeContenu);
             if (!string.Equals(Convert.ToHexStringLower(SHA256.HashData(octets)), manifeste.Empreinte, StringComparison.Ordinal))
                 throw new ErreurMetier("Paquet altéré ou incomplet : son empreinte SHA-256 ne correspond pas à son contenu. Demandez à l'émetteur de le renvoyer.");
-            var contenu = JsonSerializer.Deserialize<ContenuPaquet>(octets, Options) ?? throw new ErreurMetier(Illisible);
+            ContenuPaquet contenu;
+            try { contenu = JsonSerializer.Deserialize<ContenuPaquet>(octets, Options) ?? throw new JsonException(); }
+            catch (JsonException) { throw new ErreurMetier("Paquet incohérent : contenu illisible ou incomplet."); }
             if (contenu.Epn.Code != manifeste.CodeEpn) throw new ErreurMetier(Illisible);
             return (manifeste, contenu);
         }
@@ -247,6 +271,51 @@ public sealed class ServicePaquets(SigemasContext db)
         return flux.ToArray();
     }
 
-    private static ResumePaquet Resume(Manifeste m) =>
-        new(m.CodeEpn, m.Sigle, m.ExerciceN1, m.Emetteur, m.Poste, m.LeUtc, m.Empreinte, m.Agents, m.Mouvements);
+    private static ResumePaquet Resume(Manifeste m, ContenuPaquet contenu) =>
+        new(m.CodeEpn, m.Sigle, m.ExerciceN1, m.Emetteur, m.Poste, m.LeUtc, m.Empreinte, contenu.Agents.Count, contenu.Mouvements.Count);
+
+    /// <summary>
+    /// L'empreinte prouve que le paquet est intact, pas qui l'a écrit : tout ce qui pourrait casser la base ou la fiche
+    /// est vérifié avant d'écrire quoi que ce soit.
+    /// </summary>
+    private void Verifier(ContenuPaquet p)
+    {
+        static ErreurMetier Incoherent(string raison) => new("Paquet incohérent : " + raison);
+        if (string.IsNullOrWhiteSpace(p.Epn.Code) || p.Epn.Code.Length > 50) throw Incoherent("code d'EPN invalide.");
+        var agents = new HashSet<int>();
+        var matricules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in p.Agents)
+        {
+            if (!agents.Add(a.Id)) throw Incoherent($"agent {a.Id} en double.");
+            if (string.IsNullOrWhiteSpace(a.Matricule) || !matricules.Add(a.Matricule.Trim())) throw Incoherent($"matricule « {a.Matricule} » vide ou en double.");
+        }
+        var fichiers = p.Fichiers.Select(f => f.Id).ToList();
+        if (fichiers.Distinct().Count() != fichiers.Count) throw Incoherent("fichier importé en double.");
+        foreach (var m in p.Mouvements)
+        {
+            if (m.AgentId is int a && !agents.Contains(a)) throw Incoherent($"un mouvement désigne l'agent {a}, absent du paquet.");
+            if (m.FichierImporteId is int f && !fichiers.Contains(f)) throw Incoherent($"un mouvement désigne le fichier {f}, absent du paquet.");
+            try { _ = MouvementSaisi.VersNoyauDepuis(m.DonneesJson) ?? throw new JsonException(); }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException) { throw Incoherent("détail d'un mouvement illisible."); }
+        }
+        var comptes = db.Comptes.AsNoTracking().Select(x => new { x.Code, x.Population }).AsEnumerable().Select(x => (x.Code, x.Population)).ToHashSet();
+        foreach (var l in p.Budget)
+            if (!comptes.Contains((l.Code, l.Population))) throw Incoherent($"compte {l.Code} ({l.Population}) inconnu de la nomenclature de ce poste.");
+        if (p.Budget.Select(l => (l.Code, l.Population)).Distinct().Count() != p.Budget.Count) throw Incoherent("ligne de budget en double.");
+        if (p.Historique.Select(h => h.Annee).Distinct().Count() != p.Historique.Count) throw Incoherent("année d'historique en double.");
+        if (p.Commentaires.Select(k => (k.Code, k.Cle)).Distinct().Count() != p.Commentaires.Count) throw Incoherent("commentaire d'alerte en double.");
+        if (p.Versions.Select(v => v.Numero).Distinct().Count() != p.Versions.Count) throw Incoherent("numéro de version de fiche en double.");
+        foreach (var v in p.Versions)
+        {
+            try
+            {
+                _ = JsonSerializer.Deserialize<ParametresExercice>(v.ParametresJson, SigemasContext.OptionsJson);
+                using var fiche = JsonDocument.Parse(v.FicheJson);
+                if (fiche.RootElement.ValueKind != JsonValueKind.Array
+                    || fiche.RootElement.EnumerateArray().Any(l => l.ValueKind != JsonValueKind.Object || !l.TryGetProperty("Projet", out var x) || !x.TryGetDecimal(out _)))
+                    throw new JsonException();
+            }
+            catch (JsonException) { throw Incoherent($"version {v.Numero} de la fiche illisible."); }
+        }
+    }
 }

@@ -32,6 +32,8 @@ public sealed record Recap(IReadOnlyList<SectionRecap> Sections, TotauxEpn Total
 /// <summary>M10 : synthèse par section et récapitulatif, avec le contrôle de consolidation CI-10. Pur.</summary>
 public static class ConstructeurRecap
 {
+    private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
     public static Recap Construire(IEnumerable<(string CodeSection, string LibelleSection, LigneRecap Ligne)> lignes)
     {
         var numero = 0;
@@ -59,7 +61,7 @@ public static class ConstructeurRecap
                     $"Section {s.Code} : le sous-total ne correspond pas à la somme de ses fiches EPN.", "S:" + s.Code));
             foreach (var l in s.Lignes.Where(l => l.ProjetFige is decimal f && f != l.Totaux.Projet))
                 anomalies.Add(new Anomalie("CI-10", NiveauControle.Bloquant,
-                    $"{l.Sigle} : la fiche validée porte un projet de {l.ProjetFige:N0} mais le recalcul donne {l.Totaux.Projet:N0} (paramètres modifiés depuis la validation ?).",
+                    string.Create(Fr, $"{l.Sigle} : la fiche validée porte un projet de {l.ProjetFige:N0} mais le recalcul donne {l.Totaux.Projet:N0} (paramètres modifiés depuis la validation ?)."),
                     "EPN:" + l.CodeEpn));
         }
         if (Somme(recap.Sections.Select(s => s.SousTotal)) != recap.Total)

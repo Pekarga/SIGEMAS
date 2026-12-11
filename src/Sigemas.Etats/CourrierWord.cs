@@ -13,6 +13,9 @@ public static class CourrierWord
     private static readonly int[] Colonnes = [450, 1900, 1150, 1350, 1050, 1050, 1100, 1050, 1106];
     private static readonly NumberFormatInfo Nombres = new() { NumberGroupSeparator = " ", NumberGroupSizes = [3], NegativeSign = "-" };
 
+    /// <summary>Retire les caractères interdits en XML (caractères de contrôle collés depuis un autre logiciel).</summary>
+    private static string Propre(string texte) => new([.. texte.Where(c => c is '\t' or '\n' or '\r' || (c >= ' ' && c != '\uFFFE' && c != '\uFFFF'))]);
+
     public static string Montant(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero).ToString("#,##0", Nombres);
 
     public static void Ecrire(EtatCourrier c, Stream sortie)
@@ -92,7 +95,7 @@ public static class CourrierWord
             if (souligne) rp.Append(new Underline { Val = UnderlineValues.Single });
             var run = new Run(rp);
             if (i > 0) run.Append(new Break());
-            run.Append(new Text(lignes[i]) { Space = SpaceProcessingModeValues.Preserve });
+            run.Append(new Text(Propre(lignes[i])) { Space = SpaceProcessingModeValues.Preserve });
             p.Append(run);
         }
         return p;
@@ -119,13 +122,13 @@ public static class CourrierWord
     private static Table Cartouche(params string[] lignes)
     {
         var t = new Table(new TableProperties(new TableWidth { Width = LargeurUtile.ToString(CultureInfo.InvariantCulture), Type = TableWidthUnitValues.Dxa },
-            new TableLayout { Type = TableLayoutValues.Fixed }, Bordures()), new TableGrid(new GridColumn { Width = LargeurUtile.ToString(CultureInfo.InvariantCulture) }));
+            Bordures(), new TableLayout { Type = TableLayoutValues.Fixed }), new TableGrid(new GridColumn { Width = LargeurUtile.ToString(CultureInfo.InvariantCulture) }));
         foreach (var l in lignes)
         {
             var i = l.IndexOf(':');
             var p = new Paragraph(new ParagraphProperties(new SpacingBetweenLines { Before = "60", After = "60" }),
-                new Run(new RunProperties(new Bold()), new Text(l[..(i + 1)]) { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new Text(l[(i + 1)..]) { Space = SpaceProcessingModeValues.Preserve }));
+                new Run(new RunProperties(new Bold()), new Text(Propre(l[..(i + 1)])) { Space = SpaceProcessingModeValues.Preserve }),
+                new Run(new Text(Propre(l[(i + 1)..])) { Space = SpaceProcessingModeValues.Preserve }));
             t.Append(new TableRow(new TableCell(Largeur(LargeurUtile), p)));
         }
         return t;
@@ -135,7 +138,7 @@ public static class CourrierWord
     {
         var grille = new TableGrid(Colonnes.Select(w => new GridColumn { Width = w.ToString(CultureInfo.InvariantCulture) }));
         var t = new Table(new TableProperties(new TableWidth { Width = LargeurUtile.ToString(CultureInfo.InvariantCulture), Type = TableWidthUnitValues.Dxa },
-            new TableLayout { Type = TableLayoutValues.Fixed }, Bordures()), grille);
+            Bordures(), new TableLayout { Type = TableLayoutValues.Fixed }), grille);
         string[] titres = ["N°", "NOMS ET PRÉNOMS", "MATRICULE", "SOLDE ET INDEMNITÉS", "RETRAITE part patronale",
             "RETRAITE part salariale", "IMPÔT part patronale (y compris taxes)", "IMPÔT part salariale", "TOTAL"];
         var entete = new TableRow(new TableRowProperties(new TableHeader()));
@@ -153,9 +156,7 @@ public static class CourrierWord
         }
 
         var total = new TableRow(new TableRowProperties(new CantSplit()));
-        var libelle = Cellule("TOTAL " + m.Titre.ToUpper(CultureInfo.GetCultureInfo("fr-FR")), Colonnes[0] + Colonnes[1] + Colonnes[2], gras: true, fond: "F2F2F2");
-        libelle.TableCellProperties!.Append(new GridSpan { Val = 3 });
-        total.Append(libelle);
+        total.Append(Cellule("TOTAL " + m.Titre.ToUpper(CultureInfo.GetCultureInfo("fr-FR")), Colonnes[0] + Colonnes[1] + Colonnes[2], gras: true, fond: "F2F2F2", fusion: 3));
         decimal[] sommes = [m.Lignes.Sum(l => l.Remuneration), m.Lignes.Sum(l => l.RetraitePatronale), m.Lignes.Sum(l => l.RetraiteSalariale),
             m.Lignes.Sum(l => l.ImpotPatronal), m.Lignes.Sum(l => l.ImpotSalarial), m.Total];
         for (var i = 0; i < sommes.Length; i++) total.Append(Cellule(Montant(sommes[i]), Colonnes[3 + i], gras: true, droite: true, fond: "F2F2F2"));
@@ -163,16 +164,19 @@ public static class CourrierWord
         return t;
     }
 
-    private static TableCell Cellule(string texte, int largeur, bool gras = false, bool centre = false, bool droite = false, string? fond = null, int taille = 16)
+    private static TableCell Cellule(string texte, int largeur, bool gras = false, bool centre = false, bool droite = false, string? fond = null, int taille = 16,
+        int fusion = 1)
     {
-        var props = new TableCellProperties(new TableCellWidth { Width = largeur.ToString(CultureInfo.InvariantCulture), Type = TableWidthUnitValues.Dxa },
-            new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center });
+        var props = new TableCellProperties(new TableCellWidth { Width = largeur.ToString(CultureInfo.InvariantCulture), Type = TableWidthUnitValues.Dxa });
+        if (fusion > 1) props.Append(new GridSpan { Val = fusion });
         if (fond is not null) props.Append(new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = fond });
+        props.Append(new TableCellVerticalAlignment { Val = TableVerticalAlignmentValues.Center });
         var pp = new ParagraphProperties(new SpacingBetweenLines { Before = "20", After = "20" });
         if (centre || droite) pp.Append(new Justification { Val = centre ? JustificationValues.Center : JustificationValues.Right });
-        var rp = new RunProperties(new FontSize { Val = taille.ToString(CultureInfo.InvariantCulture) });
+        var rp = new RunProperties();
         if (gras) rp.Append(new Bold());
-        return new TableCell(props, new Paragraph(pp, new Run(rp, new Text(texte) { Space = SpaceProcessingModeValues.Preserve })));
+        rp.Append(new FontSize { Val = taille.ToString(CultureInfo.InvariantCulture) });
+        return new TableCell(props, new Paragraph(pp, new Run(rp, new Text(Propre(texte)) { Space = SpaceProcessingModeValues.Preserve })));
     }
 
     private static TableCellProperties Largeur(int largeur) =>

@@ -76,5 +76,18 @@ public class CourrierTests
         => Assert.Contains("Aucune mesure nouvelle", Texte(ConstructeurCourrier.Construire(Tete, [], null, null, Id)));
 
     [Fact]
+    public void Word_ConformeAuSchema_MemeAvecCaracteresDeControle()
+    {
+        var c = Exemple() with { Commentaire = "Copié\u0001 depuis un autre logiciel\u000b" };
+        var flux = new MemoryStream();
+        CourrierWord.Ecrire(c, flux);
+        flux.Position = 0;
+        using var doc = WordprocessingDocument.Open(flux, false);
+        var erreurs = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(doc).Select(e => e.Path?.XPath + " : " + e.Description).ToList();
+        Assert.Empty(erreurs);
+        Assert.Contains("Copié depuis un autre logiciel", doc.MainDocumentPart!.Document!.InnerText);
+    }
+
+    [Fact]
     public void NomsFichiers_Courrier() => Assert.Equal("Courrier_INPHB_2027.docx", NomsFichiers.Courrier("INPHB", 2027));
 }

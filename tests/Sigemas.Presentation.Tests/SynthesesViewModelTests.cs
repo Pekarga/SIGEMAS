@@ -121,6 +121,22 @@ public class SynthesesViewModelTests : BaseEcran, IDisposable
     }
 
     [Fact]
+    public void ImporterPaquet_ModificationsLocalesPosterieures_Avertit()
+    {
+        var fiche = new FicheViewModel(Fabrique("aya"), Dialogues, ExerciceId, Inphb);
+        Dialogues.Emplacement = Path.Combine(_dossier, "p.sgp");
+        fiche.ExporterPaquetCommand.Execute(null);
+        fiche.Commentaire = "Modifié après l'envoi";
+        fiche.EnregistrerComplementsCommand.Execute(null);
+
+        var accueil = new AccueilViewModel(Fabrique("admin"), Dialogues);
+        Dialogues.Fichier = Dialogues.Emplacement;
+        Dialogues.Reponse = false;
+        accueil.ImporterPaquetCommand.Execute(null);
+        Assert.Contains("ATTENTION", Dialogues.DerniereQuestion);
+    }
+
+    [Fact]
     public void ImporterPaquet_FichierQuelconque_Erreur()
     {
         var f = Path.Combine(_dossier, "x.sgp");
