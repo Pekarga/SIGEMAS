@@ -75,6 +75,11 @@ internal static class JournalChaine
         _ => null,
     };
 
+    /// <summary>Id et empreinte de la dernière ligne du journal en base.</summary>
+    public static (long Id, string Empreinte)? Dernier(SigemasContext db)
+        => db.Journal.AsNoTracking().OrderByDescending(j => j.Id).Select(j => new { j.Id, j.Empreinte })
+            .AsEnumerable().Select(j => ((long, string)?)(j.Id, j.Empreinte)).FirstOrDefault();
+
     /// <summary>Ajoute les lignes au journal, chaînées à la dernière existante, sous l'identité courante.</summary>
     public static void Ecrire(SigemasContext db, IReadOnlyList<BrouillonJournal> brouillons)
     {

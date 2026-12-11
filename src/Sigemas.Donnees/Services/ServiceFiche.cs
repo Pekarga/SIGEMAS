@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sigemas.Donnees.Entites;
+using Sigemas.Donnees.Securite;
 using Sigemas.Noyau;
 using Sigemas.Noyau.Calcul;
 using Sigemas.Noyau.Fiches;
@@ -23,6 +24,7 @@ public class ServiceFiche(SigemasContext db)
 {
     public ResultatFiche Calculer(int campagneId, int epnId)
     {
+        Droits.ExigerSaisie(db, epnId);
         var parametres = db.Campagnes.AsNoTracking().Where(c => c.Id == campagneId).Select(c => c.Parametres).Single();
         var nomenclature = db.Comptes.AsNoTracking().AsEnumerable().Select(c => c.VersNoyau()).ToList();
         var budgets = db.LignesBudget.AsNoTracking()

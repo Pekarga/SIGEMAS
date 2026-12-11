@@ -81,8 +81,11 @@ public sealed class ServiceValidation(SigemasContext db)
     }
 
     public VersionFiche? DerniereVersion(int campagneId, int epnId)
-        => db.VersionsFiche.AsNoTracking().Where(v => v.CampagneId == campagneId && v.EpnId == epnId)
+    {
+        Droits.ExigerSaisie(db, epnId);
+        return db.VersionsFiche.AsNoTracking().Where(v => v.CampagneId == campagneId && v.EpnId == epnId)
             .OrderByDescending(v => v.Numero).FirstOrDefault();
+    }
 
     private (Session Session, string CodeEpn) ExigerValideur(int epnId)
     {

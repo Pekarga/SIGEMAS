@@ -26,6 +26,16 @@ public sealed class ServiceJournal(SigemasContext db)
                 return new ResultatVerification(false, ligne.Id, db.Journal.Count());
             precedente = ligne.Empreinte;
         }
+        // Repère hors base : lignes finales effacées, ou fin de chaîne recalculée.
+        if (db.Ancre?.Lire() is var (idAncre, empreinteAncre))
+        {
+            var ligne = db.Journal.AsNoTracking().Where(j => j.Id == idAncre).Select(j => j.Empreinte).FirstOrDefault();
+            if (ligne != empreinteAncre)
+            {
+                var rupture = ligne is null ? (db.Journal.Max(j => (long?)j.Id) ?? 0) + 1 : idAncre;
+                return new ResultatVerification(false, Math.Min(rupture, idAncre), nombre);
+            }
+        }
         return new ResultatVerification(true, null, nombre);
     }
 

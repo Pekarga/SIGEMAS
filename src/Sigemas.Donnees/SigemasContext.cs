@@ -45,22 +45,26 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
         finally { Identite = null; }
     }
 
-    private bool _enregistrementEnCours;
+    /// <summary>Repère du dernier maillon du journal, gardé hors de la base (voir <see cref="IAncreJournal"/>).</summary>
+    public IAncreJournal? Ancre { get; set; }
 
-    /// <summary>Enregistre les changements et, dans la même transaction, leurs lignes de journal chaînées.</summary>
+    /// <summary>
+    /// Enregistre les changements et, dans la même transaction, leurs lignes de journal chaînées.
+    /// En cas de refus ou d'erreur, rien n'est écrit et le contexte est vidé : rien de refusé ne reste en attente.
+    /// </summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        if (_enregistrementEnCours) return base.SaveChanges(acceptAllChangesOnSuccess);
-        var brouillons = JournalChaine.Capturer(this);
-        if (brouillons.Count == 0) return base.SaveChanges(acceptAllChangesOnSuccess);
-        return DansTransaction(() =>
+        => Proteger(() =>
         {
-            var n = base.SaveChanges(acceptAllChangesOnSuccess);
-            JournalChaine.Ecrire(this, brouillons);
-            base.SaveChanges(acceptAllChangesOnSuccess);
-            return n;
+            var brouillons = JournalChaine.Capturer(this);
+            if (brouillons.Count == 0) return base.SaveChanges(true);
+            return DansTransaction(() =>
+            {
+                var n = base.SaveChanges(true);
+                JournalChaine.Ecrire(this, brouillons);
+                base.SaveChanges(true);
+                return n;
+            });
         });
-    }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
         => Task.FromResult(SaveChanges(acceptAllChangesOnSuccess));
@@ -68,27 +72,41 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     /// <summary>Écrit des lignes de journal qui ne correspondent à aucun changement d'entité (connexion, export…).</summary>
     internal void Journaliser(params BrouillonJournal[] brouillons)
     {
+        ChangeTracker.DetectChanges();
+        if (ChangeTracker.Entries().Any(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
+            throw new ErreurMetier("Des modifications non enregistrées sont en attente : enregistrez-les ou abandonnez-les d'abord.");
         if (Identite is null) Droits.Exiger(this);
-        DansTransaction(() =>
+        Proteger(() => DansTransaction(() =>
         {
             JournalChaine.Ecrire(this, brouillons);
             return base.SaveChanges(true);
-        });
+        }));
+    }
+
+    private int Proteger(Func<int> travail)
+    {
+        try { return travail(); }
+        catch
+        {
+            ChangeTracker.Clear();
+            throw;
+        }
     }
 
     private int DansTransaction(Func<int> travail)
     {
         var transaction = Database.CurrentTransaction is null ? Database.BeginTransaction() : null;
-        _enregistrementEnCours = true;
         try
         {
             var n = travail();
-            transaction?.Commit();
+            if (transaction is null) return n;
+            transaction.Commit();
+            // Repère mis à jour seulement quand la transaction est la nôtre et validée (sinon à l'écriture suivante).
+            if (Ancre is not null && JournalChaine.Dernier(this) is { } dernier) Ancre.Ecrire(dernier.Id, dernier.Empreinte);
             return n;
         }
         finally
         {
-            _enregistrementEnCours = false;
             transaction?.Dispose();
         }
     }
@@ -105,7 +123,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     {
         var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlite($"Data Source={cheminFichier}");
         Configurer(b);
-        return new SigemasContext(b.Options);
+        return new SigemasContext(b.Options) { Ancre = new AncreFichier(cheminFichier + ".ancre") };
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

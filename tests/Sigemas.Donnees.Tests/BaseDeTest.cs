@@ -33,8 +33,10 @@ public abstract class BaseDeTest : IDisposable
     {
         var b = new DbContextOptionsBuilder<SigemasContext>().UseSqlite(_connexion);
         SigemasContext.Configurer(b);
-        return new SigemasContext(b.Options);
+        return new SigemasContext(b.Options) { Ancre = _ancre };
     }
+
+    private readonly AncreMemoire _ancre = new();
 
     private void CreerUtilisateurs()
     {
