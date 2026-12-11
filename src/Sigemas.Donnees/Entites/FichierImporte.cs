@@ -1,6 +1,6 @@
 namespace Sigemas.Donnees.Entites;
 
-public enum TypeImport { Budget, Solde }
+public enum TypeImport { Budget, Solde, Paquet }
 
 /// <summary>Fichier importé pour un EPN (CI-07 : empreinte SHA-256), conservé avec son contenu pour le contrôle.</summary>
 public class FichierImporte : IAppartientAExercice
