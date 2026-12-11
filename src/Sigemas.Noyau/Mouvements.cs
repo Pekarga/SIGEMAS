@@ -32,3 +32,36 @@ public sealed record ResultatMouvement(Mouvement Mouvement, Ventilation Rappel, 
 {
     public Ventilation Total => Rappel + Encours;
 }
+
+/// <summary>Indemnité mensuelle figurant sur le bulletin (compte du personnel permanent).</summary>
+public sealed record IndemniteMensuelle(string CodeCompte, decimal Montant);
+
+/// <summary>
+/// Arrivée ou départ d'un agent avec toute sa rémunération : recrutement de fonctionnaire, transfert de solde,
+/// retraite, décès, mise à disposition.
+/// </summary>
+public sealed record SituationAgent(
+    TypeMouvement Type, Sens Sens, DateOnly DateEffet,
+    Categorie Categorie, Bulletin Bulletin, IReadOnlyList<IndemniteMensuelle> Indemnites)
+    : Mouvement(Type, Sens, DateEffet);
+
+/// <summary>Périodicité de versement d'une prime ou indemnité.</summary>
+public enum Periodicite { Mensuelle, Trimestrielle }
+
+/// <summary>Changement du montant d'une prime ou indemnité (primes par thème, spécialité médicale).</summary>
+public sealed record VariationIndemnite(
+    TypeMouvement Type, Sens Sens, DateOnly DateEffet,
+    CleCompte Compte, decimal AncienMontant, decimal NouveauMontant, Periodicite Periodicite)
+    : Mouvement(Type, Sens, DateEffet);
+
+/// <summary>Période budgétaire d'un montant forfaitaire.</summary>
+public enum Periode { Rappel, Encours }
+
+/// <summary>
+/// Montant saisi tel quel : capital décès, frais d'obsèques, arriérés, régularisations, prime exceptionnelle,
+/// avantages hors bulletin, mesures ponctuelles de N.
+/// </summary>
+public sealed record MontantForfaitaire(
+    TypeMouvement Type, Sens Sens, DateOnly DateEffet,
+    CleCompte Compte, decimal Montant, Periode Periode)
+    : Mouvement(Type, Sens, DateEffet);
