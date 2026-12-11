@@ -1,6 +1,6 @@
 # SIGEMAS : cahier des charges
 
-> Copie au 2026-12-11 du document de référence : https://claude.ai/artifact/Nmw4cPnTxpQMt1AMvJbwkZ
+> Copie au 2026-12-11 (section 7 ajoutée) du document de référence : https://claude.ai/artifact/Nmw4cPnTxpQMt1AMvJbwkZ
 > En cas d'écart, le document en ligne fait foi.
 
 SIGEMAS est une application Windows qui permet aux chargés d'étude de la Direction du Contrôle Budgétaire de projeter la masse salariale N+1 des quelque 143 EPN, de la saisie des mouvements jusqu'à la fiche budgétaire, la synthèse par ministère et le respect du cadrage, sans liens Excel ni copier-coller.
@@ -89,7 +89,45 @@ Chaque état s'exporte en Excel et en PDF, avec l'en-tête du Ministère et de l
 - **Sauvegarde** : sauvegarde quotidienne de la base et export complet d'une campagne à la clôture.
 - **Montants** : en FCFA, arrondis à l'unité, séparateur de milliers par espace.
 
-## 7. Hypothèses retenues et points à confirmer
+## 7. Contrôles internes et piste d'audit
+
+SIGEMAS contrôle chaque donnée au moment où elle entre et garde la trace de chaque action, pour qu'un contrôleur puisse refaire n'importe quel montant d'une fiche jusqu'à sa pièce justificative. Un contrôle **bloquant** empêche d'enregistrer ou de valider ; une **alerte** laisse passer mais exige un commentaire avant validation de la fiche. Les seuils cités sont des paramètres de campagne (M2).
+
+### 7.1 Contrôles de cohérence
+
+| N° | Étape | Contrôle | Type |
+| --- | --- | --- | --- |
+| CI-01 | Saisie | Champs obligatoires renseignés (matricule, type, date d'effet, indices ou montants) ; date d'effet antérieure à la date de fin et comprise dans N ou N+1 | Bloquant |
+| CI-02 | Saisie | Indice présent dans la grille de la catégorie et du grade ; pour un glissement ou un avancement, nouvel indice supérieur à l'ancien | Bloquant |
+| CI-03 | Saisie | Doublon : même agent, même type de mouvement, même date d'effet | Alerte |
+| CI-04 | Saisie | Agent sorti (retraite, décès) qui reçoit une entrée après sa date de sortie | Alerte |
+| CI-05 | Saisie | Ratio d'imposition (RG-02) hors de la plage paramétrée | Alerte |
+| CI-06 | Import | Nombre de lignes et totaux par compte identiques entre le fichier et l'écran de vérification ; compte inconnu de la nomenclature rejeté | Bloquant |
+| CI-07 | Import | Fichier déjà importé (même empreinte) | Alerte |
+| CI-08 | Calcul | Somme des lignes ventilées égale au coût total recalculé du mouvement, à l'arrondi près | Bloquant |
+| CI-09 | Calcul | Équation RG-01 vérifiée pour chaque compte et pour le total de l'EPN | Bloquant |
+| CI-10 | Consolidation | Synthèse ministère égale à la somme de ses fiches EPN ; récapitulatif national égal à la somme des ministères | Bloquant |
+| CI-11 | Analyse | Variation du projet N+1 par rapport au budget actuel N au-delà du seuil (par compte ou par EPN) | Alerte |
+| CI-12 | Analyse | Écart avec le projet de la campagne précédente au-delà du seuil | Alerte |
+| CI-13 | Validation | Aucune fiche validée tant qu'il reste un contrôle bloquant, une alerte sans commentaire ou un mouvement sans pièce (RG-09) | Bloquant |
+| CI-14 | Validation | La personne qui valide une fiche n'est pas celle qui a saisi ses mouvements | Bloquant |
+| CI-15 | Paramètres | Modification d'un paramètre en cours de campagne : recalcul, liste des EPN touchés, et fiches validées concernées repassées « à revoir » | Alerte |
+
+Un état « Anomalies » liste, par EPN, les contrôles en échec et les alertes avec leur commentaire ; il s'exporte en Excel et en PDF comme les autres états.
+
+### 7.2 Piste d'audit
+
+- **Journal des actions** : chaque connexion, création, modification, annulation, validation, réouverture, import et export est enregistrée avec la date et l'heure, l'utilisateur, le poste, l'objet concerné, l'ancienne et la nouvelle valeur. Le journal est en ajout seul : aucun profil, administrateur compris, ne peut le modifier ni le purger.
+- **Pas de suppression définitive** : un mouvement retiré passe à l'état « annulé » avec un motif obligatoire et reste visible dans le détail.
+- **Remontée d'un montant** : depuis chaque case de la fiche EPN, un clic affiche les mouvements qui la composent, puis pour chacun les paramètres utilisés (point d'indice, taux, ratio) et la pièce jointe.
+- **Versions de fiche** : chaque validation fige une version numérotée. La réouverture exige un motif, et un état compare deux versions compte par compte.
+- **Paramètres datés** : chaque calcul garde la version des paramètres qui l'a produit, si bien qu'une campagne clôturée se recalcule à l'identique.
+- **Fichiers importés conservés** : copie du fichier source et de son empreinte, reliée aux lignes qu'il a créées.
+- **États identifiés** : chaque état exporté porte la date, l'utilisateur, la version de la fiche et son statut ; un PDF non validé porte la mention « Provisoire ».
+- **Revue des accès** : la liste des comptes, profils et EPN affectés s'exporte pour revue ; un compte est désactivé, jamais supprimé.
+- **Consultation du journal** : écran filtrable par EPN, utilisateur, période et type d'action, exportable en Excel, ouvert au chef d'équipe et à l'administrateur.
+
+## 8. Hypothèses retenues et points à confirmer
 
 - Base partagée en réseau plutôt que poste unique. Combien de chargés d'étude et d'équipes en tout ? Un serveur est-il disponible à la DCB ?
 - Retraites et décès : seuls les départs de l'année N sont comptés, sur 12 mois, comme aujourd'hui. Faut-il aussi les départs en cours d'année N+1 ?
@@ -97,3 +135,8 @@ Chaque état s'exporte en Excel et en PDF, avec l'en-tête du Ministère et de l
 - Données de la Solde : arrivent-elles aussi en Excel ou en PDF, et sous quelle forme exacte ? Un exemple de fichier SIGOBE et de fichier Solde est nécessaire pour concevoir l'import.
 - Liste des EPN : faut-il reprendre la liste des 143 EPN du récapitulatif actuel avec leur section, programme et type ?
 - Profils : le chef d'équipe valide-t-il les fiches, ou chaque chargé d'étude est-il seul responsable ?
+- Seuils d'alerte (CI-05, CI-11, CI-12) : hypothèse de 10 % de variation et d'une plage de ratio d'imposition de 0 à 35 %. Quelles valeurs la DCB retient-elle ?
+- Profil contrôle : faut-il un profil en lecture seule (contrôle interne, Inspection, Cour des comptes) qui consulte fiches, états et journal sans rien modifier ?
+- Séparation saisie et validation (CI-14) : applicable seulement si le chef d'équipe valide ; dans le cas contraire, la règle devient une alerte.
+
+Décisions d'ABDEL du 11/12/2026 : base locale SQLite sur chaque poste, consolidation par paquets d'échange (ADR-002) ; primes trimestrielles en fractions de trimestre ; les mouvements sans pièce ne comptent pas dans la fiche.
