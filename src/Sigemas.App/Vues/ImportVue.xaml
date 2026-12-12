@@ -32,6 +32,11 @@
         <StackPanel DockPanel.Dock="Bottom">
             <GroupBox Header="Prime d'intéressement (ressources propres recouvrées)" Margin="0,8,0,0">
                 <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Taux de l'EPN (%, vide si pas de droit) : " VerticalAlignment="Center" />
+                        <TextBox Text="{Binding TauxInteressement, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                        <Button Content="Enregistrer le taux" Command="{Binding EnregistrerTauxInteressementCommand}" Margin="6,0,0,0" />
+                    </StackPanel>
                     <TextBlock Text="{Binding Interessement}" TextWrapping="Wrap" />
                     <Button Content="Reporter la prime dans la fiche (compte 665950)" Command="{Binding ReporterInteressementCommand}"
                             HorizontalAlignment="Left" Margin="0,4,0,0" />

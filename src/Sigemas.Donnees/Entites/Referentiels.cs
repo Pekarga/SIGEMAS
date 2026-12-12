@@ -38,6 +38,9 @@ public class Epn : IAppartientAExercice
     public int SectionId { get; set; }
     public int? ProgrammeId { get; set; }
     public string? ChargeEtude { get; set; }
+
+    /// <summary>Taux de la prime d'intéressement (fraction des recettes recouvrées) ; null si l'EPN n'y a pas droit. Saisi par le chargé d'étude.</summary>
+    public decimal? TauxInteressement { get; set; }
 }
 
 /// <summary>Compte de la nomenclature budgétaire, identifié par (Code, Population).</summary>

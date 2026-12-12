@@ -60,6 +60,9 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// <summary>Prime d'intéressement estimée sur les recettes recouvrées (compte 665950).</summary>
     [ObservableProperty] private string? _interessement;
 
+    /// <summary>Taux de la prime d'intéressement de l'EPN en pourcentage ; vide si l'EPN n'y a pas droit.</summary>
+    [ObservableProperty] private string _tauxInteressement = "";
+
     public static string LibelleType(TypeImport t) => t switch
     {
         TypeImport.Budget => "Budget voté, actuel et exécution (SIGOBE)",
@@ -71,6 +74,13 @@ public sealed partial class ImportViewModel : ViewModelBase
     {
         using var db = _fabrique.Ouvrir();
         var e = new ServiceInteressement(db).Estimer(_exerciceId, _epnId);
+        TauxInteressement = e.Taux is decimal t ? (t * 100m).ToString("0.##", Format.Fr) : "";
+        if (e.N is { } recN && e.Taux is null)
+        {
+            Interessement = $"Recouvré {recN.Annee} estimé au 31/12/{recN.Annee} : {Format.Montant(e.EstimationFinN ?? 0m)}. "
+                + "Indiquez le taux de la prime d'intéressement si l'EPN y a droit.";
+            return;
+        }
         if (e.N is not { } n || e.Prime is not decimal prime)
         {
             Interessement = $"Importez la situation des recettes {e.ExerciceN} (et {e.ExerciceN - 1} pour mémoire) pour estimer la prime d'intéressement.";
@@ -79,8 +89,19 @@ public sealed partial class ImportViewModel : ViewModelBase
         Interessement = string.Join(Environment.NewLine,
             e.NMoins1 is { } r1 ? $"Recouvré {r1.Annee} : {Format.Montant(r1.Recouvre)}" : $"Recettes {e.ExerciceN - 1} non importées.",
             $"Recouvré {n.Annee} au {n.DateComptable.ToString("dd/MM/yyyy", Format.Fr)} : {Format.Montant(n.Recouvre)}, soit {Format.Montant(e.EstimationFinN ?? 0m)} au 31/12/{n.Annee}",
-            $"Prime estimée ({(e.Taux * 100).ToString("0.##", Format.Fr)} %) : {Format.Montant(prime)} ; projet actuel du compte {ServiceInteressement.Compte} : {Format.Montant(e.ProjetActuel)}");
+            $"Prime estimée ({((e.Taux ?? 0m) * 100).ToString("0.##", Format.Fr)} %) : {Format.Montant(prime)} ; projet actuel du compte {ServiceInteressement.Compte} : {Format.Montant(e.ProjetActuel)}");
     }
+
+    /// <summary>Le chargé d'étude indique le taux de l'EPN (vide : pas de droit à la prime).</summary>
+    [RelayCommand]
+    private void EnregistrerTauxInteressement() => Executer(() =>
+    {
+        Information = null;
+        decimal? taux = string.IsNullOrWhiteSpace(TauxInteressement) ? null : Format.ExigerMontant(TauxInteressement, "Taux d'intéressement") / 100m;
+        using (var db = _fabrique.Ouvrir()) new ServiceInteressement(db).DefinirTaux(_exerciceId, _epnId, taux);
+        ChargerInteressement();
+        Information = taux is null ? "L'EPN n'a pas droit à la prime d'intéressement." : $"Taux d'intéressement de l'EPN : {TauxInteressement} %.";
+    });
 
     /// <summary>Porte le projet du compte 665950 à la prime estimée (mouvement validé, justifié par le calcul).</summary>
     [RelayCommand]

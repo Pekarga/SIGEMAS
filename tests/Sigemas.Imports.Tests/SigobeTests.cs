@@ -59,10 +59,10 @@ public class SigobeTests : BaseDeTest
     }
 
     [Fact]
-    public void ParDefaut_Annexe_ExecutionSurLesLiquidationsVisees()
+    public void ParDefaut_Annexe_ExecutionSurLesEngagementsVises()
     {
         var d = Correspondances.ParDefaut(TypeImport.Budget, Annexe());
-        Assert.Equal((1, 2, 6), (d[Donnee.Vote], d[Donnee.Actuel], d[Donnee.Execution]));
+        Assert.Equal((1, 2, 4), (d[Donnee.Vote], d[Donnee.Actuel], d[Donnee.Execution]));
     }
 
     private AnalyseImport Analyser(string codeEpn, byte[] pdf, string nom = "annexe.pdf", int moisReference = 6)
@@ -190,6 +190,7 @@ public class RecettesTests : BaseDeTest
         using (var db = NouveauContexte())
         {
             new ServiceBudget(db).EnregistrerLigne(c, e, CleCompte.Permanent("665950"), 0m, 30_698_850m, 0m, 0m, 0m, null);
+            new ServiceInteressement(db).DefinirTaux(c, e, 0.15m);
             foreach (var fichier in new[] { RecettesCompletes("2026", "11/12/2026"), RecettesCompletes("2025", "31/12/2025", 0.9m) })
             {
                 var s = new ServiceImports(db);
@@ -225,5 +226,47 @@ public class RecettesTests : BaseDeTest
         Assert.Null(new ServiceInteressement(db).Estimer(c, e).Prime);
         Assert.Equal("Importez d'abord la situation des recettes 2026 pour estimer la prime d'intéressement.",
             Assert.Throws<ErreurMetier>(() => new ServiceInteressement(db).Reporter(c, e)).Message);
+    }
+
+    [Fact]
+    public void Interessement_SansTauxDeLEpn_PasDePrimeEtReportRefuse()
+    {
+        var (c, e) = Preparer();
+        using (var db = NouveauContexte())
+        {
+            var fichier = RecettesCompletes("2026", "11/12/2026");
+            var s = new ServiceImports(db);
+            s.Integrer(c, e, s.Analyser(c, e, TypeImport.Recettes, "r.pdf", fichier, null, Recouvre), fichier, null, Recouvre);
+        }
+        using var v = NouveauContexte();
+        var est = new ServiceInteressement(v).Estimer(c, e);
+        Assert.Null(est.Taux);
+        Assert.Null(est.Prime);
+        Assert.Equal(574_810_612m, est.EstimationFinN);
+        Assert.Equal("L'EPN n'a pas de taux de prime d'intéressement : le chargé d'étude l'indique si l'EPN y a droit.",
+            Assert.Throws<ErreurMetier>(() => new ServiceInteressement(v).Reporter(c, e)).Message);
+    }
+
+    [Theory]
+    [InlineData(-0.01)]
+    [InlineData(1.01)]
+    public void DefinirTaux_HorsBornes_Refuse(decimal taux)
+    {
+        var (c, e) = Preparer();
+        using var db = NouveauContexte();
+        Assert.Equal("Le taux d'intéressement doit être compris entre 0 et 100 %.",
+            Assert.Throws<ErreurMetier>(() => new ServiceInteressement(db).DefinirTaux(c, e, taux)).Message);
+    }
+
+    [Fact]
+    public void DefinirTaux_ReprisALOuvertureDeLExerciceSuivant()
+    {
+        var (c, e) = Preparer();
+        using (var db = NouveauContexte()) new ServiceInteressement(db).DefinirTaux(c, e, 0.12m);
+        using var v = NouveauContexte();
+        var suivant = new ServiceExercice(v).Ouvrir(2028).Id;
+        Assert.Equal(0.12m, v.Epns.Single(x => x.ExerciceId == suivant).TauxInteressement);
+        new ServiceInteressement(v).DefinirTaux(c, e, null);
+        Assert.Null(v.Epns.Single(x => x.Id == e).TauxInteressement);
     }
 }

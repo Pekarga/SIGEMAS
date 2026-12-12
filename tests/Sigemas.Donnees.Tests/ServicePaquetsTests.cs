@@ -30,6 +30,7 @@ public class ServicePaquetsTests : BaseDeTest
         new ServiceBudget(db).EnregistrerLigne(c, e, CleCompte.Permanent("661100"), 900m, 1_000_000m, 400m, 0m, 0m, null);
         new ServiceBudget(db).EnregistrerHistorique(c, e, [(2025, 10m, 4m)]);
         new ServiceBudget(db).EnregistrerComplement(c, e, "Évènements", "Commentaire", "Repris");
+        new ServiceInteressement(db).DefinirTaux(c, e, 0.12m);
         using var aya = NouveauContexte("aya");
         var s = new ServiceMouvements(aya);
         var m = s.Ajouter(c, e, AgentDe(e), MouvementsTests.Glissement);
@@ -69,6 +70,7 @@ public class ServicePaquetsTests : BaseDeTest
         Assert.Equal(projet, new ServiceFiche(db2).Calculer(c2, e2).Fiche.TotalGeneral.Projet);
         Assert.Equal([1, 2, 3], db2.Pieces.Single().Contenu);
         Assert.Equal("Repris", db2.ComplementsFiche.Single().PriseEnCompte);
+        Assert.Equal(0.12m, db2.Epns.Single(x => x.Id == e2).TauxInteressement);
         Assert.Equal(1, db2.ExecutionsAnterieures.Count());
         var auteur = db2.Utilisateurs.Single(u => u.Id == db2.Mouvements.First().CreePar);
         Assert.Equal(("aya", false), (auteur.Identifiant, auteur.Actif)); // compte inconnu du poste : créé désactivé

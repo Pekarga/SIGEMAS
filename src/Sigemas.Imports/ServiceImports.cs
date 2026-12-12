@@ -35,7 +35,7 @@ public static class Correspondances
     /// <remarks>Situation d'exécution annexe SIGOBE : exécution = liquidations visées par le contrôle financier.</remarks>
     public static IReadOnlyDictionary<Donnee, int> ParDefaut(TypeImport type, TableauLu tableau)
         => type == TypeImport.Budget && tableau.Modele == ModeleFichier.SigobeAnnexe
-            ? new Dictionary<Donnee, int> { [Donnee.Vote] = 1, [Donnee.Actuel] = 2, [Donnee.Execution] = 6 }
+            ? new Dictionary<Donnee, int> { [Donnee.Vote] = 1, [Donnee.Actuel] = 2, [Donnee.Execution] = 4 }
             : ParDefaut(type, tableau.EstPdf);
 
     public static string Libelle(Donnee d) => d switch

@@ -14,7 +14,6 @@ public sealed record ParametresExercice(
     decimal SeuilVariation = 0.10m,
     decimal RatioMin = 0m,
     decimal RatioMax = 0.35m,
-    decimal TauxInteressement = 0.15m,
     int MoisReference = 6,
     decimal TauxCnpsSalarie = 0.063m,
     decimal TauxCnpsRetraite = 0.077m,

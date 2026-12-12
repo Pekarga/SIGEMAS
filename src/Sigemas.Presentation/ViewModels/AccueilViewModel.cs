@@ -55,9 +55,6 @@ public sealed partial class AccueilViewModel : ViewModelBase
     public IReadOnlyList<int> MoisReferencePossibles { get; } = [5, 6];
     [ObservableProperty] private int _moisReference = 6;
 
-    /// <summary>Taux de la prime d'intéressement en pourcentage des recettes recouvrées.</summary>
-    [ObservableProperty] private decimal _tauxInteressement = 15m;
-
     public bool EnModification => EpnEnModification is not null;
     public string TitreFormulaire => EpnEnModification is { } e ? $"Modifier l'EPN {e.Code}" : "Ajouter un EPN";
 
@@ -65,7 +62,6 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         ChargerEpns();
         MoisReference = value?.Parametres.MoisReference ?? 6;
-        TauxInteressement = (value?.Parametres.TauxInteressement ?? 0.15m) * 100m;
         Syntheses = value is null || _fabrique.Session is null ? null : new SynthesesViewModel(_fabrique, Dialogues, value.Id);
         Comparaison = value is null || _fabrique.Session is null ? null : new ComparaisonViewModel(_fabrique, Dialogues, value.Id);
     }
@@ -236,14 +232,13 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Information = $"Exercice {n1} clôturé : {figees} fiche(s) figée(s).";
     });
 
-    /// <summary>Administrateur : mois de référence de l'exécution et taux d'intéressement de l'exercice choisi (CI-15 : les fiches validées passent à revoir).</summary>
+    /// <summary>Administrateur : mois de référence de l'exécution de l'exercice choisi (CI-15 : les fiches validées passent à revoir).</summary>
     [RelayCommand]
     private void EnregistrerParametres() => Executer(() =>
     {
         Information = null;
         if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
         if (!MoisReferencePossibles.Contains(MoisReference)) throw new ErreurMetier("Le mois de référence doit être mai (5) ou juin (6).");
-        if (TauxInteressement is < 0m or > 100m) throw new ErreurMetier("Le taux d'intéressement doit être compris entre 0 et 100 %.");
         var id = ExerciceChoisi.Id;
         IReadOnlyList<string> aRevoir;
         ParametresExercice p;
@@ -251,12 +246,12 @@ public sealed partial class AccueilViewModel : ViewModelBase
         {
             p = db.Exercices.AsNoTracking().Single(x => x.Id == id).Parametres with
             {
-                MoisReference = MoisReference, TauxInteressement = TauxInteressement / 100m,
+                MoisReference = MoisReference,
             };
             aRevoir = new ServiceExercice(db).ModifierParametres(id, p);
         }
         ChargerExercices(id);
-        Information = string.Create(Format.Fr, $"Paramètres de l'exercice {p.ExerciceN1} enregistrés : exécution au {p.FinMoisReference:dd/MM/yyyy}, intéressement {TauxInteressement:0.##} %.")
+        Information = string.Create(Format.Fr, $"Paramètres de l'exercice {p.ExerciceN1} enregistrés : exécution au {p.FinMoisReference:dd/MM/yyyy}.")
             + (aRevoir.Count == 0 ? "" : $" Fiches à revoir : {string.Join(", ", aRevoir)}.");
     });
 }

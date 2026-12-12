@@ -12,12 +12,12 @@ namespace Sigemas.Donnees.Services;
 public sealed record RecettesAnnee(int Annee, DateOnly DateComptable, decimal Recouvre);
 
 /// <param name="ProjetActuel">Projet actuel du compte 665950 (toutes populations), avant report de la prime.</param>
-public sealed record EstimationInteressement(int ExerciceN, decimal Taux, RecettesAnnee? NMoins1, RecettesAnnee? N, decimal? EstimationFinN, decimal? Prime,
+public sealed record EstimationInteressement(int ExerciceN, decimal? Taux, RecettesAnnee? NMoins1, RecettesAnnee? N, decimal? EstimationFinN, decimal? Prime,
     decimal ProjetActuel);
 
 /// <summary>
 /// Prime d'intéressement (compte 665950) estimée sur les ressources propres recouvrées : situation des recettes de N extrapolée au 31/12/N,
-/// multipliée par le taux de l'exercice ; N-1 sert de référence. Le report dans la fiche passe par un mouvement validé, justifié par le calcul.
+/// multipliée par le taux propre à l'EPN ; N-1 sert de référence. Le report dans la fiche passe par un mouvement validé, justifié par le calcul.
 /// </summary>
 public sealed class ServiceInteressement(SigemasContext db)
 {
@@ -36,16 +36,30 @@ public sealed class ServiceInteressement(SigemasContext db)
             ? new RecettesAnnee(a, f.DateComptable ?? new DateOnly(a, 12, 31), f.Montant!.Value) : null;
         var recN = Annee(n);
         var estimation = recN is null ? (decimal?)null : PrimeInteressement.EstimerFinExercice(recN.DateComptable, recN.Recouvre);
-        var taux = exercice.Parametres.TauxInteressement;
+        var taux = db.Epns.AsNoTracking().Where(x => x.Id == epnId).Select(x => x.TauxInteressement).Single();
         var projet = ProjetDuCompte(exerciceId, epnId);
         return new EstimationInteressement(n, taux, Annee(n - 1), recN, estimation,
-            estimation is decimal e ? PrimeInteressement.Prime(e, taux) : null, projet);
+            estimation is decimal e && taux is decimal t ? PrimeInteressement.Prime(e, t) : null, projet);
+    }
+
+    /// <summary>Le chargé d'étude indique le taux de l'EPN (fraction, 0,15 pour 15 %) ou null si l'EPN n'a pas droit à la prime.</summary>
+    public void DefinirTaux(int exerciceId, int epnId, decimal? taux)
+    {
+        Droits.ExigerSaisie(db, epnId);
+        if (taux is < 0m or > 1m) throw new ErreurMetier("Le taux d'intéressement doit être compris entre 0 et 100 %.");
+        var epn = db.Epns.Single(x => x.Id == epnId && x.ExerciceId == exerciceId);
+        epn.TauxInteressement = taux;
+        db.SaveChanges();
     }
 
     /// <summary>Porte le projet du compte 665950 au montant de la prime estimée ; remplace un report précédent.</summary>
     public decimal Reporter(int exerciceId, int epnId)
     {
         var estimation = Estimer(exerciceId, epnId);
+        if (estimation.N is null)
+            throw new ErreurMetier($"Importez d'abord la situation des recettes {estimation.ExerciceN} pour estimer la prime d'intéressement.");
+        if (estimation.Taux is null)
+            throw new ErreurMetier("L'EPN n'a pas de taux de prime d'intéressement : le chargé d'étude l'indique si l'EPN y a droit.");
         if (estimation.Prime is not decimal prime || estimation.N is not { } recN)
             throw new ErreurMetier($"Importez d'abord la situation des recettes {estimation.ExerciceN} pour estimer la prime d'intéressement.");
         var n1 = estimation.ExerciceN + 1;

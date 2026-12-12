@@ -26,7 +26,7 @@ internal sealed record ContenuPaquet(
     List<JournalPaquet> Journal);
 
 internal sealed record EpnPaquet(string Code, string Sigle, string Nom, TypeEpn Type, string CodeSection, string LibelleSection,
-    string? CodeProgramme, string? LibelleProgramme, string? ChargeEtude);
+    string? CodeProgramme, string? LibelleProgramme, string? ChargeEtude, decimal? TauxInteressement = null);
 
 internal sealed record AgentPaquet(int Id, string Matricule, string Nom, string? Emploi, Categorie Categorie, int Indice,
     decimal SoldeBase, decimal Its, decimal BrutImposable, List<IndemniteMensuelle> Indemnites);

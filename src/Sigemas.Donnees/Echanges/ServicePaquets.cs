@@ -40,7 +40,7 @@ public sealed class ServicePaquets(SigemasContext db)
         string Qui(int id) => utilisateurs.GetValueOrDefault(id, "inconnu");
 
         var contenu = new ContenuPaquet(
-            new EpnPaquet(e.Code, e.Sigle, e.Nom, e.Type, section.Code, section.Libelle, programme?.Code, programme?.Libelle, e.ChargeEtude),
+            new EpnPaquet(e.Code, e.Sigle, e.Nom, e.Type, section.Code, section.Libelle, programme?.Code, programme?.Libelle, e.ChargeEtude, e.TauxInteressement),
             db.Agents.AsNoTracking().Where(a => a.EpnId == epnId).OrderBy(a => a.Id).AsEnumerable()
                 .Select(a => new AgentPaquet(a.Id, a.Matricule, a.Nom, a.Emploi, a.Categorie, a.Indice, a.SoldeBase, a.Its, a.BrutImposable, a.Indemnites)).ToList(),
             db.FichiersImportes.AsNoTracking().Where(f => f.ExerciceId == exerciceId && f.EpnId == epnId && f.Type != TypeImport.Paquet).OrderBy(f => f.Id).AsEnumerable()
@@ -202,7 +202,7 @@ public sealed class ServicePaquets(SigemasContext db)
             programmeId = programme.Id;
         }
         epn ??= db.Epns.Add(new Epn { ExerciceId = exerciceId, Code = p.Code, Sigle = p.Sigle, Nom = p.Nom }).Entity;
-        (epn.Sigle, epn.Nom, epn.Type, epn.SectionId, epn.ProgrammeId, epn.ChargeEtude) = (p.Sigle, p.Nom, p.Type, section.Id, programmeId, p.ChargeEtude);
+        (epn.Sigle, epn.Nom, epn.Type, epn.SectionId, epn.ProgrammeId, epn.ChargeEtude, epn.TauxInteressement) = (p.Sigle, p.Nom, p.Type, section.Id, programmeId, p.ChargeEtude, p.TauxInteressement);
         db.SaveChanges();
         return epn;
     }
