@@ -2,8 +2,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Sigemas.Presentation.ViewModels;assembly=Sigemas.Presentation"
-             xmlns:v="clr-namespace:Sigemas.App.Vues">
+             xmlns:v="clr-namespace:Sigemas.App.Vues"
+             xmlns:local="clr-namespace:Sigemas.App">
     <Application.Resources>
+        <local:LibelleProfil x:Key="LibelleProfil" />
         <Style TargetType="Button">
             <Setter Property="Padding" Value="12,4" />
             <Setter Property="Margin" Value="0,0,8,0" />

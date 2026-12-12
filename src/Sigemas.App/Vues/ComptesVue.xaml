@@ -19,7 +19,7 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Identifiant" Binding="{Binding Identifiant}" />
                     <DataGridTextColumn Header="Nom" Binding="{Binding NomComplet}" />
-                    <DataGridTextColumn Header="Profil" Binding="{Binding Profil}" />
+                    <DataGridTextColumn Header="Profil" Binding="{Binding Profil, Converter={StaticResource LibelleProfil}}" />
                     <DataGridTextColumn Header="Chef d'équipe" Binding="{Binding ChefEquipe}" />
                     <DataGridTextColumn Header="EPN affectés" Binding="{Binding Epn.Count}" />
                     <DataGridCheckBoxColumn Header="Actif" Binding="{Binding Actif}" />
@@ -51,7 +51,8 @@
                         <StackPanel Margin="4">
                             <TextBlock Text="Identifiant" /><TextBox Text="{Binding NouvelIdentifiant, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />
                             <TextBlock Text="Nom complet" /><TextBox Text="{Binding NouveauNom, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />
-                            <TextBlock Text="Profil" /><ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding NouveauProfil}" Margin="0,2,0,6" />
+                            <TextBlock Text="Profil" /><ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding NouveauProfil}" Margin="0,2,0,6">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
                             <TextBlock Text="Chef d'équipe (chargé d'étude)" />
                             <ComboBox ItemsSource="{Binding Chefs}" SelectedItem="{Binding NouveauChef}" DisplayMemberPath="NomComplet" Margin="0,2,0,6" />
                             <TextBlock Text="Mot de passe initial (8 caractères au moins)" /><TextBox Text="{Binding NouveauMotDePasse, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />

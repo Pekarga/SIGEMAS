@@ -103,15 +103,15 @@ public sealed class ServicePaquets(SigemasContext db)
             throw new ErreurMetier($"La fiche de {contenu.Epn.Code} est validée sur ce poste : rouvrez-la avant d'importer un paquet.");
 
         // Consolidation sur le poste du chef d'équipe : il crée l'EPN d'un membre de son équipe à la réception du paquet.
-        var peutCreer = session.PeutAdministrer || session.PeutValider(contenu.Epn.Code);
+        var peutCreer = session.GereLePoste;
         if (existant is null && !peutCreer)
-            throw new ErreurMetier($"L'EPN {contenu.Epn.Code} n'existe pas sur ce poste pour l'exercice {manifeste.ExerciceN1} : seul l'administrateur ou le chef d'équipe peut le créer par un paquet.");
+            throw new ErreurMetier($"L'EPN {contenu.Epn.Code} n'existe pas sur ce poste pour l'exercice {manifeste.ExerciceN1} : seul le chef d'équipe peut le créer par un paquet.");
         var validationReconnue = session.PeutValider(contenu.Epn.Code);
 
         using var transaction = db.Database.BeginTransaction();
         try
         {
-            var epn = session.PeutAdministrer || existant is null ? Epn(c, contenu.Epn, existant) : existant;
+            var epn = session.GereLePoste || existant is null ? Epn(c, contenu.Epn, existant) : existant;
             Vider(c, epn.Id);
 
             var agents = contenu.Agents.ToDictionary(a => a.Id, a => new Agent

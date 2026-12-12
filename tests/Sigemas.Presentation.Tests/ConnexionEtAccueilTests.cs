@@ -1,3 +1,4 @@
+using Sigemas.Donnees.Entites;
 using Sigemas.Donnees.Securite;
 using Sigemas.Presentation.ViewModels;
 
@@ -6,29 +7,36 @@ namespace Sigemas.Presentation.Tests;
 public class DemarrageTests() : BaseEcran(avecDonnees: false)
 {
     [Fact]
-    public void Demarrage_BaseVide_DemandePremierAdministrateur()
-        => Assert.True(new ConnexionViewModel(Fabrique()).PremierLancement);
+    public void Demarrage_BaseVide_DemandeLePremierCompte()
+    {
+        var vm = new ConnexionViewModel(Fabrique());
+        Assert.True(vm.PremierLancement);
+        Assert.Equal([Profil.ChargeEtude, Profil.ChefEquipe], vm.Profils);
+        Assert.Equal(Profil.ChargeEtude, vm.ProfilChoisi);
+    }
 
     [Fact]
-    public void CreerAdministrateur_MotsDePasseDifferents_Erreur()
+    public void CreerPremierCompte_MotsDePasseDifferents_Erreur()
     {
         var vm = new ConnexionViewModel(Fabrique())
-        { Identifiant = "admin", NomComplet = "Admin", MotDePasse = "Budget2027!", Confirmation = "Budget2028!" };
-        vm.CreerAdministrateurCommand.Execute(null);
+        { Identifiant = "aya", NomComplet = "Kouassi Aya", MotDePasse = "Budget2027!", Confirmation = "Budget2028!" };
+        vm.CreerPremierCompteCommand.Execute(null);
         Assert.Equal("Les deux mots de passe diffèrent.", vm.Erreur);
         Assert.True(vm.PremierLancement);
     }
 
-    [Fact]
-    public void CreerAdministrateur_Ok_ConnecteDirectement()
+    [Theory]
+    [InlineData(Profil.ChargeEtude, false)]
+    [InlineData(Profil.ChefEquipe, true)]
+    public void CreerPremierCompte_ProfilChoisi_ConnecteDirectement(Profil profil, bool gereLePoste)
     {
         Session? session = null;
         var vm = new ConnexionViewModel(Fabrique())
-        { Identifiant = "admin", NomComplet = "Admin", MotDePasse = "Budget2027!", Confirmation = "Budget2027!" };
+        { Identifiant = "aya", NomComplet = "Kouassi Aya", MotDePasse = "Budget2027!", Confirmation = "Budget2027!", ProfilChoisi = profil };
         vm.Connecte += s => session = s;
-        vm.CreerAdministrateurCommand.Execute(null);
+        vm.CreerPremierCompteCommand.Execute(null);
         Assert.Null(vm.Erreur);
-        Assert.True(session!.PeutAdministrer);
+        Assert.Equal((profil, gereLePoste), (session!.Profil, session.GereLePoste));
     }
 }
 
@@ -62,11 +70,12 @@ public class ConnexionEtAccueilTests : BaseEcran
         var vm = new AccueilViewModel(Fabrique("aya"), Dialogues);
         Assert.Equal(2027, vm.ExerciceChoisi!.ExerciceN1);
         Assert.Equal(["INPHB"], vm.Epns.Select(e => e.Code));
-        Assert.False(vm.EstAdministrateur);
+        Assert.False(vm.EstChefEquipe);
+        Assert.Equal("Chargé d'étude", vm.LibelleProfil);
     }
 
     [Fact]
-    public void OuvrirExercice_Administrateur_AjouteLExercice()
+    public void OuvrirExercice_ChefEquipe_AjouteLExercice()
     {
         var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
         vm.OuvrirExerciceCommand.Execute(null);
@@ -76,15 +85,25 @@ public class ConnexionEtAccueilTests : BaseEcran
     }
 
     [Fact]
-    public void OuvrirExercice_ChargeEtude_Erreur()
+    public void ChargeEtude_AjouteSonEpn_EtLeVoitDansSaListe()
     {
-        var vm = new AccueilViewModel(Fabrique("aya"), Dialogues);
-        vm.OuvrirExerciceCommand.Execute(null);
-        Assert.Equal("Action réservée à l'administrateur.", vm.Erreur);
+        var vm = new AccueilViewModel(Fabrique("aya"), Dialogues)
+        { NouveauCodeSection = "335", NouveauLibelleSection = "Santé", NouveauCode = "CHU-T", NouveauNom = "CHU de Treichville" };
+        vm.AjouterEpnCommand.Execute(null);
+        Assert.Null(vm.Erreur);
+        Assert.Equal(["CHU-T", "INPHB"], vm.Epns.Select(e => e.Code).OrderBy(x => x));
     }
 
     [Fact]
-    public void AjouterEpn_Administrateur_ApparaitDansLaListe()
+    public void ChefEquipe_LibelleDuProfil()
+    {
+        var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
+        Assert.True(vm.EstChefEquipe);
+        Assert.Equal("Chef d'équipe", vm.LibelleProfil);
+    }
+
+    [Fact]
+    public void AjouterEpn_ChefEquipe_ApparaitDansLaListe()
     {
         var vm = new AccueilViewModel(Fabrique("admin"), Dialogues)
         { NouveauCodeSection = "313", NouveauLibelleSection = "Santé", NouveauCode = "CHU-T", NouveauNom = "CHU de Treichville" };

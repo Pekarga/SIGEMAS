@@ -10,7 +10,7 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Presentation.ViewModels;
 
-/// <summary>Choix de l'exercice et de l'EPN ; pour l'administrateur : ouverture d'exercice, ajout, modification et suppression d'EPN.</summary>
+/// <summary>Choix de l'exercice et de l'EPN ; ouverture d'exercice, ajout, modification et suppression d'EPN.</summary>
 public sealed partial class AccueilViewModel : ViewModelBase
 {
     private readonly FabriqueContexte _fabrique;
@@ -19,12 +19,14 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         _fabrique = fabrique;
         Dialogues = dialogues;
-        EstAdministrateur = fabrique.Session?.PeutAdministrer == true;
+        EstChefEquipe = fabrique.Session?.GereLePoste == true;
         ChargerExercices(null);
     }
 
     public IDialogues Dialogues { get; }
-    public bool EstAdministrateur { get; }
+    /// <summary>Chef d'équipe : comptes, liste des EPN, clôture ; le chargé d'étude calcule ses EPN.</summary>
+    public bool EstChefEquipe { get; }
+    public string LibelleProfil => EstChefEquipe ? "Chef d'équipe" : "Chargé d'étude";
     public string Utilisateur => _fabrique.Session?.Identifiant ?? "";
     public ObservableCollection<Exercice> Exercices { get; } = [];
     public ObservableCollection<Epn> Epns { get; } = [];
@@ -160,7 +162,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         EpnOuvert?.Invoke(ExerciceChoisi, EpnChoisi);
     });
 
-    /// <summary>Administrateur : charge ou remplace une grille indiciaire depuis un classeur (contrôle CI-02).</summary>
+    /// <summary>charge ou remplace une grille indiciaire depuis un classeur (contrôle CI-02).</summary>
     [RelayCommand]
     private void ImporterGrille() => Executer(() =>
     {
@@ -180,7 +182,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Information = $"Grille « {nom.Trim()} » importée : {n} indices.";
     });
 
-    /// <summary>Administrateur : reprend la liste des EPN du tableau récapitulatif (les EPN déjà saisis sont gardés).</summary>
+    /// <summary>reprend la liste des EPN du tableau récapitulatif (les EPN déjà saisis sont gardés).</summary>
     [RelayCommand]
     private void ImporterListeEpn() => Executer(() =>
     {
@@ -255,7 +257,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
             : $"{paquets.Count} paquets importés : {codes}.";
     });
 
-    /// <summary>Administrateur (RG-11, ADR-002) : clôture l'exercice choisi après confirmation ; les fiches sont figées.</summary>
+    /// <summary>Chef d'équipe (RG-11, ADR-002) : clôture l'exercice choisi après confirmation ; les fiches sont figées.</summary>
     [RelayCommand]
     private void CloturerExercice() => Executer(() =>
     {
@@ -280,7 +282,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Information = $"Exercice {n1} clôturé : {figees} fiche(s) figée(s).";
     });
 
-    /// <summary>Administrateur : mois de référence de l'exécution de l'exercice choisi (CI-15 : les fiches validées passent à revoir).</summary>
+    /// <summary>mois de référence de l'exécution de l'exercice choisi (CI-15 : les fiches validées passent à revoir).</summary>
     [RelayCommand]
     private void EnregistrerParametres() => Executer(() =>
     {
@@ -303,13 +305,13 @@ public sealed partial class AccueilViewModel : ViewModelBase
             + (aRevoir.Count == 0 ? "" : $" Fiches à revoir : {string.Join(", ", aRevoir)}.");
     });
 
-    /// <summary>Administrateur : ouvre l'écran des comptes et affectations.</summary>
+    /// <summary>ouvre l'écran des comptes et affectations.</summary>
     public event Action? ComptesOuverts;
 
     [RelayCommand]
     private void OuvrirComptes() => Executer(() =>
     {
-        if (!EstAdministrateur) throw new ErreurMetier("Action réservée à l'administrateur.");
+        if (!EstChefEquipe) throw new ErreurMetier("Action réservée au chef d'équipe.");
         ComptesOuverts?.Invoke();
     });
 }

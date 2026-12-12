@@ -231,10 +231,10 @@ public sealed class ServiceImports(SigemasContext db)
             }
     }
 
-    /// <summary>Remplace la grille de ce nom (administrateur) ; renvoie le nombre d'indices chargés.</summary>
+    /// <summary>Remplace la grille de ce nom ; renvoie le nombre d'indices chargés.</summary>
     public int ImporterGrille(string nomGrille, string nomFichier, byte[] contenu, string? onglet)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.Exiger(db);
         if (string.IsNullOrWhiteSpace(nomGrille)) throw new ErreurMetier("Donnez un nom à la grille.");
         if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
         nomGrille = nomGrille.Trim();
@@ -252,12 +252,12 @@ public sealed class ServiceImports(SigemasContext db)
     }
 
     /// <summary>
-    /// Reprend la liste des EPN du tableau récapitulatif dans l'exercice (administrateur) : ajoute ceux qui manquent, garde ceux
+    /// Reprend la liste des EPN du tableau récapitulatif dans l'exercice (chef d'équipe) : ajoute ceux qui manquent, garde ceux
     /// déjà saisis (même code). D'autres EPN restent ajoutables à la main. Renvoie (ajoutés, déjà présents).
     /// </summary>
     public (int Ajoutes, int Corriges, int Existants) ImporterListeEpn(int exerciceId, string nomFichier, byte[] contenu)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
         var liste = LecteurListeEpn.Lire(contenu);
         var referentiels = new ServiceReferentiels(db);

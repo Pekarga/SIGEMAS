@@ -56,11 +56,12 @@ public class ReferentielsServiceTests : BaseDeTest
     }
 
     [Fact]
-    public void AjouterEpn_ChargeEtude_Refuse()
+    public void AjouterEpn_ChargeEtude_AffecteDOffice()
     {
         var c = Exercice();
-        using var db = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceReferentiels(db).AjouterEpn(c, "313", "Santé", "X", "X", "X", TypeEpn.EPA));
+        using (var db = NouveauContexte("aya")) new ServiceReferentiels(db).AjouterEpn(c, "313", "Santé", "X", "X", "X", TypeEpn.EPA);
+        using var db2 = NouveauContexte();
+        Assert.True(db2.Affectations.Any(a => a.CodeEpn == "X" && db2.Utilisateurs.Any(u => u.Id == a.UtilisateurId && u.Identifiant == "aya")));
     }
 
     [Fact]
@@ -105,11 +106,12 @@ public class EpnModificationTests : BaseDeTest
     }
 
     [Fact]
-    public void ModifierEpn_ChargeEtude_Refuse()
+    public void ModifierEpn_ChargeEtude_SonEpn_Autorise()
     {
         var (_, e) = Preparer();
-        using var db = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceReferentiels(db).ModifierEpn(e, "333", "", "INPHB", "X", "X", TypeEpn.EPA, null));
+        using (var db = NouveauContexte("aya")) new ServiceReferentiels(db).ModifierEpn(e, "333", "", "INPHB", "X", "Institut X", TypeEpn.EPA, null);
+        using var db2 = NouveauContexte();
+        Assert.Equal("Institut X", db2.Epns.Single(x => x.Id == e).Nom);
     }
 
     [Fact]

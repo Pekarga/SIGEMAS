@@ -45,7 +45,7 @@ public sealed partial class FicheViewModel : ViewModelBase
 
     public bool PeutValider { get; }
 
-    /// <summary>Ajustements et observations : chef d'équipe et administrateur seulement (§2).</summary>
+    /// <summary>Ajustements et observations : chef d'équipe seulement (§2).</summary>
     public bool PeutAjuster => PeutValider;
     public ObservableCollection<LigneHistorique> Historique { get; } = [];
 

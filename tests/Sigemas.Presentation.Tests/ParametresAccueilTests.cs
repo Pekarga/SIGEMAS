@@ -28,14 +28,14 @@ public class ParametresAccueilTests : BaseEcran
     }
 
     [Fact]
-    public void Accueil_EnregistrerParametresParUnChargeEtude_Refuse()
+    public void Accueil_EnregistrerParametresParUnChargeEtudeSurSonPoste()
     {
         var vm = new AccueilViewModel(Fabrique("aya"), Dialogues);
         vm.MoisReference = 5;
         vm.EnregistrerParametresCommand.Execute(null);
-        Assert.NotNull(vm.Erreur);
+        Assert.Null(vm.Erreur);
         using var db = Fabrique("admin").Ouvrir();
-        Assert.Equal(6, db.Exercices.Single().Parametres.MoisReference);
+        Assert.Equal(5, db.Exercices.Single().Parametres.MoisReference);
     }
 
     [Fact]

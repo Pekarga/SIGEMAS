@@ -70,7 +70,7 @@ public abstract class BaseEcran : IDisposable
 
     private void Peupler()
     {
-        using (var db = Nouveau()) new ServiceComptes(db).CreerPremierAdministrateur("admin", "Administrateur", Mdp);
+        using (var db = Nouveau()) new ServiceComptes(db).CreerPremierCompte("admin", "Administrateur", Profil.ChefEquipe, Mdp);
         var f = Fabrique("admin");
         using var a = f.Ouvrir();
         var comptes = new ServiceComptes(a);

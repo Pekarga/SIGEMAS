@@ -65,7 +65,7 @@ public sealed class ServiceSyntheses(SigemasContext db)
 
     public void EnregistrerCadrage(int exerciceId, decimal transmis, decimal mesuresNouvelles, decimal transferts, decimal additionnelles, decimal sortiesCarriere)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         var k = db.Cadrages.SingleOrDefault(x => x.ExerciceId == exerciceId);
         if (k is null) db.Cadrages.Add(k = new Cadrage { ExerciceId = exerciceId });
         (k.CadrageTransmis, k.MesuresNouvelles, k.TransfertsSolde, k.MesuresAdditionnelles, k.SortiesCarriere)

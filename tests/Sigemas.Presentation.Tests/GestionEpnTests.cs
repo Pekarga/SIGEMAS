@@ -3,7 +3,7 @@ using Sigemas.Presentation.ViewModels;
 
 namespace Sigemas.Presentation.Tests;
 
-/// <summary>L'administrateur renseigne lui-même les EPN : ajout, modification, suppression d'un EPN vide.</summary>
+/// <summary>Le chef d'équipe (ou le chargé d'étude pour ses EPN) renseigne les EPN : ajout, modification, suppression d'un EPN vide.</summary>
 public class GestionEpnTests : BaseEcran
 {
     private AccueilViewModel Admin() => new(Fabrique("admin"), Dialogues);

@@ -39,11 +39,11 @@ public sealed class ServiceJournal(SigemasContext db)
         return new ResultatVerification(true, null, nombre);
     }
 
-    /// <summary>Consultation filtrée, réservée au chef d'équipe et à l'administrateur.</summary>
+    /// <summary>Consultation filtrée, réservée au chef d'équipe.</summary>
     public IReadOnlyList<EntreeJournal> Consulter(string? codeEpn, string? utilisateur, DateTime? du, DateTime? au, ActionJournal? action)
     {
         var session = Droits.Exiger(db);
-        if (session.Profil == Profil.ChargeEtude) throw new AccesRefuse("Consultation du journal réservée au chef d'équipe et à l'administrateur.");
+        if (session.Profil == Profil.ChargeEtude) throw new AccesRefuse("Consultation du journal réservée au chef d'équipe.");
         var q = db.Journal.AsNoTracking();
         if (codeEpn is not null) q = q.Where(j => j.CodeEpn == codeEpn);
         if (utilisateur is not null) q = q.Where(j => j.Utilisateur == utilisateur);

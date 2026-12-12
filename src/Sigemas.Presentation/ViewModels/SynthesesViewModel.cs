@@ -11,7 +11,7 @@ namespace Sigemas.Presentation.ViewModels;
 /// <summary>Section proposée pour la synthèse ; Id null = toutes les sections (récapitulatif).</summary>
 public sealed record ChoixSection(int? Id, string? Code, string Libelle);
 
-/// <summary>M10 : récapitulatif des EPN et synthèse par ministère en Excel ou PDF ; cadrage de l'exercice (administrateur).</summary>
+/// <summary>M10 : récapitulatif des EPN et synthèse par ministère en Excel ou PDF ; cadrage de l'exercice (chef d'équipe).</summary>
 public sealed partial class SynthesesViewModel : ViewModelBase
 {
     private readonly FabriqueContexte _fabrique;
@@ -22,7 +22,7 @@ public sealed partial class SynthesesViewModel : ViewModelBase
     public SynthesesViewModel(FabriqueContexte fabrique, IDialogues dialogues, int exerciceId)
     {
         (_fabrique, _dialogues, _exerciceId) = (fabrique, dialogues, exerciceId);
-        PeutModifierCadrage = fabrique.Session?.PeutAdministrer == true;
+        PeutModifierCadrage = fabrique.Session?.GereLePoste == true;
         using var db = fabrique.Ouvrir();
         _exerciceN1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
         var session = fabrique.Session;

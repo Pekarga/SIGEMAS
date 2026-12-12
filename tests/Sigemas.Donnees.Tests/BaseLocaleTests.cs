@@ -1,3 +1,4 @@
+using Sigemas.Donnees.Entites;
 using Microsoft.EntityFrameworkCore;
 using Sigemas.Donnees.Seed;
 using Sigemas.Donnees.Services;
@@ -19,7 +20,7 @@ public class BaseLocaleTests : IDisposable
             db.Database.Migrate();
             ChargeurNomenclature.Initialiser(db);
             var comptes = new ServiceComptes(db);
-            comptes.CreerPremierAdministrateur("admin", "Administrateur", "Budget2027!");
+            comptes.CreerPremierCompte("admin", "Administrateur", Profil.ChefEquipe, "Budget2027!");
             db.Session = comptes.Connecter("admin", "Budget2027!", "POSTE-TEST");
             new ServiceExercice(db).Ouvrir(2027);
         }
