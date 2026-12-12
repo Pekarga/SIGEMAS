@@ -6,8 +6,11 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Imports;
 
-/// <summary>EPN (ou autre organisme) lu dans le tableau récapitulatif, avec sa section.</summary>
-public sealed record EpnListe(string CodeSection, string LibelleSection, string Code, string Sigle, string Nom);
+/// <summary>
+/// EPN (ou autre organisme) lu dans le tableau récapitulatif ou dans le référentiel des EPN, avec sa section.
+/// <paramref name="Referentiel"/> : lu dans le référentiel (code SIGOBE, nom complet), qui fait foi et corrige les EPN déjà saisis.
+/// </summary>
+public sealed record EpnListe(string CodeSection, string LibelleSection, string Code, string Sigle, string Nom, bool Referentiel = false);
 
 /// <summary>
 /// Reprise de la liste des EPN du tableau récapitulatif de la masse salariale (« Récap_Comtaire ») : en-tête de section
@@ -23,6 +26,8 @@ public static partial class LecteurListeEpn
         using var wb = new XLWorkbook(new MemoryStream(contenu));
         var liste = new List<EpnListe>();
         var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in wb.Worksheets)
+            if (LireReferentiel(f, codes) is { Count: > 0 } referentiel) return referentiel;
         foreach (var f in wb.Worksheets)
         {
             (string Code, string Libelle)? section = null;
@@ -47,6 +52,38 @@ public static partial class LecteurListeEpn
         }
         if (liste.Count == 0)
             throw new ErreurMetier("Aucun EPN trouvé : le classeur doit suivre le tableau récapitulatif (section en colonne B, EPN numérotés en colonne A).");
+        return liste;
+    }
+
+    /// <summary>
+    /// Référentiel des EPN (état SIGOBE rapproché du récapitulatif) : ligne d'en-tête « Code section », « Libellé section »,
+    /// « Code SIGOBE », « Sigle », « Nom ». Sans code SIGOBE, le code vient du sigle.
+    /// </summary>
+    private static List<EpnListe> LireReferentiel(IXLWorksheet f, HashSet<string> codes)
+    {
+        var liste = new List<EpnListe>();
+        Dictionary<string, int>? colonnes = null;
+        foreach (var ligne in f.RowsUsed())
+        {
+            if (colonnes is null)
+            {
+                var entetes = ligne.CellsUsed().ToDictionary(c => c.GetString().Trim().ToLowerInvariant(), c => c.Address.ColumnNumber);
+                if (entetes.ContainsKey("code section") && entetes.ContainsKey("sigle") && entetes.ContainsKey("nom")) colonnes = entetes;
+                continue;
+            }
+            string Lire(string entete) => colonnes.TryGetValue(entete, out var n) ? ligne.Cell(n).GetString().Trim() : "";
+            var section = Lire("code section");
+            var sigle = Lire("sigle");
+            var nom = Lire("nom");
+            if (section.Length == 0 || (sigle.Length == 0 && nom.Length == 0)) continue;
+            if (sigle.Length == 0) sigle = nom;
+            if (nom.Length == 0) nom = sigle;
+            var codeSigobe = Lire("code sigobe");
+            var racine = codeSigobe.Length > 0 ? codeSigobe : Code(sigle);
+            var code = racine;
+            for (var i = 2; !codes.Add(code); i++) code = $"{racine}-{i}";
+            liste.Add(new EpnListe(section, Lire("libellé section"), code, sigle, nom, Referentiel: true));
+        }
         return liste;
     }
 

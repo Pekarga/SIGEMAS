@@ -60,12 +60,71 @@ public class ListeEpnTests : BaseDeTest
             AjouterEpn(db, c); // INPHB déjà saisi
         }
         using (var db = NouveauContexte())
-            Assert.Equal((5, 1), new ServiceImports(db).ImporterListeEpn(c, "recap.xlsx", Recap()));
+            Assert.Equal((5, 0, 1), new ServiceImports(db).ImporterListeEpn(c, "recap.xlsx", Recap()));
         using (var db = NouveauContexte())
         {
             Assert.Equal(["ARCOP", "CEPICI", "CHU-BOUAKE", "CICG", "INPHB", "SNRC"], db.Epns.Where(e => e.ExerciceId == c).Select(e => e.Code).OrderBy(x => x).ToList());
-            Assert.Equal((0, 6), new ServiceImports(db).ImporterListeEpn(c, "recap.xlsx", Recap()));
+            Assert.Equal((0, 0, 6), new ServiceImports(db).ImporterListeEpn(c, "recap.xlsx", Recap()));
             Assert.Equal("PRIMATURE ET SERVICES RATTACHES", db.Sections.Single(s => s.Code == "108").Libelle);
+        }
+    }
+
+    /// <summary>Référentiel tiré de l'état SIGOBE « Situation d'exécution par ligne » : une ligne d'en-tête, code SIGOBE de l'EPN.</summary>
+    internal static byte[] Referentiel()
+    {
+        using var wb = new XLWorkbook();
+        var f = wb.AddWorksheet("Référentiel EPN");
+        f.Cell("A1").Value = "Référentiel des EPN";
+        string?[][] lignes =
+        [
+            ["Code section", "Libellé section", "Code SIGOBE", "Sigle", "Nom", "Origine / écart"],
+            ["103", "PRESIDENCE DE LA REPUBLIQUE", "26096", "CEPICI", "Centre de Promotion des Investissements en Côte d'Ivoire", "SIGOBE et récapitulatif"],
+            ["333", "MINISTERE DE L'ENSEIGNEMENT SUPERIEUR", "26064", "INPHB", "Institut National Polytechnique Félix Houphouet Boigny", "SIGOBE et récapitulatif"],
+            ["335", "MINISTERE DE LA SANTE", "", "EPHR KATIOLA", "EPHR KATIOLA", "Récapitulatif seulement"],
+            ["335", "MINISTERE DE LA SANTE", "26041", "CHU Yopougon", "Centre Hospitalier Universitaire de Yopougon", "SIGOBE seulement"],
+            [null, null, null, null, null, null],
+        ];
+        for (var i = 0; i < lignes.Length; i++)
+            for (var j = 0; j < lignes[i].Length; j++)
+                if (lignes[i][j] is { } v) f.Cell(3 + i, 1 + j).Value = v;
+        using var flux = new MemoryStream();
+        wb.SaveAs(flux);
+        return flux.ToArray();
+    }
+
+    [Fact]
+    public void Lire_Referentiel_CodeSigobeEtNomComplet()
+    {
+        var l = LecteurListeEpn.Lire(Referentiel());
+        Assert.Equal(4, l.Count);
+        Assert.Equal(("103", "PRESIDENCE DE LA REPUBLIQUE", "26096", "CEPICI", "Centre de Promotion des Investissements en Côte d'Ivoire", true),
+            (l[0].CodeSection, l[0].LibelleSection, l[0].Code, l[0].Sigle, l[0].Nom, l[0].Referentiel));
+        // Sans code SIGOBE, le code vient du sigle comme pour le récapitulatif.
+        Assert.Equal(("EPHR-KATIOLA", "EPHR KATIOLA"), (l[2].Code, l[2].Sigle));
+        Assert.False(LecteurListeEpn.Lire(Recap())[0].Referentiel);
+    }
+
+    [Fact]
+    public void Importer_Referentiel_CorrigeCodeNomEtSectionDesEpnRepris()
+    {
+        int c;
+        using (var db = NouveauContexte())
+        {
+            c = new ServiceExercice(db).Ouvrir(2027).Id;
+            Assert.Equal((6, 0, 0), new ServiceImports(db).ImporterListeEpn(c, "recap.xlsx", Recap()));
+        }
+        using (var db = NouveauContexte())
+            Assert.Equal((2, 2, 0), new ServiceImports(db).ImporterListeEpn(c, "referentiel.xlsx", Referentiel()));
+        using (var db = NouveauContexte())
+        {
+            var cepici = db.Epns.Single(e => e.ExerciceId == c && e.Sigle == "CEPICI");
+            Assert.Equal(("26096", "Centre de Promotion des Investissements en Côte d'Ivoire"), (cepici.Code, cepici.Nom));
+            var inphb = db.Epns.Single(e => e.ExerciceId == c && e.Sigle == "INPHB");
+            Assert.Equal("26064", inphb.Code);
+            Assert.Equal(["26041", "26064", "26096", "ARCOP", "CHU-BOUAKE", "CICG", "EPHR-KATIOLA", "SNRC"],
+                db.Epns.Where(e => e.ExerciceId == c).Select(e => e.Code).OrderBy(x => x).ToList());
+            // Une seconde reprise ne change plus rien.
+            Assert.Equal((0, 0, 4), new ServiceImports(db).ImporterListeEpn(c, "referentiel.xlsx", Referentiel()));
         }
     }
 

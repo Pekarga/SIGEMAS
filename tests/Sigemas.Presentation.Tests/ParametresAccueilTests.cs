@@ -57,7 +57,7 @@ public class ParametresAccueilTests : BaseEcran
             Dialogues.Fichier = chemin;
             vm.ImporterListeEpnCommand.Execute(null);
             Assert.Null(vm.Erreur);
-            Assert.Equal("Liste des EPN reprise : 1 ajouté(s), 1 déjà présent(s). D'autres EPN peuvent être ajoutés à la main.", vm.Information);
+            Assert.Equal("Liste des EPN reprise : 1 ajouté(s), 0 corrigé(s), 1 déjà présent(s). D'autres EPN peuvent être ajoutés à la main.", vm.Information);
             Assert.Contains(vm.Epns, e => e.Code == "CEPICI");
         }
         finally { File.Delete(chemin); }

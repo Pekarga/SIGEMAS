@@ -92,7 +92,7 @@
                 <Button DockPanel.Dock="Bottom" Content="Importer des paquets d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
                 <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
-                <Button DockPanel.Dock="Bottom" Content="Reprendre la liste des EPN (récapitulatif)…" Command="{Binding ImporterListeEpnCommand}" Margin="0,8,0,0"
+                <Button DockPanel.Dock="Bottom" Content="Reprendre la liste des EPN (référentiel ou récapitulatif)…" Command="{Binding ImporterListeEpnCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Comptes et affectations…" Command="{Binding OuvrirComptesCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
