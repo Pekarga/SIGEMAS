@@ -12,8 +12,8 @@
         <DockPanel Margin="0,0,16,0">
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                 <Button Content="Joindre la pièce…" Command="{Binding JoindrePieceCommand}" />
-                <Button Content="Valider le mouvement" Command="{Binding ValiderMouvementCommand}" />
-                <Button Content="Annuler le mouvement…" Command="{Binding AnnulerCommand}" />
+                <Button Content="Valider le mouvement" Command="{Binding ValiderMouvementCommand}" Style="{StaticResource BoutonPrincipal}" />
+                <Button Content="Annuler le mouvement…" Command="{Binding AnnulerCommand}" Style="{StaticResource BoutonDanger}" />
             </StackPanel>
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
             <DataGrid ItemsSource="{Binding Mouvements}" SelectedItem="{Binding MouvementChoisi}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
@@ -23,20 +23,20 @@
                     <DataGridTextColumn Header="Sens" Binding="{Binding Sens}" />
                     <DataGridTextColumn Header="Agent" Binding="{Binding NomAgent}" Width="*" />
                     <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" />
-                    <DataGridTextColumn Header="Rappel N" Binding="{Binding Rappel, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Encours N+1" Binding="{Binding Encours, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Rappel N" Binding="{Binding Rappel, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Encours N+1" Binding="{Binding Encours, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
         <DockPanel Grid.Column="1">
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Text="{Binding Apercu}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8" />
-            <Button Content="Enregistrer le mouvement" Command="{Binding EnregistrerCommand}" HorizontalAlignment="Left" />
+            <Button Content="Enregistrer le mouvement" Command="{Binding EnregistrerCommand}" HorizontalAlignment="Left" Style="{StaticResource BoutonPrincipal}" />
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel DataContext="{Binding Formulaire}">
-                <TextBlock Text="Nouveau mouvement" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="Nouveau mouvement" Style="{StaticResource SousTitre}" />
                 <TextBlock Text="Type" /><ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" Margin="0,2,0,6" />
                 <TextBlock Text="Sens" /><ComboBox ItemsSource="{Binding SensPossibles}" SelectedItem="{Binding Sens}" IsEnabled="{Binding SensModifiable}" Margin="0,2,0,6" />
                 <TextBlock Text="Agent" />

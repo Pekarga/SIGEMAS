@@ -4,7 +4,7 @@
              xmlns:v="clr-namespace:Sigemas.App.Vues">
     <DockPanel>
         <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Left" Content="← Changer d'EPN" Command="{Binding RetourCommand}" />
+            <Button DockPanel.Dock="Left" Content="← Changer d'EPN" Command="{Binding RetourCommand}" Style="{StaticResource BoutonDiscret}" VerticalAlignment="Top" />
             <TextBlock Text="{Binding Titre}" Style="{StaticResource Titre}" Margin="8,2,0,12" />
         </DockPanel>
         <TabControl SelectedIndex="{Binding Onglet}">

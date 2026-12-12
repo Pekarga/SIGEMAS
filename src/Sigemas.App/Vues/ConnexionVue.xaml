@@ -4,8 +4,11 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </UserControl.Resources>
-    <StackPanel Width="360" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="26" />
+    <Border Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource Surface}"
+            BorderBrush="{StaticResource Separateur}" BorderThickness="1" CornerRadius="8" Padding="28,24">
+    <StackPanel>
+        <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="24" Margin="0" />
+        <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,2,0,16" />
         <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." TextWrapping="Wrap" Margin="0,0,0,8"
                    Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
         <TextBlock Text="Identifiant" />
@@ -23,9 +26,10 @@
         <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
             <TextBlock Text="Confirmation du mot de passe" />
             <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" Margin="0,2,0,6" Padding="4,2" />
-            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" />
+            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonPrincipal}" />
         </StackPanel>
-        <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" />
+        <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" Style="{StaticResource BoutonPrincipal}" />
         <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
     </StackPanel>
+    </Border>
 </UserControl>

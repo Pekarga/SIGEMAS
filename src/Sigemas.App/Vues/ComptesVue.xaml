@@ -3,13 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <Button Content="← Accueil" Command="{Binding RetourCommand}" Margin="0,0,12,0" VerticalAlignment="Top" />
+            <Button Content="← Accueil" Command="{Binding RetourCommand}" Margin="0,0,12,0" VerticalAlignment="Top" Style="{StaticResource BoutonDiscret}" />
             <TextBlock Text="Comptes et affectations des EPN" Style="{StaticResource Titre}" />
         </StackPanel>
-        <TextBlock DockPanel.Dock="Top" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8"
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Discret}" Margin="0,0,0,8"
                    Text="Le chef d'équipe voit, valide et consolide sur son poste les EPN des chargés d'étude rattachés à son équipe." />
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Style="{StaticResource Succes}" />
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -42,7 +42,7 @@
                             <Button Content="Rattacher à ce chef d'équipe" Command="{Binding RattacherCommand}" Margin="0,0,0,8" />
                             <Button Content="Réinitialiser le mot de passe…" Command="{Binding ReinitialiserMotDePasseCommand}" Margin="0,0,0,4" />
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Désactiver" Command="{Binding DesactiverCommand}" />
+                                <Button Content="Désactiver" Command="{Binding DesactiverCommand}" Style="{StaticResource BoutonDanger}" />
                                 <Button Content="Réactiver" Command="{Binding ReactiverCommand}" Margin="6,0,0,0" />
                             </StackPanel>
                         </StackPanel>
@@ -56,7 +56,7 @@
                             <TextBlock Text="Chef d'équipe (chargé d'étude)" />
                             <ComboBox ItemsSource="{Binding Chefs}" SelectedItem="{Binding NouveauChef}" DisplayMemberPath="NomComplet" Margin="0,2,0,6" />
                             <TextBlock Text="Mot de passe initial (8 caractères au moins)" /><TextBox Text="{Binding NouveauMotDePasse, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />
-                            <Button Content="Créer le compte" Command="{Binding CreerCommand}" />
+                            <Button Content="Créer le compte" Command="{Binding CreerCommand}" Style="{StaticResource BoutonPrincipal}" HorizontalAlignment="Left" />
                         </StackPanel>
                     </GroupBox>
                 </StackPanel>
