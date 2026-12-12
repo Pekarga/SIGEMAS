@@ -75,6 +75,36 @@ public class MouvementsViewModelTests : BaseEcran
     }
 
     [Fact]
+    public void RecrutementContractuel_SalaireImpotEtTauxAT_CoutDuGuide()
+    {
+        var vm = Vm();
+        var f = vm.Formulaire;
+        f.Type = TypeMouvement.RecrutementContractuel;
+        Assert.True(f.AvecContractuel);
+        Assert.False(f.AvecIndice || f.AvecCompte);
+        Assert.Equal(Sens.Entree, f.Sens);
+        Assert.Equal("2", f.TauxAccidentTravail);
+        f.DateEffet = new DateTime(2026, 7, 1);
+        f.BrutImposable = "400 000";
+        f.ImpotSalarie = "20 000";
+        var m = Assert.IsType<RecrutementContractuel>(f.Construire());
+        Assert.Equal((400_000m, 20_000m, 0.02m), (m.BrutImposable, m.ImpotSalarie, m.TauxAccidentTravail));
+        vm.EnregistrerCommand.Execute(null);
+        Assert.Null(vm.Erreur);
+        var attendu = MoteurCalcul.Calculer(m, ParametresExercice.Initiaux(2027));
+        Assert.Equal(attendu.Total.Total, Assert.Single(vm.Mouvements).Total);
+    }
+
+    [Fact]
+    public void DepartContractuel_SensSortie()
+    {
+        var f = Vm().Formulaire;
+        f.Type = TypeMouvement.DepartContractuel;
+        Assert.Equal(Sens.Sortie, f.Sens);
+        Assert.Equal("Départs de contractuels", LibellesMouvement.De(TypeMouvement.DepartContractuel));
+    }
+
+    [Fact]
     public void Forfait_CompteEtMontant()
     {
         var vm = Vm();

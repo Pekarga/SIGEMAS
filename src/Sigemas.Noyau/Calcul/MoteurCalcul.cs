@@ -31,6 +31,11 @@ public static class MoteurCalcul
                 if (v.Sens == Sens.Sortie && v.NouveauMontant >= v.AncienMontant)
                     throw new ErreurMetier("Pour une sortie, le nouveau montant doit être inférieur à l'ancien.");
                 break;
+            case RecrutementContractuel r:
+                if (r.BrutImposable < 0m || r.ImpotSalarie < 0m) throw new ErreurMetier("Le salaire et l'impôt du contractuel ne peuvent pas être négatifs.");
+                if (r.ImpotSalarie > r.BrutImposable) throw new ErreurMetier("L'impôt salarié ne peut pas dépasser le salaire brut imposable.");
+                if (r.TauxAccidentTravail is < 0.02m or > 0.05m) throw new ErreurMetier("Le taux accident du travail doit être compris entre 2 % et 5 %.");
+                break;
             case MontantForfaitaire f:
                 if (f.Montant < 0m) throw new ErreurMetier("Le montant ne peut pas être négatif ; choisissez le sens Sortie pour une diminution.");
                 break;
@@ -51,6 +56,7 @@ public static class MoteurCalcul
         SituationAgent s => CalculerSituationAgent(s, p),
         VariationIndemnite v => CalculerVariationIndemnite(v, p),
         MontantForfaitaire f => CalculerForfaitaire(f),
+        RecrutementContractuel r => CalculerContractuel(r, p),
         _ => throw new ErreurMetier($"Mouvement non pris en charge : {m.GetType().Name}."),
     };
 
@@ -64,6 +70,27 @@ public static class MoteurCalcul
         return new ResultatMouvement(c,
             VentilerSiNonNul(ecartMensuel * moisRappel, ratio, c.Categorie, p),
             VentilerSiNonNul(ecartMensuel * moisEncours, ratio, c.Categorie, p));
+    }
+
+    /// <summary>Guide DCB : rappel de la prise de service au 31/12/N, encours 12 mois ; un départ ne compte que l'encours.</summary>
+    private static ResultatMouvement CalculerContractuel(RecrutementContractuel r, ParametresExercice p)
+    {
+        var (moisRappel, moisEncours) = r.Sens == Sens.Sortie ? (0m, 12m) : DecoupageRappelEncours.Calculer(r.DateEffet, p);
+        var sbi = r.BrutImposable;
+        var retraite = Math.Min(sbi, p.PlafondCnpsRetraite);
+        var prestations = Math.Min(sbi, p.PlafondCnpsPrestations);
+        var cnpsSalarie = retraite * p.TauxCnpsSalarie;
+        var cnpsEmployeur = retraite * p.TauxCnpsRetraite
+            + prestations * (p.TauxCnpsMaternite + p.TauxCnpsPrestationsFamiliales + r.TauxAccidentTravail);
+        Ventilation Cout(decimal mois) => mois == 0m ? Ventilation.Vide : Ventilation.Vide
+            .Avec(new CleCompte(ComptesReference.RemunerationContractuel, Population.Contractuel), Montants.Arrondir((sbi - cnpsSalarie - r.ImpotSalarie) * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.CnpsSalarie), Montants.Arrondir(cnpsSalarie * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.CnpsEmployeur), Montants.Arrondir(cnpsEmployeur * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.ImpotSalarie), Montants.Arrondir(r.ImpotSalarie * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.ImpotPatronal), Montants.Arrondir(sbi * p.TauxImpotPatronalContractuel * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.TaxeApprentissage), Montants.Arrondir(sbi * p.TauxTaxeApprentissage * mois))
+            .Avec(CleCompte.Permanent(ComptesReference.Tfpc), Montants.Arrondir(sbi * p.TauxTfpc * mois));
+        return new ResultatMouvement(r, Cout(moisRappel), Cout(moisEncours));
     }
 
     /// <summary>RG-05 : sortie = 12 mois d'encours ; entrée = mois de rappel et d'encours selon la date d'effet.</summary>

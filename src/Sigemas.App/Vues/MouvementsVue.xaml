@@ -64,6 +64,11 @@
                     <TextBlock Text="Montant" /><TextBox Text="{Binding Montant, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="Période" /><ComboBox ItemsSource="{Binding Periodes}" SelectedItem="{Binding Periode}" Margin="0,2,0,6" />
                 </StackPanel>
+                <StackPanel Visibility="{Binding AvecContractuel, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Salaire brut imposable mensuel (contrat)" /><TextBox Text="{Binding BrutImposable, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Impôt salarié mensuel (IS + CN + IGR, livre de paie)" /><TextBox Text="{Binding ImpotSalarie, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Taux accident du travail (%, 2 à 5)" /><TextBox Text="{Binding TauxAccidentTravail, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         </DockPanel>

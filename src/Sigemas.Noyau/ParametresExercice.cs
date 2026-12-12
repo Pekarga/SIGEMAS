@@ -15,7 +15,14 @@ public sealed record ParametresExercice(
     decimal RatioMin = 0m,
     decimal RatioMax = 0.35m,
     decimal TauxInteressement = 0.15m,
-    int MoisReference = 6)
+    int MoisReference = 6,
+    decimal TauxCnpsSalarie = 0.063m,
+    decimal TauxCnpsRetraite = 0.077m,
+    decimal TauxCnpsMaternite = 0.0075m,
+    decimal TauxCnpsPrestationsFamiliales = 0.05m,
+    decimal PlafondCnpsRetraite = 3_375_000m,
+    decimal PlafondCnpsPrestations = 70_000m,
+    decimal TauxImpotPatronalContractuel = 0.015m)
 {
     /// <summary>Dernier jour du mois de référence de l'exécution N (guide DCB : mai ou juin).</summary>
     public DateOnly FinMoisReference => new(ExerciceN1 - 1, MoisReference, DateTime.DaysInMonth(ExerciceN1 - 1, MoisReference));

@@ -6,7 +6,7 @@ using Sigemas.Noyau;
 namespace Sigemas.Presentation.ViewModels;
 
 /// <summary>Genre de saisie : détermine les champs du formulaire et le record du noyau construit.</summary>
-public enum GenreSaisie { ChangementIndice, SituationAgent, VariationIndemnite, MontantForfaitaire }
+public enum GenreSaisie { ChangementIndice, SituationAgent, VariationIndemnite, MontantForfaitaire, Contractuel }
 
 /// <summary>Formulaire de saisie d'un mouvement (M4, M5) ; les nombres restent en texte jusqu'à la construction.</summary>
 public sealed partial class FormulaireMouvement : ObservableObject
@@ -15,11 +15,11 @@ public sealed partial class FormulaireMouvement : ObservableObject
     [
         TypeMouvement.GlissementCategoriel, TypeMouvement.Avancement, TypeMouvement.Recrutement, TypeMouvement.SpecialiteMedicale,
         TypeMouvement.PrimeExceptionnelle, TypeMouvement.CapitalDeces, TypeMouvement.FraisObseques, TypeMouvement.Arrieres,
-        TypeMouvement.Regularisation,
+        TypeMouvement.Regularisation, TypeMouvement.RecrutementContractuel,
     ];
 
     private static readonly HashSet<TypeMouvement> Sorties =
-        [TypeMouvement.Retraite, TypeMouvement.Deces, TypeMouvement.MiseADisposition, TypeMouvement.AvantageHorsBulletin, TypeMouvement.MesurePonctuelleN];
+        [TypeMouvement.Retraite, TypeMouvement.Deces, TypeMouvement.MiseADisposition, TypeMouvement.AvantageHorsBulletin, TypeMouvement.MesurePonctuelleN, TypeMouvement.DepartContractuel];
 
     public static GenreSaisie GenreDe(TypeMouvement t) => t switch
     {
@@ -27,6 +27,7 @@ public sealed partial class FormulaireMouvement : ObservableObject
         TypeMouvement.Retraite or TypeMouvement.Deces or TypeMouvement.MiseADisposition
             or TypeMouvement.Recrutement or TypeMouvement.TransfertSolde => GenreSaisie.SituationAgent,
         TypeMouvement.PrimeIndemnite or TypeMouvement.SpecialiteMedicale => GenreSaisie.VariationIndemnite,
+        TypeMouvement.RecrutementContractuel or TypeMouvement.DepartContractuel => GenreSaisie.Contractuel,
         _ => GenreSaisie.MontantForfaitaire,
     };
 
@@ -39,7 +40,7 @@ public sealed partial class FormulaireMouvement : ObservableObject
     public IReadOnlyList<Periode> Periodes { get; } = Enum.GetValues<Periode>();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Genre), nameof(SensModifiable), nameof(AvecIndice), nameof(AvecCompte), nameof(AvecVariation), nameof(AvecForfait))]
+    [NotifyPropertyChangedFor(nameof(Genre), nameof(SensModifiable), nameof(AvecIndice), nameof(AvecCompte), nameof(AvecVariation), nameof(AvecForfait), nameof(AvecContractuel))]
     private TypeMouvement _type = TypeMouvement.GlissementCategoriel;
 
     [ObservableProperty] private Sens _sens = Sens.Entree;
@@ -55,6 +56,10 @@ public sealed partial class FormulaireMouvement : ObservableObject
     [ObservableProperty] private Periodicite _periodicite = Periodicite.Mensuelle;
     [ObservableProperty] private string _montant = "";
     [ObservableProperty] private Periode _periode = Periode.Encours;
+    [ObservableProperty] private string _brutImposable = "";
+    [ObservableProperty] private string _impotSalarie = "";
+    /// <summary>Taux accident du travail en pourcentage (2 à 5 selon l'activité de l'EPN).</summary>
+    [ObservableProperty] private string _tauxAccidentTravail = "2";
 
     public GenreSaisie Genre => GenreDe(Type);
     public bool SensModifiable => !Entrees.Contains(Type) && !Sorties.Contains(Type);
@@ -62,6 +67,7 @@ public sealed partial class FormulaireMouvement : ObservableObject
     public bool AvecCompte => Genre is GenreSaisie.VariationIndemnite or GenreSaisie.MontantForfaitaire;
     public bool AvecVariation => Genre == GenreSaisie.VariationIndemnite;
     public bool AvecForfait => Genre == GenreSaisie.MontantForfaitaire;
+    public bool AvecContractuel => Genre == GenreSaisie.Contractuel;
 
     partial void OnTypeChanged(TypeMouvement value)
     {
@@ -95,6 +101,9 @@ public sealed partial class FormulaireMouvement : ObservableObject
             case GenreSaisie.VariationIndemnite:
                 return new VariationIndemnite(Type, Sens, date, Compte(),
                     Format.ExigerMontant(AncienMontant, "Ancien montant"), Format.ExigerMontant(NouveauMontant, "Nouveau montant"), Periodicite);
+            case GenreSaisie.Contractuel:
+                return new RecrutementContractuel(Type, Sens, date, Format.ExigerMontant(BrutImposable, "Salaire brut imposable"),
+                    Format.ExigerMontant(ImpotSalarie, "Impôt salarié"), Format.ExigerMontant(TauxAccidentTravail, "Taux accident du travail") / 100m);
             default:
                 return new MontantForfaitaire(Type, Sens, date, Compte(), Format.ExigerMontant(Montant, "Montant"), Periode);
         }
