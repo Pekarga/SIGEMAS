@@ -4,28 +4,14 @@
              xmlns:vm="clr-namespace:Sigemas.Presentation.ViewModels;assembly=Sigemas.Presentation"
              xmlns:v="clr-namespace:Sigemas.App.Vues">
     <Application.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="12,4" />
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Setter Property="MinHeight" Value="28" />
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="4,2" />
-            <Setter Property="Margin" Value="0,2,0,6" />
-        </Style>
-        <Style x:Key="Erreur" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#B00020" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,8" />
-        </Style>
-        <Style x:Key="Titre" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,12" />
-        </Style>
-        <DataTemplate DataType="{x:Type vm:ConnexionViewModel}"><v:ConnexionVue /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:AccueilViewModel}"><v:AccueilVue /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:EspaceEpnViewModel}"><v:EspaceEpnVue /></DataTemplate>
-        <DataTemplate DataType="{x:Type vm:ComptesViewModel}"><v:ComptesVue /></DataTemplate>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <DataTemplate DataType="{x:Type vm:ConnexionViewModel}"><v:ConnexionVue /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AccueilViewModel}"><v:AccueilVue /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EspaceEpnViewModel}"><v:EspaceEpnVue /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ComptesViewModel}"><v:ComptesVue /></DataTemplate>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

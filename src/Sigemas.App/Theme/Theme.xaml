@@ -1,0 +1,422 @@
+<!--
+    Thème SIGEMAS : système de design « administration publique / finances ».
+    Palette « Government/Public Service » (marine + bleu, fond clair) et style « Data-Dense Dashboard »
+    retenus avec UI/UX Pro Max ; police système Segoe UI (postes Windows hors ligne, chiffres tabulaires).
+    Toutes les couleurs passent par les pinceaux ci-dessous : ne pas écrire de couleur en dur dans les vues.
+    Contrastes vérifiés sur fond blanc : texte 17:1, texte secondaire 7,6:1, accent 5,9:1, danger 6,5:1,
+    succès 5,0:1, avertissement 5,0:1 (WCAG AA ≥ 4,5:1).
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ===== Couleurs ===== -->
+    <Color x:Key="CouleurMarine">#0F172A</Color>
+    <Color x:Key="CouleurAccent">#0369A1</Color>
+    <Color x:Key="CouleurAccentSurvol">#075985</Color>
+    <Color x:Key="CouleurAccentEnfonce">#0C4A6E</Color>
+
+    <SolidColorBrush x:Key="Marine" Color="{StaticResource CouleurMarine}" />
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource CouleurAccent}" />
+    <SolidColorBrush x:Key="AccentSurvol" Color="{StaticResource CouleurAccentSurvol}" />
+    <SolidColorBrush x:Key="AccentEnfonce" Color="{StaticResource CouleurAccentEnfonce}" />
+    <SolidColorBrush x:Key="AccentPale" Color="#E0F2FE" />
+
+    <SolidColorBrush x:Key="Fond" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceDiscrete" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="SurfaceEnfoncee" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="Separateur" Color="#E2E8F0" />
+    <SolidColorBrush x:Key="BordureChamp" Color="#94A3B8" />
+
+    <SolidColorBrush x:Key="Texte" Color="#0F172A" />
+    <SolidColorBrush x:Key="TexteSecondaire" Color="#475569" />
+    <SolidColorBrush x:Key="TexteEntete" Color="#334155" />
+    <SolidColorBrush x:Key="TexteSurMarine" Color="#CBD5E1" />
+
+    <SolidColorBrush x:Key="Danger" Color="#B91C1C" />
+    <SolidColorBrush x:Key="DangerSurvol" Color="#991B1B" />
+    <SolidColorBrush x:Key="DangerPale" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="TexteSucces" Color="#15803D" />
+    <SolidColorBrush x:Key="TexteAvertissement" Color="#B45309" />
+    <SolidColorBrush x:Key="FondAlerte" Color="#FEF3C7" />
+
+    <!-- ===== Anneau de focus clavier (visible, jamais supprimé) ===== -->
+    <Style x:Key="AnneauFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="6" RadiusY="6" Stroke="{StaticResource Accent}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Texte ===== -->
+    <Style x:Key="Titre" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style x:Key="SousTitre" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TexteEntete}" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style x:Key="Discret" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Erreur" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,8" />
+    </Style>
+    <Style x:Key="Succes" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TexteSucces}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Avertissement" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TexteAvertissement}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- Chiffre clé (total du projet N+1) -->
+    <Style x:Key="ChiffreCle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource AccentEnfonce}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Cellules de montants : alignées à droite, chiffres tabulaires pour comparer les colonnes -->
+    <Style x:Key="CelluleMontant" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+    <Style x:Key="CelluleMontantFort" TargetType="TextBlock" BasedOn="{StaticResource CelluleMontant}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="CelluleRejet" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- ===== Boutons ===== -->
+    <!-- Bouton secondaire (par défaut) : contour, fond blanc -->
+    <Style TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AnneauFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource SurfaceEnfoncee}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bouton principal : une seule action principale par zone (enregistrer, valider, ouvrir) -->
+    <Style x:Key="BoutonPrincipal" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource AccentSurvol}" />
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource AccentSurvol}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource AccentEnfonce}" />
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource AccentEnfonce}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bouton d'action irréversible ou sensible (supprimer, clôturer, annuler un mouvement) -->
+    <Style x:Key="BoutonDanger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Danger}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource DangerPale}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource DangerSurvol}" />
+                            <Setter Property="Foreground" Value="{StaticResource DangerSurvol}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bouton discret (retour, navigation) : sans contour -->
+    <Style x:Key="BoutonDiscret" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="6,5" />
+    </Style>
+
+    <!-- ===== Champs ===== -->
+    <Style TargetType="TextBox">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Margin" Value="0,2,0,8" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Style.Triggers>
+            <Trigger Property="IsReadOnly" Value="True">
+                <Setter Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+                <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+            </Trigger>
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Margin" Value="0,2,0,8" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
+    </Style>
+    <Style TargetType="DatePicker">
+        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AnneauFocus}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- ===== Listes ===== -->
+    <Style TargetType="ListBox">
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Separateur}" />
+    </Style>
+    <Style TargetType="ListBoxItem">
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Cadre" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource AccentPale}" />
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Tableaux (DataGrid) : dense, lignes horizontales, en-têtes contrastés ===== -->
+    <Style TargetType="DataGrid">
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Separateur}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Separateur}" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="RowHeaderWidth" Value="0" />
+        <Setter Property="MinRowHeight" Value="28" />
+        <Setter Property="AlternatingRowBackground" Value="{StaticResource Fond}" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="SelectionUnit" Value="FullRow" />
+        <Setter Property="VerticalGridLinesBrush" Value="{StaticResource Separateur}" />
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+        <Setter Property="Foreground" Value="{StaticResource TexteEntete}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridColumnHeader">
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="#CBD5E1" BorderThickness="0,0,1,1" Padding="{TemplateBinding Padding}">
+                            <DockPanel>
+                                <Path x:Name="Fleche" DockPanel.Dock="Right" Width="8" Height="5" Margin="6,0,0,0" Stretch="Fill"
+                                      Fill="{StaticResource TexteEntete}" Visibility="Collapsed" VerticalAlignment="Center" Data="M0,0 L1,0 0.5,1 Z" />
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Width="6" Opacity="0" Cursor="SizeWE" />
+                        <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Opacity="0" Cursor="SizeWE" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="SortDirection" Value="Ascending">
+                            <Setter TargetName="Fleche" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Fleche" Property="Data" Value="M0,1 L1,1 0.5,0 Z" />
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Descending">
+                            <Setter TargetName="Fleche" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="DataGridCell">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource AccentPale}" />
+                <Setter Property="Foreground" Value="{StaticResource Texte}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ===== Onglets : soulignement de l'onglet actif ===== -->
+    <Style TargetType="TabControl">
+        <Setter Property="Background" Value="{StaticResource Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Separateur}" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource TexteSecondaire}" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AnneauFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Cadre" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,3" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Cadre" Property="Background" Value="{StaticResource SurfaceDiscrete}" />
+                            <Setter Property="Foreground" Value="{StaticResource Texte}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            <Setter Property="Foreground" Value="{StaticResource AccentEnfonce}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== Cadres (GroupBox) présentés en cartes ===== -->
+    <Style TargetType="GroupBox">
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GroupBox">
+                    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Separateur}" BorderThickness="1" CornerRadius="6"
+                            Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <DockPanel>
+                            <ContentPresenter DockPanel.Dock="Top" ContentSource="Header" Margin="0,0,0,8" RecognizesAccessKey="True"
+                                              TextElement.FontWeight="SemiBold" TextElement.Foreground="{StaticResource TexteEntete}" />
+                            <ContentPresenter />
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource Marine}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,5" />
+    </Style>
+</ResourceDictionary>

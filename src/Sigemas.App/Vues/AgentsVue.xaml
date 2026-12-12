@@ -14,14 +14,14 @@
                     <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
                     <DataGridTextColumn Header="Emploi" Binding="{Binding Emploi}" />
                     <DataGridTextColumn Header="Cat." Binding="{Binding Categorie}" />
-                    <DataGridTextColumn Header="Indice" Binding="{Binding Indice}" />
-                    <DataGridTextColumn Header="Solde de base" Binding="{Binding SoldeBase, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Indice" Binding="{Binding Indice}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Solde de base" Binding="{Binding SoldeBase, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="Fiche de l'agent" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="Fiche de l'agent" Style="{StaticResource SousTitre}" />
                 <TextBlock Text="Matricule" /><TextBox Text="{Binding Matricule}" />
                 <TextBlock Text="Nom et prénoms" /><TextBox Text="{Binding Nom}" />
                 <TextBlock Text="Emploi" /><TextBox Text="{Binding Emploi}" />
@@ -30,12 +30,12 @@
                 <TextBlock Text="Solde de base (FCFA / mois)" /><TextBox Text="{Binding SoldeBase}" />
                 <TextBlock Text="ITS du bulletin" /><TextBox Text="{Binding Its}" />
                 <TextBlock Text="Brut imposable" /><TextBox Text="{Binding BrutImposable}" />
-                <TextBlock Text="Indemnités mensuelles" FontWeight="SemiBold" Margin="0,8,0,4" />
+                <TextBlock Text="Indemnités mensuelles" Style="{StaticResource SousTitre}" Margin="0,8,0,4" />
                 <ItemsControl ItemsSource="{Binding Indemnites}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <DockPanel Margin="0,0,0,4">
-                                <Button DockPanel.Dock="Right" Content="Retirer" Margin="8,0,0,0"
+                                <Button DockPanel.Dock="Right" Content="Retirer" Margin="8,0,0,0" Style="{StaticResource BoutonDanger}"
                                         Command="{Binding DataContext.RetirerIndemniteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}" />
                                 <TextBox Text="{Binding Code}" Width="90" ToolTip="Compte (ex. 663200)" Margin="0" />
@@ -45,7 +45,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Button Content="Ajouter une indemnité" Command="{Binding AjouterIndemniteCommand}" HorizontalAlignment="Left" Margin="0,4,0,12" />
-                <Button Content="Enregistrer l'agent" Command="{Binding EnregistrerCommand}" HorizontalAlignment="Left" />
+                <Button Content="Enregistrer l'agent" Command="{Binding EnregistrerCommand}" HorizontalAlignment="Left" Style="{StaticResource BoutonPrincipal}" />
                 <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
             </StackPanel>
         </ScrollViewer>
