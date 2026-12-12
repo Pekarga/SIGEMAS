@@ -37,4 +37,29 @@ public class ParametresAccueilTests : BaseEcran
         using var db = Fabrique("admin").Ouvrir();
         Assert.Equal(6, db.Exercices.Single().Parametres.MoisReference);
     }
+
+    [Fact]
+    public void Accueil_ImporterListeEpn_AjouteLesAbsents()
+    {
+        var chemin = Path.Combine(Path.GetTempPath(), $"recap-{Guid.NewGuid():N}.xlsx");
+        using (var wb = new ClosedXML.Excel.XLWorkbook())
+        {
+            var f = wb.AddWorksheet("Récap");
+            f.Cell("B7").Value = "103 PRESIDENCE DE LA REPUBLIQUE";
+            f.Cell("A8").Value = 1; f.Cell("B8").Value = "CEPICI";
+            f.Cell("B9").Value = "333 MINISTERE DE L'ENSEIGNEMENT SUPERIEUR";
+            f.Cell("A10").Value = 2; f.Cell("B10").Value = "INPHB";
+            wb.SaveAs(chemin);
+        }
+        try
+        {
+            var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
+            Dialogues.Fichier = chemin;
+            vm.ImporterListeEpnCommand.Execute(null);
+            Assert.Null(vm.Erreur);
+            Assert.Equal("Liste des EPN reprise : 1 ajouté(s), 1 déjà présent(s). D'autres EPN peuvent être ajoutés à la main.", vm.Information);
+            Assert.Contains(vm.Epns, e => e.Code == "CEPICI");
+        }
+        finally { File.Delete(chemin); }
+    }
 }

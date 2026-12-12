@@ -31,11 +31,11 @@ public class ParametresExerciceTests
     public void Parametres_AnciensJson_ValeursParDefautDesSeuils()
     {
         var json = System.Text.Json.JsonSerializer.Serialize(ParametresExercice.Initiaux(2027));
-        foreach (var champ in new[] { "SeuilVariation", "RatioMin", "RatioMax" })
+        foreach (var champ in new[] { "SeuilVariation" })
             json = System.Text.RegularExpressions.Regex.Replace(json, $",\"{champ}\":[0-9.]+", "");
         Assert.DoesNotContain("Seuil", json);
         var p = System.Text.Json.JsonSerializer.Deserialize<ParametresExercice>(json)!;
-        Assert.Equal((0.10m, 0m, 0.35m), (p.SeuilVariation, p.RatioMin, p.RatioMax));
+        Assert.Equal(0.10m, p.SeuilVariation);
     }
 
     [Fact]

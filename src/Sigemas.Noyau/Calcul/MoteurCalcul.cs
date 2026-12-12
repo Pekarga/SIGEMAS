@@ -22,6 +22,9 @@ public static class MoteurCalcul
                 break;
             case SituationAgent s:
                 VerifierBulletin(s.Bulletin);
+                // Seuls les départs (retraite, décès) de l'année N sont comptés, sur 12 mois.
+                if (s.Type is TypeMouvement.Retraite or TypeMouvement.Deces && s.DateEffet.Year != p.ExerciceN1 - 1)
+                    throw new ErreurMetier($"Seuls les départs de l'année {p.ExerciceN1 - 1} sont comptés : date d'effet du {s.DateEffet:dd/MM/yyyy}.");
                 if (s.Indemnites.Any(i => i.Montant < 0m)) throw new ErreurMetier("Une indemnité mensuelle ne peut pas être négative.");
                 break;
             case VariationIndemnite v:

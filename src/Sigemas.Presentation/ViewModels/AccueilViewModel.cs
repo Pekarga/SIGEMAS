@@ -180,6 +180,26 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Information = $"Grille « {nom.Trim()} » importée : {n} indices.";
     });
 
+    /// <summary>Administrateur : reprend la liste des EPN du tableau récapitulatif (les EPN déjà saisis sont gardés).</summary>
+    [RelayCommand]
+    private void ImporterListeEpn() => Executer(() =>
+    {
+        Information = null;
+        if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
+        var chemin = Dialogues.ChoisirFichier("Tableau récapitulatif (*.xlsx)|*.xlsx;*.xlsm");
+        if (chemin is null) return;
+        byte[] contenu;
+        try { contenu = File.ReadAllBytes(chemin); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier("Impossible de lire le fichier : il est peut-être ouvert dans un autre programme.");
+        }
+        (int Ajoutes, int Existants) r;
+        using (var db = _fabrique.Ouvrir()) r = new ServiceImports(db).ImporterListeEpn(ExerciceChoisi.Id, Path.GetFileName(chemin), contenu);
+        ChargerEpns(EpnChoisi?.Id);
+        Information = $"Liste des EPN reprise : {r.Ajoutes} ajouté(s), {r.Existants} déjà présent(s). D'autres EPN peuvent être ajoutés à la main.";
+    });
+
     /// <summary>ADR-002 : remplace les données d'un EPN par celles d'un paquet reçu d'un autre poste, après confirmation.</summary>
     [RelayCommand]
     private void ImporterPaquet() => Executer(() =>

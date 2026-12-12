@@ -251,6 +251,31 @@ public sealed class ServiceImports(SigemasContext db)
         return indices.Count;
     }
 
+    /// <summary>
+    /// Reprend la liste des EPN du tableau récapitulatif dans l'exercice (administrateur) : ajoute ceux qui manquent, garde ceux
+    /// déjà saisis (même code). D'autres EPN restent ajoutables à la main. Renvoie (ajoutés, déjà présents).
+    /// </summary>
+    public (int Ajoutes, int Existants) ImporterListeEpn(int exerciceId, string nomFichier, byte[] contenu)
+    {
+        Droits.ExigerAdministrateur(db);
+        if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
+        var liste = LecteurListeEpn.Lire(contenu);
+        var existants = db.Epns.AsNoTracking().Where(e => e.ExerciceId == exerciceId).Select(e => e.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var referentiels = new ServiceReferentiels(db);
+        using var transaction = db.Database.BeginTransaction();
+        var ajoutes = 0;
+        foreach (var e in liste.Where(e => !existants.Contains(e.Code)))
+        {
+            referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA);
+            ajoutes++;
+        }
+        new ServiceJournal(db).Ecrire(ActionJournal.Import, "ListeEpn", Path.GetFileName(nomFichier), null,
+            $"{liste.Count} EPN lus, {ajoutes} ajoutés, empreinte {Convert.ToHexString(SHA256.HashData(contenu))[..16]}");
+        db.SaveChanges();
+        transaction.Commit();
+        return (ajoutes, liste.Count - ajoutes);
+    }
+
     /// <summary>Onglet proposé d'office : fiche « …_BP_… » pour le budget, « Données de la Solde » pour la Solde.</summary>
     public static IReadOnlyList<string> OngletsPreferes(TypeImport type)
         => type switch { TypeImport.Budget => ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"], TypeImport.Recettes => ["RECETTE"], _ => ["SOLDE"] };

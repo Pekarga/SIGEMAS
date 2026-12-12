@@ -86,13 +86,13 @@ public class ControlesSaisieTests : BaseDeTest
     }
 
     [Fact]
-    public void CI05_RatioHorsPlage_Alerte()
+    public void RatioDImpositionEleve_PasDAlerte()
     {
+        // ABDEL, 12/12 : « pas de ratio » — aucun contrôle de plage sur le ratio d'imposition (CI-05 retiré).
         var (c, e, a) = Preparer();
         using (var db = NouveauContexte())
             new ServiceMouvements(db).Ajouter(c, e, a, MouvementsTests.Glissement with { Bulletin = new Bulletin(0m, 200_000m, 500_000m) });
-        var anomalie = Assert.Single(Controler(c, e), x => x.Code == "CI-05");
-        Assert.Equal((NiveauControle.Alerte, "Ratio d'imposition 40,0 % hors de la plage 0 % à 35 %."), (anomalie.Niveau, anomalie.Message));
+        Assert.Empty(Controler(c, e));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class ControlesSaisieTests : BaseDeTest
         {
             var s = new ServiceMouvements(db);
             s.Ajouter(c, e, a, MouvementsTests.Glissement);
-            s.Ajouter(c, e, a, Retraite with { DateEffet = new(2027, 3, 1) });
+            s.Ajouter(c, e, a, Retraite with { DateEffet = new(2026, 12, 1) });
         }
         Assert.Empty(Controler(c, e));
     }
@@ -121,7 +121,7 @@ public class ControlesSaisieTests : BaseDeTest
         }
         using var db2 = NouveauContexte("aya");
         var codes = new ServiceControles(db2).ControlerFiche(c, e).Select(x => x.Code).ToHashSet();
-        Assert.Contains("CI-05", codes);
+        Assert.DoesNotContain("CI-05", codes);
         Assert.Contains("CI-11", codes);
         Assert.DoesNotContain("CI-09", codes);
     }

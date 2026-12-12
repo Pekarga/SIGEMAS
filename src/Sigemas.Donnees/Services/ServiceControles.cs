@@ -7,7 +7,7 @@ using Sigemas.Noyau.Controles;
 
 namespace Sigemas.Donnees.Services;
 
-/// <summary>Contrôles internes de saisie (section 7) : CI-01 bloquant, CI-03, CI-04 et CI-05 en alerte.</summary>
+/// <summary>Contrôles internes de saisie (section 7) : CI-01 bloquant, CI-03 et CI-04 en alerte (pas de contrôle de ratio : ABDEL, 12/12).</summary>
 public sealed class ServiceControles(SigemasContext db)
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
@@ -49,13 +49,6 @@ public sealed class ServiceControles(SigemasContext db)
                                     && d.Noyau.DateEffet < m.DateEffet))
                 anomalies.Add(Alerte("CI-04", "Entrée après la sortie de l'agent (retraite ou décès).", s.Id));
 
-        foreach (var (s, m) in mouvements)
-        {
-            var bulletin = m switch { ChangementIndice c => c.Bulletin, SituationAgent a => a.Bulletin, _ => null };
-            if (bulletin is null || (bulletin.Ratio >= p.RatioMin && bulletin.Ratio <= p.RatioMax)) continue;
-            anomalies.Add(Alerte("CI-05", string.Create(Fr,
-                $"Ratio d'imposition {bulletin.Ratio * 100:0.0} % hors de la plage {p.RatioMin * 100:0} % à {p.RatioMax * 100:0} %."), s.Id));
-        }
         // CI-02 : nouvel indice présent dans la grille de la catégorie (lettre du grade). Alerte et non blocage tant que
         // les grilles particulières (enseignants, santé, magistrats…) ne sont pas chargées ; sans grille, pas de contrôle.
         var grades = db.IndicesGrille.AsNoTracking().Select(g => new { g.Grade, g.Indice }).ToList();

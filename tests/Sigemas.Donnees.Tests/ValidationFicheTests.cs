@@ -92,13 +92,16 @@ public class ValidationFicheTests : BaseDeTest
     public void Valider_AlerteSansCommentaire_Refuse_PuisOkApresCommentaire()
     {
         var (c, e, a) = Preparer();
-        var id = Saisir("aya", c, e, a, MouvementsTests.Glissement with { DateEffet = new(2026, 9, 1), Bulletin = new Bulletin(0m, 200_000m, 500_000m) });
+        // CI-04 : entrée après la retraite de l'agent.
+        Saisir("aya", c, e, a, new SituationAgent(TypeMouvement.Retraite, Sens.Sortie, new(2026, 3, 1), Categorie.A, new Bulletin(300_000m, 30_000m, 400_000m), []));
+        int id;
+        using (var db = NouveauContexte()) id = db.Mouvements.Single(m => m.Type == TypeMouvement.GlissementCategoriel).Id; // glissement du 01/07/2026
         var ex = Assert.Throws<ErreurMetier>(() => Valider(c, e));
-        Assert.Contains("CI-05", ex.Message);
+        Assert.Contains("CI-04", ex.Message);
         using (var db = NouveauContexte("aya"))
         {
-            Assert.Throws<ErreurMetier>(() => new ServiceValidation(db).Commenter(c, e, "CI-05", $"M:{id}", " "));
-            new ServiceValidation(db).Commenter(c, e, "CI-05", $"M:{id}", "Bulletin de l'agent vérifié : ITS exact.");
+            Assert.Throws<ErreurMetier>(() => new ServiceValidation(db).Commenter(c, e, "CI-04", $"M:{id}", " "));
+            new ServiceValidation(db).Commenter(c, e, "CI-04", $"M:{id}", "Rappel dû avant le départ : arrêté vérifié.");
         }
         Assert.Equal(StatutFiche.Validee, Valider(c, e).Statut);
     }

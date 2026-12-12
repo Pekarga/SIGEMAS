@@ -9,7 +9,7 @@ namespace Sigemas.Presentation.Tests;
 public class FicheViewModelTests : BaseEcran
 {
     /// <summary>Budget actuel de 100 millions par compte et un glissement validé par aya.</summary>
-    private void Saisie(Bulletin? bulletin = null)
+    private void Saisie(bool avecAlerte = false)
     {
         var admin = Fabrique("admin");
         using (var db = admin.Ouvrir())
@@ -21,9 +21,15 @@ public class FicheViewModelTests : BaseEcran
         using var a = Fabrique("aya").Ouvrir();
         var s = new ServiceMouvements(a);
         var id = s.Ajouter(ExerciceId, Inphb, AgentInphb, new ChangementIndice(TypeMouvement.GlissementCategoriel, Sens.Entree,
-            new(2026, 7, 1), Categorie.B, 1050, 1100, bulletin ?? new Bulletin(300_000m, 30_000m, 400_000m))).Id;
+            new(2026, 7, 1), Categorie.B, 1050, 1100, new Bulletin(300_000m, 30_000m, 400_000m))).Id;
         s.JoindrePiece(id, "arrete.pdf", [1]);
         s.Valider(id);
+        if (!avecAlerte) return;
+        // CI-04 : le glissement du 01/07/2026 suit la retraite de l'agent.
+        var r = s.Ajouter(ExerciceId, Inphb, AgentInphb, new SituationAgent(TypeMouvement.Retraite, Sens.Sortie, new(2026, 3, 1), Categorie.B,
+            new Bulletin(300_000m, 30_000m, 400_000m), [])).Id;
+        s.JoindrePiece(r, "certificat.pdf", [1]);
+        s.Valider(r);
     }
 
     private FicheViewModel Vm(string qui = "chef") => new(Fabrique(qui), Dialogues, ExerciceId, Inphb);
@@ -42,10 +48,10 @@ public class FicheViewModelTests : BaseEcran
     [Fact]
     public void Commenter_PuisValider_StatutValidee()
     {
-        Saisie(new Bulletin(0m, 200_000m, 500_000m));
+        Saisie(avecAlerte: true);
         var vm = Vm();
         var alerte = Assert.Single(vm.Alertes);
-        Assert.Equal("CI-05", alerte.Anomalie.Code);
+        Assert.Equal("CI-04", alerte.Anomalie.Code);
         vm.AlerteChoisie = alerte;
         Dialogues.Textes.Enqueue("Bulletin vérifié.");
         vm.CommenterCommand.Execute(null);
@@ -58,11 +64,11 @@ public class FicheViewModelTests : BaseEcran
     [Fact]
     public void Valider_AlerteNonCommentee_ErreurListeLesCauses()
     {
-        Saisie(new Bulletin(0m, 200_000m, 500_000m));
+        Saisie(avecAlerte: true);
         var vm = Vm();
         vm.ValiderCommand.Execute(null);
         Assert.StartsWith("Validation impossible :", vm.Erreur);
-        Assert.Contains("CI-05", vm.Erreur);
+        Assert.Contains("CI-04", vm.Erreur);
     }
 
     [Fact]

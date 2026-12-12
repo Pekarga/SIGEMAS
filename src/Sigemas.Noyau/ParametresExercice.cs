@@ -12,8 +12,6 @@ public sealed record ParametresExercice(
     decimal TauxTfpc,
     IReadOnlyDictionary<string, decimal> MontantsForfaitaires,
     decimal SeuilVariation = 0.10m,
-    decimal RatioMin = 0m,
-    decimal RatioMax = 0.35m,
     int MoisReference = 6,
     decimal TauxCnpsSalarie = 0.063m,
     decimal TauxCnpsRetraite = 0.077m,
