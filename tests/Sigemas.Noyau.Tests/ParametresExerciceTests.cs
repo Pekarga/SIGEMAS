@@ -37,4 +37,13 @@ public class ParametresExerciceTests
         var p = System.Text.Json.JsonSerializer.Deserialize<ParametresExercice>(json)!;
         Assert.Equal((0.10m, 0m, 0.35m), (p.SeuilVariation, p.RatioMin, p.RatioMax));
     }
+
+    [Fact]
+    public void MoisReference_ParDefautJuin_FinDuMoisDeL_ExerciceN()
+    {
+        var p = ParametresExercice.Initiaux(2027);
+        Assert.Equal(6, p.MoisReference);
+        Assert.Equal(new DateOnly(2026, 6, 30), p.FinMoisReference);
+        Assert.Equal(new DateOnly(2026, 5, 31), (p with { MoisReference = 5 }).FinMoisReference);
+    }
 }

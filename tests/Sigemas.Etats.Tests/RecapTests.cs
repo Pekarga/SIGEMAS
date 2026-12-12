@@ -59,6 +59,17 @@ public class RecapTests
     }
 
     [Fact]
+    public void Excel_MoisDeReference5_EstimationSur5MoisEtLibelles()
+    {
+        using var wb = Classeur(Exemple() with { MoisReference = 5 });
+        var f = wb.Worksheet(1);
+        var arcop = LigneDe(f, "ARCOP");
+        Assert.Equal($"E{arcop.RowNumber()}*12/5", arcop.Cell(6).FormulaA1);
+        Assert.Contains("Exécution au 31/05/2026", TextesRecap.Colonnes(2027, 5));
+        Assert.Contains("Exécution au 30/06/2026", TextesRecap.Colonnes(2027, 6));
+    }
+
+    [Fact]
     public void Excel_BlocCadrage()
     {
         using var wb = Classeur(Exemple());

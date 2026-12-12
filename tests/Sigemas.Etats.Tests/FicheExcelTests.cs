@@ -32,6 +32,15 @@ public class FicheExcelTests
     }
 
     [Fact]
+    public void Ecrire_MoisDeReference5_LibelleExecutionAu3105()
+    {
+        var etat = ConstructeurEtatFicheTests.Exemple();
+        using var wb = Ecrire(etat with { EnTete = etat.EnTete with { MoisReference = 5 } });
+        var entetes = Ligne(wb.Worksheet(1), "Compte");
+        Assert.Equal("Exécution au 31/05/2026", entetes.Cell(5).GetString());
+    }
+
+    [Fact]
     public void Ecrire_LigneDeCompteEtFormules()
     {
         using var wb = Ecrire(ConstructeurEtatFicheTests.Exemple());

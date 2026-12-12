@@ -17,7 +17,8 @@ public sealed class ServiceEtats(SigemasContext db)
         var epn = db.Epns.AsNoTracking().Single(e => e.Id == epnId);
         var section = db.Sections.AsNoTracking().Single(s => s.Id == epn.SectionId);
         var programme = epn.ProgrammeId is int p ? db.Programmes.AsNoTracking().Where(x => x.Id == p).Select(x => x.Code + " " + x.Libelle).SingleOrDefault() : null;
-        var n1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
+        var parametres = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.Parametres).Single();
+        var n1 = parametres.ExerciceN1;
         var (historique, complement) = new ServiceBudget(db).Complements(exerciceId, epnId);
         var justifications = db.CommentairesAlerte.AsNoTracking().Where(c => c.ExerciceId == exerciceId && c.EpnId == epnId).ToList()
             .ToDictionary(c => (c.Code, c.Cle), c => c.Texte);
@@ -31,7 +32,7 @@ public sealed class ServiceEtats(SigemasContext db)
         };
 
         return ConstructeurEtatFiche.Construire(
-            new EnTete($"Section {section.Code} · {section.Libelle}", epn.Code, epn.Sigle, epn.Nom, programme, epn.Type.ToString(), n1),
+            new EnTete($"Section {section.Code} · {section.Libelle}", epn.Code, epn.Sigle, epn.Nom, programme, epn.Type.ToString(), n1, parametres.MoisReference),
             resultat.Fiche, resultat.Resultats,
             historique.Select(h => new ExecutionAnneeEtat(h.Annee, h.BudgetFinal, h.Execution)).ToList(),
             complement?.Evenements, complement?.Commentaire,

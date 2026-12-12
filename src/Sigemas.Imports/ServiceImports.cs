@@ -125,7 +125,7 @@ public sealed class ServiceImports(SigemasContext db)
             totauxFichier, totauxRetenus, dejaImporte, remarques, tableau.EnTete);
     }
 
-    /// <summary>Ce que l'en-tête d'un état SIGOBE contredit : autre EPN, autre exercice, date comptable autre que le 30/06, état des recettes.</summary>
+    /// <summary>Ce que l'en-tête d'un état SIGOBE contredit : autre EPN, autre exercice, date comptable autre que la fin du mois de référence, état des recettes.</summary>
     private IEnumerable<string> RemarquesEnTete(int exerciceId, int epnId, TypeImport type, TableauLu tableau, bool execution)
     {
         if (tableau.Modele == ModeleFichier.SigobeRecettes && type != TypeImport.Recettes)
@@ -135,11 +135,12 @@ public sealed class ServiceImports(SigemasContext db)
         var epn = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => new { e.Code, e.Nom }).Single();
         if (t.CodeEpn is not null && !string.Equals(t.CodeEpn, epn.Code, StringComparison.OrdinalIgnoreCase))
             yield return $"Le fichier porte sur l'EPN {t.CodeEpn} ({t.NomEpn}) et non sur {epn.Code} : vérifiez l'EPN choisi.";
-        var n1 = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.ExerciceN1).Single();
+        var p = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.Parametres).Single();
+        var n1 = p.ExerciceN1;
         if (type == TypeImport.Budget && t.Exercice is int annee && annee != n1 - 1)
             yield return $"Le fichier porte sur l'exercice {annee} ; l'exercice {n1} attend l'exécution {n1 - 1}.";
-        if (type == TypeImport.Budget && execution && t.DateComptable is DateOnly d && (d.Day, d.Month) != (30, 6))
-            yield return $"Exécution à la date comptable du {d:dd/MM/yyyy} : la fiche la présente comme l'exécution au 30/06 et l'estimation au 31/12 la double.";
+        if (type == TypeImport.Budget && execution && t.DateComptable is DateOnly d && d != p.FinMoisReference)
+            yield return $"Exécution à la date comptable du {d:dd/MM/yyyy} : la fiche la présente comme l'exécution au {p.FinMoisReference:dd/MM/yyyy} (mois de référence {p.MoisReference}) et l'estimation au 31/12 la porte sur 12 mois.";
     }
 
     /// <summary>Les recettes servent à l'estimation de fin N (prime d'intéressement) et N-1 pour mémoire : toute autre année est refusée.</summary>

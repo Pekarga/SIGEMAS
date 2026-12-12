@@ -3,10 +3,14 @@ using System.Globalization;
 namespace Sigemas.Etats;
 
 /// <summary>En-tête de la fiche : section, EPN, programme, type et exercice N+1.</summary>
-public sealed record EnTete(string Section, string CodeEpn, string SigleEpn, string NomEpn, string? Programme, string TypeEpn, int ExerciceN1)
+public sealed record EnTete(string Section, string CodeEpn, string SigleEpn, string NomEpn, string? Programme, string TypeEpn, int ExerciceN1,
+    int MoisReference = 6)
 {
     /// <summary>Année de l'exercice en cours (N), dont le budget voté et actuel figure sur la fiche.</summary>
     public int ExerciceN => ExerciceN1 - 1;
+
+    /// <summary>« Exécution au 30/06/N » ou au dernier jour du mois de référence choisi.</summary>
+    public string LibelleExecution => TextesRecap.LibelleExecution(ExerciceN1, MoisReference);
 }
 
 public enum GenreLigne { Compte, SousTotal, Groupe, TotalGeneral }

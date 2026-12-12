@@ -12,7 +12,9 @@ namespace Sigemas.Donnees.Services;
 public sealed record AnomalieRecap(string CodeEpn, Anomalie Anomalie, string? Justification);
 
 /// <param name="National">Vrai quand le récapitulatif couvre tous les EPN de l'exercice.</param>
-public sealed record DonneesRecap(int ExerciceN1, bool National, string? Section, Recap Recap, IReadOnlyList<AnomalieRecap> Anomalies, Cadrage? Cadrage);
+/// <param name="MoisReference">Mois de l'exécution N retenue (5 ou 6), base de l'estimation au 31/12.</param>
+public sealed record DonneesRecap(int ExerciceN1, bool National, string? Section, Recap Recap, IReadOnlyList<AnomalieRecap> Anomalies, Cadrage? Cadrage,
+    int MoisReference = 6);
 
 /// <summary>M10 : synthèse par ministère, récapitulatif des EPN accessibles à l'utilisateur et cadrage de l'exercice.</summary>
 public sealed class ServiceSyntheses(SigemasContext db)
@@ -57,7 +59,8 @@ public sealed class ServiceSyntheses(SigemasContext db)
 
         var libelleSection = sectionId is int sid && sections.TryGetValue(sid, out var s) ? $"Section {s.Code} · {s.Libelle}" : null;
         return new DonneesRecap(n1, sectionId is null && epns.Count == tous.Count && tous.Count > 0, libelleSection, recap,
-            anomalies, db.Cadrages.AsNoTracking().SingleOrDefault(k => k.ExerciceId == exerciceId));
+            anomalies, db.Cadrages.AsNoTracking().SingleOrDefault(k => k.ExerciceId == exerciceId),
+            db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.Parametres).Single().MoisReference);
     }
 
     public void EnregistrerCadrage(int exerciceId, decimal transmis, decimal mesuresNouvelles, decimal transferts, decimal additionnelles, decimal sortiesCarriere)

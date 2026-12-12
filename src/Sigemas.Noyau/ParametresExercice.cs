@@ -14,8 +14,12 @@ public sealed record ParametresExercice(
     decimal SeuilVariation = 0.10m,
     decimal RatioMin = 0m,
     decimal RatioMax = 0.35m,
-    decimal TauxInteressement = 0.15m)
+    decimal TauxInteressement = 0.15m,
+    int MoisReference = 6)
 {
+    /// <summary>Dernier jour du mois de référence de l'exécution N (guide DCB : mai ou juin).</summary>
+    public DateOnly FinMoisReference => new(ExerciceN1 - 1, MoisReference, DateTime.DaysInMonth(ExerciceN1 - 1, MoisReference));
+
     /// <summary>31/12/N : fin de la période de rappel.</summary>
     public DateOnly ReferenceRappel => new(ExerciceN1 - 1, 12, 31);
 

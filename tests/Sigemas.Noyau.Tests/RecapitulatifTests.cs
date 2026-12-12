@@ -31,7 +31,8 @@ public class RecapitulatifTests
     public void Totaux_EstimationSubventionVariation()
     {
         var t = new TotauxEpn(1100m, 1000m, 600m, 900m, 1200m, 100m);
-        Assert.Equal(1200m, t.Estimation);
+        Assert.Equal(1200m, t.Estimer(6));
+        Assert.Equal(1440m, t.Estimer(5));
         Assert.Equal(1100m, t.Subvention);
         Assert.Equal(200m, t.Variation);
     }

@@ -35,7 +35,7 @@
                     <DataGridTextColumn Header="Libellé" Binding="{Binding Compte.Libelle}" Width="*" />
                     <DataGridTextColumn Header="Voté N (a)" Binding="{Binding Vote, StringFormat=N0, ConverterCulture=fr-FR}" />
                     <DataGridTextColumn Header="Actuel N (b)" Binding="{Binding Actuel, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Exéc. 30/06 (c)" Binding="{Binding Execution, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Exécution N (c)" Binding="{Binding Execution, StringFormat=N0, ConverterCulture=fr-FR}" />
                     <DataGridTextColumn Header="Sorties (d)" Binding="{Binding Sorties, StringFormat=N0, ConverterCulture=fr-FR}" />
                     <DataGridTextColumn Header="Entrées (e)" Binding="{Binding Entrees, StringFormat=N0, ConverterCulture=fr-FR}" />
                     <DataGridTextColumn Header="Projection (f)" Binding="{Binding Projection, StringFormat=N0, ConverterCulture=fr-FR}" />
@@ -52,7 +52,7 @@
                 <TextBox Text="{Binding BudgetVote}" />
                 <TextBlock Text="Budget actuel N (b)" />
                 <TextBox Text="{Binding BudgetActuel}" />
-                <TextBlock Text="Exécution au 30/06 (c)" />
+                <TextBlock Text="Exécution N au mois de référence (c)" />
                 <TextBox Text="{Binding BudgetExecution}" />
                 <TextBlock Text="Demande de l'EPN (i)" />
                 <TextBox Text="{Binding BudgetDemande}" />

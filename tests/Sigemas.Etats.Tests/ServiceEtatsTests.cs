@@ -27,6 +27,17 @@ public class ServiceEtatsTests : BaseDeTest
         Assert.Equal(60, etat.Lignes.Count(l => l.Genre == GenreLigne.Compte));
         Assert.True(etat.Identification.Provisoire);
         Assert.Equal("aya", etat.Identification.Utilisateur);
+        Assert.Equal(6, etat.EnTete.MoisReference);
+    }
+
+    [Fact]
+    public void Fiche_ReprendLeMoisDeReferenceDeLExercice()
+    {
+        var (c, e) = Preparer();
+        using (var db = NouveauContexte())
+            new ServiceExercice(db).ModifierParametres(c, db.Exercices.Single().Parametres with { MoisReference = 5 });
+        using var db2 = NouveauContexte("aya");
+        Assert.Equal(5, new ServiceEtats(db2).Fiche(c, e).EnTete.MoisReference);
     }
 
     [Fact]

@@ -76,7 +76,7 @@ public static class FichePdf
         double[] largeurs = [1.3, 5.3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3.1];
         foreach (var l in largeurs) t.AddColumn(Unit.FromCentimeter(l));
 
-        string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", $"Exécution au 30/06/{n}", "Sorties", "Entrées",
+        string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", etat.EnTete.LibelleExecution, "Sorties", "Entrées",
             "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Observations"];
         string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j )"];
         foreach (var textes in new[] { titres, lettres })

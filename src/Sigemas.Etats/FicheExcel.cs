@@ -64,7 +64,7 @@ public static class FicheExcel
         f.Range(ligne, 6, ligne, 12).Merge();
         StyleEntete(f.Range(ligne, 3, ligne, 12));
         ligne++;
-        string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", $"Exécution au 30/06/{n}", "Sorties", "Entrées",
+        string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", etat.EnTete.LibelleExecution, "Sorties", "Entrées",
             "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Observations"];
         string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j )"];
         for (var c = 0; c < titres.Length; c++)

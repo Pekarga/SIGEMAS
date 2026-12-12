@@ -33,7 +33,7 @@ public static class RecapExcel
         if (id.Provisoire) f.Cell(4, 1).Style.Font.FontColor = XLColor.Red;
 
         const int ligneTitres = 7;
-        var colonnes = TextesRecap.Colonnes(d.ExerciceN1);
+        var colonnes = TextesRecap.Colonnes(d.ExerciceN1, d.MoisReference);
         for (var c = 0; c < colonnes.Length; c++) f.Cell(ligneTitres, c + 1).Value = colonnes[c];
         StyleEntete(f.Range(ligneTitres, 1, ligneTitres, DerniereColonne));
         f.Row(ligneTitres).Style.Alignment.WrapText = true;
@@ -47,7 +47,7 @@ public static class RecapExcel
             f.Range(ligne, 2, ligne, DerniereColonne).Style.Font.Bold = true;
             ligne++;
             var debut = ligne;
-            foreach (var l in s.Lignes) EcrireEpn(f, ligne++, l);
+            foreach (var l in s.Lignes) EcrireEpn(f, ligne++, l, d.MoisReference);
             var fin = ligne - 1;
             f.Cell(ligne, 2).Value = $"Sous-total Section {s.Code}";
             for (var c = 3; c <= DerniereColonneMontant; c++)
@@ -96,7 +96,7 @@ public static class RecapExcel
         wb.SaveAs(sortie);
     }
 
-    private static void EcrireEpn(IXLWorksheet f, int r, LigneRecap l)
+    private static void EcrireEpn(IXLWorksheet f, int r, LigneRecap l, int mois)
     {
         var t = l.Totaux;
         f.Cell(r, 1).Value = l.Numero;
@@ -104,7 +104,7 @@ public static class RecapExcel
         f.Cell(r, 3).Value = t.Vote;
         f.Cell(r, 4).Value = t.Actuel;
         f.Cell(r, 5).Value = t.Execution;
-        f.Cell(r, 6).FormulaA1 = $"E{r}*12/6";
+        f.Cell(r, 6).FormulaA1 = $"E{r}*12/{mois}";
         f.Cell(r, 7).Value = t.Demande;
         f.Cell(r, 8).Value = t.Projet;
         f.Cell(r, 9).Value = t.RessourcesPropres;

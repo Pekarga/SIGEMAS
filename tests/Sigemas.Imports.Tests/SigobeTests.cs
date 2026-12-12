@@ -65,12 +65,14 @@ public class SigobeTests : BaseDeTest
         Assert.Equal((1, 2, 6), (d[Donnee.Vote], d[Donnee.Actuel], d[Donnee.Execution]));
     }
 
-    private AnalyseImport Analyser(string codeEpn, byte[] pdf, string nom = "annexe.pdf")
+    private AnalyseImport Analyser(string codeEpn, byte[] pdf, string nom = "annexe.pdf", int moisReference = 6)
     {
         int c, e;
         using (var db = NouveauContexte())
         {
-            c = new ServiceExercice(db).Ouvrir(2027).Id;
+            var ex = new ServiceExercice(db).Ouvrir(2027);
+            c = ex.Id;
+            if (moisReference != 6) new ServiceExercice(db).ModifierParametres(c, ex.Parametres with { MoisReference = moisReference });
             e = AjouterEpn(db, c, codeEpn).Epn.Id;
         }
         using var s = NouveauContexte();
@@ -94,7 +96,18 @@ public class SigobeTests : BaseDeTest
         var a = Analyser("INPHB", AnnexeSigobe("11/12/2025", "2025"));
         Assert.Contains("Le fichier porte sur l'EPN 32060001 (Centre Hospitalier Universitaire de Yopougon) et non sur INPHB : vérifiez l'EPN choisi.", a.Remarques);
         Assert.Contains("Le fichier porte sur l'exercice 2025 ; l'exercice 2027 attend l'exécution 2026.", a.Remarques);
-        Assert.Contains("Exécution à la date comptable du 11/12/2025 : la fiche la présente comme l'exécution au 30/06 et l'estimation au 31/12 la double.", a.Remarques);
+        Assert.Contains("Exécution à la date comptable du 11/12/2025 : la fiche la présente comme l'exécution au 30/06/2026 (mois de référence 6) et l'estimation au 31/12 la porte sur 12 mois.", a.Remarques);
+    }
+
+    [Fact]
+    public void Analyser_MoisDeReference5_DateComptable3105SansRemarque()
+        => Assert.Empty(Analyser("32060001", AnnexeSigobe("31/05/2026"), moisReference: 5).Remarques);
+
+    [Fact]
+    public void Analyser_MoisDeReference5_DateComptable3006Signalee()
+    {
+        Assert.Contains("Exécution à la date comptable du 30/06/2026 : la fiche la présente comme l'exécution au 31/05/2026 (mois de référence 5) et l'estimation au 31/12 la porte sur 12 mois.",
+            Analyser("32060001", AnnexeSigobe("30/06/2026"), moisReference: 5).Remarques);
     }
 
     [Fact]

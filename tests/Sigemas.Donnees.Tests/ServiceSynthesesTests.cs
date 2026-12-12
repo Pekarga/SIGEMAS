@@ -44,6 +44,20 @@ public class ServiceSynthesesTests : BaseDeTest
         Assert.Equal(("Projet conforme", "Observations reprises", "Non validée"), (inphb.Commentaire, inphb.PriseEnCompte, inphb.Statut));
         Assert.Equal(2_050m, r.Recap.Total.Projet);
         Assert.DoesNotContain(r.Anomalies, a => a.Anomalie.Code == "CI-10");
+        Assert.Equal(6, r.MoisReference);
+    }
+
+    [Fact]
+    public void Recapitulatif_ReprendLeMoisDeReferenceDeLExercice()
+    {
+        var (c, _, _, _) = Preparer();
+        using (var db = NouveauContexte())
+        {
+            var s = new ServiceExercice(db);
+            s.ModifierParametres(c, db.Exercices.Single().Parametres with { MoisReference = 5 });
+        }
+        using var db2 = NouveauContexte();
+        Assert.Equal(5, new ServiceSyntheses(db2).Recapitulatif(c, null).MoisReference);
     }
 
     [Fact]

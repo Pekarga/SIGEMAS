@@ -70,7 +70,7 @@ public static class RecapPdf
         r.Format.Font.Bold = true;
         r.Format.Alignment = ParagraphAlignment.Center;
         r.VerticalAlignment = VerticalAlignment.Center;
-        var colonnes = TextesRecap.Colonnes(d.ExerciceN1);
+        var colonnes = TextesRecap.Colonnes(d.ExerciceN1, d.MoisReference);
         for (var c = 0; c < colonnes.Length; c++) r.Cells[c].AddParagraph(colonnes[c]);
 
         foreach (var sec in d.Recap.Sections)
@@ -83,29 +83,29 @@ public static class RecapPdf
                 r = t.AddRow();
                 r.Cells[0].AddParagraph(l.Numero.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 r.Cells[1].AddParagraph(l.Sigle);
-                Montants(r, l.Totaux);
+                Montants(r, l.Totaux, d.MoisReference);
                 r.Cells[11].AddParagraph(l.Statut);
                 r.Cells[12].AddParagraph(l.Commentaire ?? "");
                 r.Cells[13].AddParagraph(l.PriseEnCompte ?? "");
             }
-            Total(t, $"Sous-total Section {sec.Code}", sec.SousTotal, GrisClair);
+            Total(t, $"Sous-total Section {sec.Code}", sec.SousTotal, GrisClair, d.MoisReference);
         }
-        Total(t, "Total général", d.Recap.Total, Gris);
+        Total(t, "Total général", d.Recap.Total, Gris, d.MoisReference);
     }
 
-    private static void Total(Table t, string libelle, TotauxEpn totaux, Color fond)
+    private static void Total(Table t, string libelle, TotauxEpn totaux, Color fond, int mois)
     {
         var r = t.AddRow();
         r.Format.Font.Bold = true;
         r.Shading.Color = fond;
         r.Cells[0].MergeRight = 1;
         r.Cells[0].AddParagraph(libelle);
-        Montants(r, totaux);
+        Montants(r, totaux, mois);
     }
 
-    private static void Montants(Row r, TotauxEpn t)
+    private static void Montants(Row r, TotauxEpn t, int mois)
     {
-        decimal[] m = [t.Vote, t.Actuel, t.Execution, t.Estimation, t.Demande, t.Projet, t.RessourcesPropres, t.Subvention, t.Variation];
+        decimal[] m = [t.Vote, t.Actuel, t.Execution, t.Estimer(mois), t.Demande, t.Projet, t.RessourcesPropres, t.Subvention, t.Variation];
         for (var i = 0; i < m.Length; i++) r.Cells[2 + i].AddParagraph(FichePdf.Montant(m[i])).Format.Alignment = ParagraphAlignment.Right;
     }
 

@@ -18,9 +18,12 @@ public static class TextesRecap
     public static string Perimetre(DonneesRecap d) => d.Section
         ?? (d.National ? "Tous les EPN de l'exercice" : "EPN de votre périmètre (récapitulatif partiel)");
 
-    public static string[] Colonnes(int n1) =>
+    public static string LibelleExecution(int n1, int moisReference) =>
+        $"Exécution au {DateTime.DaysInMonth(n1 - 1, moisReference):00}/{moisReference:00}/{n1 - 1}";
+
+    public static string[] Colonnes(int n1, int moisReference = 6) =>
     [
-        "N°", "Sigle", $"Budget voté {n1 - 1}", $"Budget actuel {n1 - 1}", $"Exécution au 30/06/{n1 - 1}", $"Estimation au 31/12/{n1 - 1}",
+        "N°", "Sigle", $"Budget voté {n1 - 1}", $"Budget actuel {n1 - 1}", LibelleExecution(n1, moisReference), $"Estimation au 31/12/{n1 - 1}",
         $"Demande {n1} de l'EPN", $"Projet de budget {n1}", $"Ressources propres {n1}", $"Subvention personnel {n1}",
         $"Variation ({n1}-{n1 - 1})", "Statut de la fiche", "Commentaires", "Prise en compte des observations DCB",
     ];

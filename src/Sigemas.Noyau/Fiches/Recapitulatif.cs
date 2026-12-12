@@ -7,8 +7,8 @@ public sealed record TotauxEpn(decimal Vote, decimal Actuel, decimal Execution, 
 {
     public static TotauxEpn Zero { get; } = new(0m, 0m, 0m, 0m, 0m, 0m);
 
-    /// <summary>Estimation au 31/12 : exécution au 30/06 portée sur 12 mois.</summary>
-    public decimal Estimation => Execution * 12m / 6m;
+    /// <summary>Estimation au 31/12 (guide DCB) : exécution au mois de référence ÷ nombre de mois écoulés × 12.</summary>
+    public decimal Estimer(int moisReference) => Execution * 12m / moisReference;
 
     /// <summary>Subvention de personnel : projet N+1 moins ressources propres.</summary>
     public decimal Subvention => Projet - RessourcesPropres;

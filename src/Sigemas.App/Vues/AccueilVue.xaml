@@ -94,6 +94,16 @@
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Clôturer l'exercice…" Command="{Binding CloturerExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <GroupBox DockPanel.Dock="Bottom" Header="Paramètres de l'exercice" Margin="0,8,0,0"
+                          Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}">
+                    <StackPanel Margin="4">
+                        <TextBlock Text="Mois de l'exécution N (estimation × 12 / mois)" TextWrapping="Wrap" />
+                        <ComboBox ItemsSource="{Binding MoisReferencePossibles}" SelectedItem="{Binding MoisReference}" Margin="0,2,0,6" />
+                        <TextBlock Text="Prime d'intéressement (% des recettes)" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding TauxInteressement, UpdateSourceTrigger=PropertyChanged, ConverterCulture=fr-FR}" Margin="0,2,0,6" />
+                        <Button Content="Enregistrer les paramètres" Command="{Binding EnregistrerParametresCommand}" />
+                    </StackPanel>
+                </GroupBox>
                 <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}">
