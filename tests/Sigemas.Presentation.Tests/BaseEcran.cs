@@ -16,6 +16,9 @@ public sealed class DialoguesTest : IDialogues
     public bool Reponse { get; set; } = true;
     public Queue<string?> Textes { get; } = new();
     public string? ChoisirFichier(string filtre) => Fichier;
+    /// <summary>Choix multiple : la liste préparée, sinon le fichier seul.</summary>
+    public List<string>? Fichiers { get; set; }
+    public IReadOnlyList<string> ChoisirFichiers(string filtre) => Fichiers ?? (Fichier is null ? [] : [Fichier]);
     /// <summary>Emplacement d'enregistrement renvoyé par le faux dialogue (null = annulation).</summary>
     public string? Emplacement { get; set; }
     public string? NomPropose { get; private set; }

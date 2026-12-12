@@ -12,6 +12,12 @@ public sealed class DialoguesWpf : IDialogues
         return d.ShowDialog() == true ? d.FileName : null;
     }
 
+    public IReadOnlyList<string> ChoisirFichiers(string filtre)
+    {
+        var d = new OpenFileDialog { Filter = filtre, Multiselect = true };
+        return d.ShowDialog() == true ? d.FileNames : [];
+    }
+
     public string? ChoisirEmplacement(string filtre, string nomPropose)
     {
         var d = new SaveFileDialog { Filter = filtre, FileName = nomPropose, OverwritePrompt = true };

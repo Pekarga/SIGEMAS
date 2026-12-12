@@ -6,6 +6,9 @@ public interface IDialogues
     /// <summary>Chemin du fichier choisi, ou null si l'utilisateur annule.</summary>
     string? ChoisirFichier(string filtre);
 
+    /// <summary>Fichiers choisis (choix multiple), liste vide si l'utilisateur annule.</summary>
+    IReadOnlyList<string> ChoisirFichiers(string filtre);
+
     /// <summary>Chemin où enregistrer un fichier, ou null si l'utilisateur annule.</summary>
     string? ChoisirEmplacement(string filtre, string nomPropose);
 

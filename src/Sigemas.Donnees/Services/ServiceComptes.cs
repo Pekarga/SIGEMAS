@@ -6,7 +6,7 @@ using Sigemas.Noyau;
 namespace Sigemas.Donnees.Services;
 
 /// <summary>Ligne de la revue des accès (§7.2).</summary>
-public sealed record LigneRevueAcces(string Identifiant, string NomComplet, Profil Profil, bool Actif, string? ChefEquipe, IReadOnlyList<string> Epn);
+public sealed record LigneRevueAcces(string Identifiant, string NomComplet, Profil Profil, bool Actif, string? ChefEquipe, IReadOnlyList<string> Epn, int Id = 0);
 
 /// <summary>Comptes utilisateurs, affectations et connexion.</summary>
 public class ServiceComptes(SigemasContext db)
@@ -54,6 +54,26 @@ public class ServiceComptes(SigemasContext db)
     {
         Droits.ExigerAdministrateur(db);
         db.Affectations.RemoveRange(db.Affectations.Where(a => a.UtilisateurId == utilisateurId && a.CodeEpn == codeEpn));
+        db.SaveChanges();
+    }
+
+    /// <summary>Rattache un chargé d'étude à un chef d'équipe (null : aucun) ; le chef voit et consolide les EPN de son équipe.</summary>
+    public void RattacherAChef(int utilisateurId, int? chefId)
+    {
+        Droits.ExigerAdministrateur(db);
+        if (chefId is int c)
+        {
+            var chef = Charger(c);
+            if (chef.Profil != Profil.ChefEquipe) throw new ErreurMetier($"{chef.NomComplet} n'est pas chef d'équipe.");
+        }
+        Charger(utilisateurId).ChefEquipeId = chefId;
+        db.SaveChanges();
+    }
+
+    public void Reactiver(int utilisateurId)
+    {
+        Droits.ExigerAdministrateur(db);
+        Charger(utilisateurId).Actif = true;
         db.SaveChanges();
     }
 
@@ -107,7 +127,7 @@ public class ServiceComptes(SigemasContext db)
         return utilisateurs.Select(u => new LigneRevueAcces(
             u.Identifiant, u.NomComplet, u.Profil, u.Actif,
             u.ChefEquipeId is int c ? noms.GetValueOrDefault(c) : null,
-            affectations[u.Id].Order().ToList())).ToList();
+            affectations[u.Id].Order().ToList(), u.Id)).ToList();
     }
 
     private Utilisateur Charger(int utilisateurId)

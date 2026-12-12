@@ -185,26 +185,54 @@ public sealed partial class AccueilViewModel : ViewModelBase
     private void ImporterPaquet() => Executer(() =>
     {
         Information = null;
-        var chemin = Dialogues.ChoisirFichier("Paquet SIGEMAS (*.sgp)|*.sgp");
-        if (chemin is null) return;
-        byte[] contenu;
-        try { contenu = File.ReadAllBytes(chemin); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        // Consolidation chez le chef d'équipe : il reçoit d'un coup les paquets des EPN de son équipe.
+        var chemins = Dialogues.ChoisirFichiers("Paquet SIGEMAS (*.sgp)|*.sgp");
+        if (chemins.Count == 0) return;
+        var paquets = new List<(byte[] Contenu, ResumePaquet Resume)>();
+        foreach (var chemin in chemins)
         {
-            throw new ErreurMetier("Impossible de lire le fichier : il est peut-être ouvert dans un autre programme.");
+            byte[] contenu;
+            try { contenu = File.ReadAllBytes(chemin); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new ErreurMetier($"Impossible de lire {Path.GetFileName(chemin)} : il est peut-être ouvert dans un autre programme.");
+            }
+            using var db = _fabrique.Ouvrir();
+            paquets.Add((contenu, new ServicePaquets(db).Lire(contenu)));
         }
-        ResumePaquet r;
-        using (var db = _fabrique.Ouvrir()) r = new ServicePaquets(db).Lire(contenu);
-        var question = $"Paquet de {r.CodeEpn} ({r.Sigle}), exercice {r.ExerciceN1}, émis par {r.Emetteur} sur {r.Poste} le {r.LeUtc.ToLocalTime():dd/MM/yyyy à HH:mm} : "
-            + $"{r.Agents} agent(s), {r.Mouvements} mouvement(s).{Environment.NewLine}Empreinte SHA-256 : {r.Empreinte}{Environment.NewLine}{Environment.NewLine}"
+        string Decrire(ResumePaquet r) =>
+            $"Paquet de {r.CodeEpn} ({r.Sigle}), exercice {r.ExerciceN1}, émis par {r.Emetteur} sur {r.Poste} le {r.LeUtc.ToLocalTime():dd/MM/yyyy à HH:mm} : "
+            + $"{r.Agents} agent(s), {r.Mouvements} mouvement(s).{Environment.NewLine}Empreinte SHA-256 : {r.Empreinte}{Environment.NewLine}"
             + (r.DerniereModificationLocale is DateTime d && d > r.LeUtc
-                ? $"ATTENTION : {r.CodeEpn} a été modifié sur ce poste le {d.ToLocalTime():dd/MM/yyyy à HH:mm}, après l'émission du paquet. Ces modifications seront perdues.{Environment.NewLine}{Environment.NewLine}"
-                : "")
-            + $"Les données de {r.CodeEpn} sur ce poste seront remplacées par celles du paquet. Continuer ?";
+                ? $"ATTENTION : {r.CodeEpn} a été modifié sur ce poste le {d.ToLocalTime():dd/MM/yyyy à HH:mm}, après l'émission du paquet. Ces modifications seront perdues.{Environment.NewLine}"
+                : "");
+        var codes = string.Join(", ", paquets.Select(p => p.Resume.CodeEpn));
+        var question = (paquets.Count == 1 ? "" : $"{paquets.Count} paquets à importer :{Environment.NewLine}{Environment.NewLine}")
+            + string.Join(Environment.NewLine, paquets.Select(p => Decrire(p.Resume)))
+            + Environment.NewLine
+            + (paquets.Count == 1
+                ? $"Les données de {codes} sur ce poste seront remplacées par celles du paquet. Continuer ?"
+                : $"Les données de {codes} sur ce poste seront remplacées par celles des paquets. Continuer ?");
         if (!Dialogues.Confirmer(question)) return;
-        using (var db = _fabrique.Ouvrir()) new ServicePaquets(db).Importer(contenu);
+        var importes = new List<string>();
+        try
+        {
+            foreach (var (contenu, r) in paquets)
+            {
+                using var db = _fabrique.Ouvrir();
+                new ServicePaquets(db).Importer(contenu);
+                importes.Add(r.CodeEpn);
+            }
+        }
+        catch (ErreurMetier e) when (importes.Count > 0)
+        {
+            ChargerEpns(EpnChoisi?.Id);
+            throw new ErreurMetier($"Importés : {string.Join(", ", importes)}. Arrêt sur le paquet suivant : {e.Message}");
+        }
         ChargerEpns(EpnChoisi?.Id);
-        Information = $"Paquet de {r.CodeEpn} importé ({r.Mouvements} mouvement(s)).";
+        Information = paquets.Count == 1
+            ? $"Paquet de {paquets[0].Resume.CodeEpn} importé ({paquets[0].Resume.Mouvements} mouvement(s))."
+            : $"{paquets.Count} paquets importés : {codes}.";
     });
 
     /// <summary>Administrateur (RG-11, ADR-002) : clôture l'exercice choisi après confirmation ; les fiches sont figées.</summary>
@@ -253,5 +281,15 @@ public sealed partial class AccueilViewModel : ViewModelBase
         ChargerExercices(id);
         Information = string.Create(Format.Fr, $"Paramètres de l'exercice {p.ExerciceN1} enregistrés : exécution au {p.FinMoisReference:dd/MM/yyyy}.")
             + (aRevoir.Count == 0 ? "" : $" Fiches à revoir : {string.Join(", ", aRevoir)}.");
+    });
+
+    /// <summary>Administrateur : ouvre l'écran des comptes et affectations.</summary>
+    public event Action? ComptesOuverts;
+
+    [RelayCommand]
+    private void OuvrirComptes() => Executer(() =>
+    {
+        if (!EstAdministrateur) throw new ErreurMetier("Action réservée à l'administrateur.");
+        ComptesOuverts?.Invoke();
     });
 }

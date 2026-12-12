@@ -89,8 +89,10 @@
             </Grid.ColumnDefinitions>
             <DockPanel Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="Exercice" FontWeight="SemiBold" />
-                <Button DockPanel.Dock="Bottom" Content="Importer un paquet d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
+                <Button DockPanel.Dock="Bottom" Content="Importer des paquets d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
                 <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
+                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <Button DockPanel.Dock="Bottom" Content="Comptes et affectations…" Command="{Binding OuvrirComptesCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Clôturer l'exercice…" Command="{Binding CloturerExerciceCommand}" Margin="0,8,0,0"
                         Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />

@@ -88,4 +88,30 @@ public class ComptesTests : BaseDeTest
         Assert.Equal(("Konan Yao", Profil.ChargeEtude, false, "traore"), (ligne.NomComplet, ligne.Profil, ligne.Actif, ligne.ChefEquipe));
         Assert.Equal(["INPHB"], ligne.Epn);
     }
+
+    [Fact]
+    public void RattacherAChef_EtReactiver()
+    {
+        using var db = NouveauContexte();
+        var s = new ServiceComptes(db);
+        var chef = s.Creer("traore", "Traoré Awa", Profil.ChefEquipe, "Budget2027!");
+        var u = s.Creer("konan", "Konan Yao", Profil.ChargeEtude, "Budget2027!");
+        s.RattacherAChef(u.Id, chef.Id);
+        s.Desactiver(u.Id);
+        s.Reactiver(u.Id);
+        var ligne = s.RevueDesAcces().Single(l => l.Identifiant == "konan");
+        Assert.Equal(("traore", true, u.Id), (ligne.ChefEquipe, ligne.Actif, ligne.Id));
+        s.RattacherAChef(u.Id, null);
+        Assert.Null(s.RevueDesAcces().Single(l => l.Identifiant == "konan").ChefEquipe);
+    }
+
+    [Fact]
+    public void RattacherAChef_QuiNEstPasChefDEquipe_Refuse()
+    {
+        using var db = NouveauContexte();
+        var s = new ServiceComptes(db);
+        var a = s.Creer("konan", "Konan Yao", Profil.ChargeEtude, "Budget2027!");
+        var b = s.Creer("yao", "Yao Ama", Profil.ChargeEtude, "Budget2027!");
+        Assert.Equal("Yao Ama n'est pas chef d'équipe.", Assert.Throws<ErreurMetier>(() => s.RattacherAChef(a.Id, b.Id)).Message);
+    }
 }

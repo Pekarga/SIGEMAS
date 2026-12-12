@@ -26,7 +26,7 @@ public sealed record EtatCourrier(EnTete EnTete, IReadOnlyList<MesureCourrier> M
 /// <summary>Regroupe les entrées validées par nature et répartit leur coût entre les colonnes du courrier. Pur.</summary>
 public static class ConstructeurCourrier
 {
-    /// <summary>Impôts et taxes à la charge de l'employeur (« y compris FDFP » dans le modèle).</summary>
+    /// <summary>Impôts et taxes à la charge de l'employeur, « y compris FDFP » : FDFP = TA (629132) + TFC (629133), sans ligne propre.</summary>
     public static readonly IReadOnlySet<string> ImpotPatronal = new HashSet<string> { "629131", "629132", "629133", "629139" };
     public static readonly IReadOnlySet<string> ImpotSalarial = new HashSet<string> { "629134" };
     public static readonly IReadOnlySet<string> RetraitePatronale = new HashSet<string> { "648120", "648210", "664200", "664300", "664320", "664900" };

@@ -121,6 +121,28 @@ public class SynthesesViewModelTests : BaseEcran, IDisposable
     }
 
     [Fact]
+    public void ImporterPaquet_PlusieursPaquetsDUnCoup_UneSeuleConfirmation()
+    {
+        var chemins = new List<string>();
+        foreach (var (epn, code) in new[] { (Inphb, "INPHB"), (Ensea, "ENSEA") })
+        {
+            var fiche = new FicheViewModel(Fabrique("admin"), Dialogues, ExerciceId, epn);
+            Dialogues.Emplacement = Path.Combine(_dossier, code + ".sgp");
+            fiche.ExporterPaquetCommand.Execute(null);
+            chemins.Add(Dialogues.Emplacement);
+        }
+        var accueil = new AccueilViewModel(Fabrique("admin"), Dialogues);
+        Dialogues.Fichiers = chemins;
+        Dialogues.Reponse = true;
+        accueil.ImporterPaquetCommand.Execute(null);
+        Assert.Null(accueil.Erreur);
+        Assert.Contains("2 paquets", Dialogues.DerniereQuestion);
+        Assert.Contains("INPHB", Dialogues.DerniereQuestion);
+        Assert.Contains("ENSEA", Dialogues.DerniereQuestion);
+        Assert.Equal("2 paquets importés : INPHB, ENSEA.", accueil.Information);
+    }
+
+    [Fact]
     public void ImporterPaquet_ModificationsLocalesPosterieures_Avertit()
     {
         var fiche = new FicheViewModel(Fabrique("aya"), Dialogues, ExerciceId, Inphb);

@@ -31,6 +31,7 @@ public sealed partial class PrincipalViewModel : ObservableObject
     {
         var vm = new AccueilViewModel(_fabrique, _dialogues);
         vm.EpnOuvert += (c, e) => Courant = new EspaceEpnViewModel(_fabrique, _dialogues, c, e, AllerAccueil);
+        vm.ComptesOuverts += () => Courant = new ComptesViewModel(_fabrique, _dialogues, AllerAccueil);
         Courant = vm;
     }
 

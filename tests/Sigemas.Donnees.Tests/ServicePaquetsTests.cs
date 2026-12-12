@@ -180,6 +180,35 @@ public class ServicePaquetsTests : BaseDeTest
     }
 
     [Fact]
+    public void Importer_ChefDEquipe_CreeLEpnDeSonEquipeSurSonPoste()
+    {
+        var (c, e) = Preparer();
+        var paquet = Exporter(c, e);
+        using var poste = new AutrePoste();
+        var c2 = poste.OuvrirExercice(2027);
+        using (var db = poste.Contexte("chef"))
+        {
+            var r = new ServicePaquets(db).Importer(paquet); // INPHB est affecté à aya, de l'équipe de chef
+            Assert.Equal("INPHB", r.CodeEpn);
+        }
+        using var v = poste.Contexte("chef");
+        var epn = v.Epns.Single(x => x.ExerciceId == c2 && x.Code == "INPHB");
+        Assert.Equal("Institut INPHB", epn.Nom);
+        Assert.Equal(2, v.Mouvements.Count(m => m.EpnId == epn.Id));
+    }
+
+    [Fact]
+    public void Importer_ChargeEtude_NeCreePasDEpn()
+    {
+        var (c, e) = Preparer();
+        var paquet = Exporter(c, e);
+        using var poste = new AutrePoste();
+        poste.OuvrirExercice(2027);
+        using var db = poste.Contexte("aya");
+        Assert.Contains("seul l'administrateur ou le chef d'équipe", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
+    }
+
+    [Fact]
     public void Exporter_Journalise()
     {
         var (c, e) = Preparer();
