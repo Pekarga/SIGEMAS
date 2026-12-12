@@ -26,6 +26,9 @@ public static class ComptesReference
     public const string CgraeSalarie = "648110";
     public const string CgraePatronal = "648120";
     public const string IndemniteResidence = "663300";
+    public const string CnpsSalarie = "664310";
+    public const string CnpsEmployeur = "664320";
+    public const string RemunerationContractuel = "662110";
 
     /// <summary>Compte de traitement de la catégorie (661100 à 661400, 661900 pour les autres).</summary>
     public static string Traitement(Categorie categorie) => categorie switch

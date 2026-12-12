@@ -1,0 +1,77 @@
+<UserControl x:Class="Sigemas.App.Vues.ImportVue"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="Type d'import : " VerticalAlignment="Center" FontWeight="SemiBold" />
+                <ComboBox ItemsSource="{Binding Types}" SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding Type}" Width="300" />
+                <Button Content="Choisir le fichier (Excel ou PDF)…" Command="{Binding ChoisirFichierCommand}" Margin="12,0,0,0" />
+                <TextBlock Text="{Binding Fichier}" VerticalAlignment="Center" Foreground="Gray" Margin="8,0,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="Onglet : " VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding Onglets}" SelectedItem="{Binding Onglet}" Width="220" />
+            </StackPanel>
+            <TextBlock Text="Colonne du fichier pour chaque donnée (laisser vide pour ne pas l'importer) :" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Colonnes}" Margin="0,4,0,8">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <TextBlock Text="{Binding Libelle}" Width="260" VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding DataContext.ColonnesDisponibles, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      SelectedItem="{Binding Colonne}" Width="360" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Resume}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Analyse.DejaImporte}" Foreground="DarkOrange" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Analyse.Remarques}" Foreground="DarkOrange" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <GroupBox Header="Prime d'intéressement (ressources propres recouvrées)" Margin="0,8,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="Taux de l'EPN (%, vide si pas de droit) : " VerticalAlignment="Center" />
+                        <TextBox Text="{Binding TauxInteressement, UpdateSourceTrigger=PropertyChanged}" Width="60" />
+                        <Button Content="Enregistrer le taux" Command="{Binding EnregistrerTauxInteressementCommand}" Margin="6,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Interessement}" TextWrapping="Wrap" />
+                    <Button Content="Reporter la prime dans la fiche (compte 665950)" Command="{Binding ReporterInteressementCommand}"
+                            HorizontalAlignment="Left" Margin="0,4,0,0" />
+                </StackPanel>
+            </GroupBox>
+            <Button Content="Intégrer les lignes retenues" Command="{Binding IntegrerCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+            <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Analyse.Lignes}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,8,0,0">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Ligne" Binding="{Binding Numero}" />
+                <DataGridTextColumn Header="Compte" Binding="{Binding Code}" />
+                <DataGridTextColumn Header="Population" Binding="{Binding Population}" />
+                <DataGridTextColumn Header="Libellé lu" Binding="{Binding Libelle}" Width="*" />
+                <DataGridTemplateColumn Header="Montants retenus" Width="2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding Montants}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Margin="0,0,16,0">
+                                            <Run Text="{Binding Key, Mode=OneWay}" /><Run Text=" : " /><Run Text="{Binding Value, Mode=OneWay, StringFormat=N0, ConverterCulture=fr-FR}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Rejet" Binding="{Binding Rejet}" Foreground="Red" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

@@ -10,22 +10,22 @@ public class FicheTests : BaseDeTest
     static readonly SituationAgent Retraite = new(TypeMouvement.Retraite, Sens.Sortie, new(2026, 5, 10), Categorie.B,
         new Bulletin(300_000m, 30_000m, 400_000m), [new IndemniteMensuelle("663200", 50_000m)]);
 
-    private (int CampagneId, int EpnId, int AutreEpnId) Preparer()
+    private (int ExerciceId, int EpnId, int AutreEpnId) Preparer()
     {
         using var db = NouveauContexte();
-        var c = new ServiceCampagne(db).Ouvrir(2027);
+        var c = new ServiceExercice(db).Ouvrir(2027);
         var (_, epn) = AjouterEpn(db, c.Id);
         var (_, autre) = AjouterEpn(db, c.Id, "ENSEA");
         var agent = ReferentielsTests.NouvelAgent(c.Id, epn.Id, "123456A");
         db.Agents.Add(agent);
-        db.LignesBudget.Add(new LigneBudgetSaisie { CampagneId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent, Actuel = 10_000_000m });
+        db.LignesBudget.Add(new LigneBudgetSaisie { ExerciceId = c.Id, EpnId = epn.Id, Code = "661100", Population = Population.Permanent, Actuel = 10_000_000m });
         db.SaveChanges();
         var service = new ServiceMouvements(db);
         foreach (var id in new[]
                  {
                      service.Ajouter(c.Id, epn.Id, agent.Id, MouvementsTests.Glissement).Id,
-                     service.Ajouter(c.Id, epn.Id, null, Retraite).Id,
-                     service.Ajouter(c.Id, autre.Id, null, MouvementsTests.Glissement).Id,
+                     service.Ajouter(c.Id, epn.Id, AgentDe(epn.Id), Retraite).Id,
+                     service.Ajouter(c.Id, autre.Id, AgentDe(autre.Id), MouvementsTests.Glissement).Id,
                  })
         {
             service.JoindrePiece(id, "arrete.pdf", [1]);
@@ -49,7 +49,7 @@ public class FicheTests : BaseDeTest
         var g = r.Mouvements.Single(m => m.Type == TypeMouvement.GlissementCategoriel);
         Assert.Equal((188_944m, 377_891m, 566_835m), (g.Rappel, g.Encours, g.Total));
         Assert.Equal(("KOUASSI Aya", "123456A"), (g.NomAgent, g.Matricule));
-        Assert.Null(r.Mouvements.Single(m => m.Type == TypeMouvement.Retraite).NomAgent);
+        Assert.Equal(MatriculeAuto, r.Mouvements.Single(m => m.Type == TypeMouvement.Retraite).Matricule);
     }
 
     [Fact]
@@ -64,22 +64,22 @@ public class FicheTests : BaseDeTest
     }
 
     [Fact]
-    public void Calculer_CampagneCloturee_Possible()
+    public void Calculer_ExerciceClos_Possible()
     {
         var (c, e, _) = Preparer();
-        using (var db = NouveauContexte()) new ServiceCampagne(db).Cloturer(c);
+        using (var db = NouveauContexte()) new ServiceExercice(db).Cloturer(c);
         using var db2 = NouveauContexte();
         Assert.Equal(2, new ServiceFiche(db2).Calculer(c, e).Mouvements.Count);
     }
 
     [Fact]
-    public void Calculer_UtiliseLesParametresDeLaCampagne()
+    public void Calculer_UtiliseLesParametresDeLExercice()
     {
         var (c, e, _) = Preparer();
         using (var db = NouveauContexte())
         {
-            var campagne = db.Campagnes.Single(x => x.Id == c);
-            campagne.Parametres = campagne.Parametres with { PointIndice = 0m };
+            var exercice = db.Exercices.Single(x => x.Id == c);
+            exercice.Parametres = exercice.Parametres with { PointIndice = 0m };
             db.SaveChanges();
         }
         using var db2 = NouveauContexte();
@@ -96,7 +96,7 @@ public class FicheTests : BaseDeTest
             for (int i = 0; i < 500; i++)
                 db.Mouvements.Add(new MouvementSaisi
                 {
-                    CampagneId = c, EpnId = e, Type = TypeMouvement.GlissementCategoriel, Sens = Sens.Entree, Statut = StatutMouvement.Valide,
+                    ExerciceId = c, EpnId = e, Type = TypeMouvement.GlissementCategoriel, Sens = Sens.Entree, Statut = StatutMouvement.Valide,
                     DonneesJson = MouvementSaisi.EnJson(MouvementsTests.Glissement with { NouvelIndice = 1100 + i }), CreeLe = DateTime.UtcNow,
                 });
             db.SaveChanges();

@@ -6,7 +6,7 @@ namespace Sigemas.Noyau.Tests;
 /// <summary>Saisies incohérentes refusées plutôt que calculées silencieusement (relecture finale).</summary>
 public class ValidationTests
 {
-    static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+    static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
     static readonly CleCompte Recherche = CleCompte.Permanent("663910");
 
     static VariationIndemnite Prime(Sens sens, decimal ancien, decimal nouveau) =>

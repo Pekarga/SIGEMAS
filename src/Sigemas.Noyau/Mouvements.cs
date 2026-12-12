@@ -9,6 +9,7 @@ public enum TypeMouvement
     GlissementCategoriel, Avancement, TransfertSolde, SpecialiteMedicale, PrimeExceptionnelle, Recrutement,
     PrimeIndemnite, CapitalDeces, FraisObseques, Arrieres, Regularisation,
     Retraite, Deces, MiseADisposition, AvantageHorsBulletin, MesurePonctuelleN,
+    RecrutementContractuel, DepartContractuel,
 }
 
 /// <summary>Données du bulletin de paie de l'agent.</summary>
@@ -64,4 +65,16 @@ public enum Periode { Rappel, Encours }
 public sealed record MontantForfaitaire(
     TypeMouvement Type, Sens Sens, DateOnly DateEffet,
     CleCompte Compte, decimal Montant, Periode Periode)
+    : Mouvement(Type, Sens, DateEffet);
+
+/// <summary>
+/// Guide DCB : recrutement (ou départ) d'un agent contractuel. Le chapitre 662 reçoit le brut imposable moins les
+/// retenues salariales (CNPS 6,3 % et impôt du livre de paie) ; les charges CNPS et fiscales vont sur leurs comptes.
+/// </summary>
+/// <param name="BrutImposable">Salaire brut imposable (SBI) mensuel du contrat.</param>
+/// <param name="ImpotSalarie">Impôt salarié mensuel (IS + CN + IGR) repris du livre de paie.</param>
+/// <param name="TauxAccidentTravail">Taux accident du travail de l'EPN (2 % à 5 % selon l'activité).</param>
+public sealed record RecrutementContractuel(
+    TypeMouvement Type, Sens Sens, DateOnly DateEffet,
+    decimal BrutImposable, decimal ImpotSalarie, decimal TauxAccidentTravail)
     : Mouvement(Type, Sens, DateEffet);

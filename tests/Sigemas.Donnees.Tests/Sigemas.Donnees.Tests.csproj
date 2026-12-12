@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <InternalsVisibleTo Include="Sigemas.Etats.Tests" />
+    <InternalsVisibleTo Include="Sigemas.Imports.Tests" />
   </ItemGroup>
 
   <ItemGroup>
