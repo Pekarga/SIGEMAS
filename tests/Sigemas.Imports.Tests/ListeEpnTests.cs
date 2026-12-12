@@ -1,3 +1,4 @@
+using Sigemas.Donnees.Entites;
 using ClosedXML.Excel;
 using Sigemas.Donnees.Securite;
 using Sigemas.Donnees.Services;
@@ -93,19 +94,20 @@ public class ListeEpnTests : BaseDeTest
     }
 
     [Fact]
-    public void Lire_Referentiel_CodeSigobeEtNomComplet()
+    public void Lire_Referentiel_CodeDuSigleEtCodeSigobeAPart()
     {
         var l = LecteurListeEpn.Lire(Referentiel());
         Assert.Equal(4, l.Count);
-        Assert.Equal(("103", "PRESIDENCE DE LA REPUBLIQUE", "26096", "CEPICI", "Centre de Promotion des Investissements en Côte d'Ivoire", true),
-            (l[0].CodeSection, l[0].LibelleSection, l[0].Code, l[0].Sigle, l[0].Nom, l[0].Referentiel));
-        // Sans code SIGOBE, le code vient du sigle comme pour le récapitulatif.
-        Assert.Equal(("EPHR-KATIOLA", "EPHR KATIOLA"), (l[2].Code, l[2].Sigle));
+        // ABDEL (12/12) : le code de l'EPN reste le sien (tiré du sigle) ; le code SIGOBE est gardé à part pour les imports.
+        Assert.Equal(("103", "PRESIDENCE DE LA REPUBLIQUE", "CEPICI", "CEPICI", "Centre de Promotion des Investissements en Côte d'Ivoire", "26096", true),
+            (l[0].CodeSection, l[0].LibelleSection, l[0].Code, l[0].Sigle, l[0].Nom, l[0].CodeSigobe, l[0].Referentiel));
+        Assert.Equal(("EPHR-KATIOLA", "EPHR KATIOLA", null), (l[2].Code, l[2].Sigle, l[2].CodeSigobe));
+        Assert.Equal(("CHU-YOPOUGON", "26041"), (l[3].Code, l[3].CodeSigobe));
         Assert.False(LecteurListeEpn.Lire(Recap())[0].Referentiel);
     }
 
     [Fact]
-    public void Importer_Referentiel_CorrigeCodeNomEtSectionDesEpnRepris()
+    public void Importer_Referentiel_CompleteNomSectionEtCodeSigobe_SansChangerLeCode()
     {
         int c;
         using (var db = NouveauContexte())
@@ -117,15 +119,26 @@ public class ListeEpnTests : BaseDeTest
             Assert.Equal((2, 2, 0), new ServiceImports(db).ImporterListeEpn(c, "referentiel.xlsx", Referentiel()));
         using (var db = NouveauContexte())
         {
-            var cepici = db.Epns.Single(e => e.ExerciceId == c && e.Sigle == "CEPICI");
-            Assert.Equal(("26096", "Centre de Promotion des Investissements en Côte d'Ivoire"), (cepici.Code, cepici.Nom));
-            var inphb = db.Epns.Single(e => e.ExerciceId == c && e.Sigle == "INPHB");
-            Assert.Equal("26064", inphb.Code);
-            Assert.Equal(["26041", "26064", "26096", "ARCOP", "CHU-BOUAKE", "CICG", "EPHR-KATIOLA", "SNRC"],
+            var cepici = db.Epns.Single(e => e.ExerciceId == c && e.Code == "CEPICI");
+            Assert.Equal(("26096", "Centre de Promotion des Investissements en Côte d'Ivoire"), (cepici.CodeSigobe, cepici.Nom));
+            Assert.Equal("26064", db.Epns.Single(e => e.ExerciceId == c && e.Code == "INPHB").CodeSigobe);
+            Assert.Equal(["ARCOP", "CEPICI", "CHU-BOUAKE", "CHU-YOPOUGON", "CICG", "EPHR-KATIOLA", "INPHB", "SNRC"],
                 db.Epns.Where(e => e.ExerciceId == c).Select(e => e.Code).OrderBy(x => x).ToList());
-            // Une seconde reprise ne change plus rien.
             Assert.Equal((0, 0, 4), new ServiceImports(db).ImporterListeEpn(c, "referentiel.xlsx", Referentiel()));
         }
+    }
+
+    [Fact]
+    public void AjouterEpn_GardeLeCodeSigobe()
+    {
+        int c, e;
+        using (var db = NouveauContexte())
+        {
+            c = new ServiceExercice(db).Ouvrir(2027).Id;
+            e = new ServiceReferentiels(db).AjouterEpn(c, "335", "Santé", "CHU-YOP", "CHU Yopougon", "CHU de Yopougon", TypeEpn.EPA, codeSigobe: "32060001").Id;
+        }
+        using var db2 = NouveauContexte();
+        Assert.Equal("32060001", db2.Epns.Single(x => x.Id == e).CodeSigobe);
     }
 
     [Fact]

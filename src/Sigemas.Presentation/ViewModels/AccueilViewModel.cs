@@ -43,6 +43,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
     [ObservableProperty] private string _nouveauNom = "";
     [ObservableProperty] private TypeEpn _nouveauType = TypeEpn.EPA;
     [ObservableProperty] private string _nouveauChargeEtude = "";
+    [ObservableProperty] private string _nouveauCodeSigobe = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(EnModification), nameof(TitreFormulaire))] private Epn? _epnEnModification;
 
     [ObservableProperty] private string? _information;
@@ -88,7 +89,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
     private void ViderFormulaire()
     {
         EpnEnModification = null;
-        NouveauCode = NouveauSigle = NouveauNom = NouveauChargeEtude = "";
+        NouveauCode = NouveauSigle = NouveauNom = NouveauChargeEtude = NouveauCodeSigobe = "";
         NouveauType = TypeEpn.EPA;
     }
 
@@ -107,7 +108,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         if (ExerciceChoisi is null) throw new ErreurMetier("Choisissez d'abord un exercice.");
         int id;
         using (var db = _fabrique.Ouvrir())
-            id = new ServiceReferentiels(db).AjouterEpn(ExerciceChoisi.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude).Id;
+            id = new ServiceReferentiels(db).AjouterEpn(ExerciceChoisi.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude, NouveauCodeSigobe).Id;
         ViderFormulaire();
         ChargerEpns(id);
     });
@@ -129,6 +130,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         NouveauNom = e.Nom;
         NouveauType = e.Type;
         NouveauChargeEtude = e.ChargeEtude ?? "";
+        NouveauCodeSigobe = e.CodeSigobe ?? "";
         EpnEnModification = e;
     });
 
@@ -137,7 +139,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
     {
         if (EpnEnModification is not { } e) throw new ErreurMetier("Aucun EPN en cours de modification.");
         using (var db = _fabrique.Ouvrir())
-            new ServiceReferentiels(db).ModifierEpn(e.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude);
+            new ServiceReferentiels(db).ModifierEpn(e.Id, NouveauCodeSection, NouveauLibelleSection, NouveauCode, NouveauSigle, NouveauNom, NouveauType, NouveauChargeEtude, NouveauCodeSigobe);
         ViderFormulaire();
         ChargerEpns(e.Id);
     });

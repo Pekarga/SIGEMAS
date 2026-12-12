@@ -65,7 +65,7 @@ public class SigobeTests : BaseDeTest
         Assert.Equal((1, 2, 4), (d[Donnee.Vote], d[Donnee.Actuel], d[Donnee.Execution]));
     }
 
-    private AnalyseImport Analyser(string codeEpn, byte[] pdf, string nom = "annexe.pdf", int moisReference = 6)
+    private AnalyseImport Analyser(string codeEpn, byte[] pdf, string nom = "annexe.pdf", int moisReference = 6, string? codeSigobe = null)
     {
         int c, e;
         using (var db = NouveauContexte())
@@ -73,7 +73,9 @@ public class SigobeTests : BaseDeTest
             var ex = new ServiceExercice(db).Ouvrir(2027);
             c = ex.Id;
             if (moisReference != 6) new ServiceExercice(db).ModifierParametres(c, ex.Parametres with { MoisReference = moisReference });
-            e = AjouterEpn(db, c, codeEpn).Epn.Id;
+            var epn = AjouterEpn(db, c, codeEpn).Epn;
+            e = epn.Id;
+            if (codeSigobe is not null) { epn.CodeSigobe = codeSigobe; db.SaveChanges(); }
         }
         using var s = NouveauContexte();
         return new ServiceImports(s).Analyser(c, e, TypeImport.Budget, nom, pdf, null, Correspondances.ParDefaut(TypeImport.Budget, LecteurTableaux.Lire(nom, pdf)));
@@ -89,6 +91,10 @@ public class SigobeTests : BaseDeTest
         Assert.Equal(13_125_711m + 81_418_825m + 238_963_201m + 108_588_173m, a.TotauxRetenus[Donnee.Execution]);
         Assert.Empty(a.Remarques);
     }
+
+    [Fact]
+    public void Analyser_CodeSigobeDeLEpn_ReconnuSansRemarque()
+        => Assert.DoesNotContain(Analyser("CHU-YOP", AnnexeSigobe(), codeSigobe: "32060001").Remarques, r => r.Contains("porte sur l'EPN"));
 
     [Fact]
     public void Analyser_AutreEpnAutreExerciceAutreDate_Signales()

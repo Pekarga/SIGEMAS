@@ -132,8 +132,8 @@ public sealed class ServiceImports(SigemasContext db)
             yield return "Ce fichier est la situation d'exécution des recettes : la fiche n'en reprend rien. Importez la situation d'exécution annexe (dépenses).";
         if (type == TypeImport.Recettes && AnneeRecettesRefusee(exerciceId, tableau.EnTete) is string refus) yield return refus;
         if (tableau.EnTete is not { } t || type == TypeImport.Solde) yield break;
-        var epn = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => new { e.Code, e.Nom }).Single();
-        if (t.CodeEpn is not null && !string.Equals(t.CodeEpn, epn.Code, StringComparison.OrdinalIgnoreCase))
+        var epn = db.Epns.AsNoTracking().Where(e => e.Id == epnId).Select(e => new { e.Code, e.Nom, e.CodeSigobe }).Single();
+        if (t.CodeEpn is not null && !string.Equals(t.CodeEpn, epn.Code, StringComparison.OrdinalIgnoreCase) && t.CodeEpn != epn.CodeSigobe)
             yield return $"Le fichier porte sur l'EPN {t.CodeEpn} ({t.NomEpn}) et non sur {epn.Code} : vérifiez l'EPN choisi.";
         var p = db.Exercices.AsNoTracking().Where(x => x.Id == exerciceId).Select(x => x.Parametres).Single();
         var n1 = p.ExerciceN1;
@@ -267,19 +267,21 @@ public sealed class ServiceImports(SigemasContext db)
         {
             var existants = db.Epns.Where(x => x.ExerciceId == exerciceId).ToList();
             var sections = db.Sections.ToDictionary(x => x.Id);
-            var epn = existants.FirstOrDefault(x => string.Equals(x.Code, e.Code, StringComparison.OrdinalIgnoreCase));
-            // Le référentiel fait foi : il retrouve par le sigle un EPN repris du récapitulatif et corrige son code, son nom et sa section.
+            // Le référentiel fait foi : il retrouve l'EPN par son code SIGOBE, son code ou son sigle, et complète son nom, sa section
+            // et son code SIGOBE ; le code de l'EPN ne change pas (ABDEL, 12/12).
+            var epn = (e.CodeSigobe is null ? null : existants.FirstOrDefault(x => x.CodeSigobe == e.CodeSigobe))
+                ?? existants.FirstOrDefault(x => string.Equals(x.Code, e.Code, StringComparison.OrdinalIgnoreCase));
             if (epn is null && e.Referentiel)
                 epn = existants.FirstOrDefault(x => string.Equals(x.Sigle, e.Sigle, StringComparison.OrdinalIgnoreCase));
             if (epn is null)
             {
-                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA);
+                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA, codeSigobe: e.CodeSigobe);
                 ajoutes++;
             }
-            else if (e.Referentiel && (epn.Code != e.Code.ToUpperInvariant() || epn.Nom != e.Nom || epn.Sigle != e.Sigle || sections[epn.SectionId].Code != e.CodeSection))
+            else if (e.Referentiel && (epn.Nom != e.Nom || epn.Sigle != e.Sigle || epn.CodeSigobe != e.CodeSigobe || sections[epn.SectionId].Code != e.CodeSection))
             {
                 referentiels.ModifierEpn(epn.Id, e.CodeSection, e.LibelleSection.Length > 0 ? e.LibelleSection : sections[epn.SectionId].Libelle,
-                    e.Code, e.Sigle, e.Nom, epn.Type, epn.ChargeEtude);
+                    epn.Code, e.Sigle, e.Nom, epn.Type, epn.ChargeEtude, e.CodeSigobe);
                 corriges++;
             }
         }

@@ -8,9 +8,9 @@ namespace Sigemas.Imports;
 
 /// <summary>
 /// EPN (ou autre organisme) lu dans le tableau récapitulatif ou dans le référentiel des EPN, avec sa section.
-/// <paramref name="Referentiel"/> : lu dans le référentiel (code SIGOBE, nom complet), qui fait foi et corrige les EPN déjà saisis.
+/// <paramref name="Referentiel"/> : lu dans le référentiel (nom complet, code SIGOBE à part), qui fait foi et complète les EPN déjà saisis.
 /// </summary>
-public sealed record EpnListe(string CodeSection, string LibelleSection, string Code, string Sigle, string Nom, bool Referentiel = false);
+public sealed record EpnListe(string CodeSection, string LibelleSection, string Code, string Sigle, string Nom, bool Referentiel = false, string? CodeSigobe = null);
 
 /// <summary>
 /// Reprise de la liste des EPN du tableau récapitulatif de la masse salariale (« Récap_Comtaire ») : en-tête de section
@@ -57,7 +57,7 @@ public static partial class LecteurListeEpn
 
     /// <summary>
     /// Référentiel des EPN (état SIGOBE rapproché du récapitulatif) : ligne d'en-tête « Code section », « Libellé section »,
-    /// « Code SIGOBE », « Sigle », « Nom ». Sans code SIGOBE, le code vient du sigle.
+    /// « Code SIGOBE », « Sigle », « Nom ». Le code de l'EPN vient du sigle ; le code SIGOBE est gardé à part (ABDEL, 12/12).
     /// </summary>
     private static List<EpnListe> LireReferentiel(IXLWorksheet f, HashSet<string> codes)
     {
@@ -79,10 +79,10 @@ public static partial class LecteurListeEpn
             if (sigle.Length == 0) sigle = nom;
             if (nom.Length == 0) nom = sigle;
             var codeSigobe = Lire("code sigobe");
-            var racine = codeSigobe.Length > 0 ? codeSigobe : Code(sigle);
+            var racine = Code(sigle);
             var code = racine;
             for (var i = 2; !codes.Add(code); i++) code = $"{racine}-{i}";
-            liste.Add(new EpnListe(section, Lire("libellé section"), code, sigle, nom, Referentiel: true));
+            liste.Add(new EpnListe(section, Lire("libellé section"), code, sigle, nom, Referentiel: true, CodeSigobe: codeSigobe.Length > 0 ? codeSigobe : null));
         }
         return liste;
     }

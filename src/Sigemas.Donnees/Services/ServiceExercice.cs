@@ -107,6 +107,7 @@ public class ServiceExercice(SigemasContext db)
                 ExerciceId = cible, Sigle = ancien.Sigle, Code = ancien.Code, Nom = ancien.Nom, Type = ancien.Type,
                 SectionId = ancien.SectionId, ProgrammeId = ancien.ProgrammeId, ChargeEtude = ancien.ChargeEtude,
                 TauxInteressement = ancien.TauxInteressement,
+                CodeSigobe = ancien.CodeSigobe,
             };
             db.Epns.Add(nouvel);
             db.SaveChanges();

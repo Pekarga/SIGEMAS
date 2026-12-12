@@ -19,7 +19,7 @@ public sealed class ServiceReferentiels(SigemasContext db)
             .Where(e => session.PeutSaisir(e.Code)).ToList();
     }
 
-    public Epn AjouterEpn(int exerciceId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude = null)
+    public Epn AjouterEpn(int exerciceId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude = null, string? codeSigobe = null)
     {
         // Le chargé d'étude ajoute sur son poste les EPN qu'il a en charge : ils lui sont affectés d'office.
         var session = Droits.Exiger(db);
@@ -34,6 +34,7 @@ public sealed class ServiceReferentiels(SigemasContext db)
         {
             ExerciceId = exerciceId, SectionId = section.Id, Code = code, Sigle = string.IsNullOrWhiteSpace(sigle) ? code : sigle.Trim(),
             Nom = nom.Trim(), Type = type, ChargeEtude = string.IsNullOrWhiteSpace(chargeEtude) ? null : chargeEtude.Trim(),
+            CodeSigobe = string.IsNullOrWhiteSpace(codeSigobe) ? null : codeSigobe.Trim(),
         };
         db.Epns.Add(epn);
         if (!session.GereLePoste && !db.Affectations.Any(a => a.UtilisateurId == session.UtilisateurId && a.CodeEpn == code))
@@ -44,7 +45,7 @@ public sealed class ServiceReferentiels(SigemasContext db)
     }
 
     /// <summary>Modifie la fiche d'identité d'un EPN (chef d'équipe, ou chargé d'étude pour ses EPN). Un changement de code suit les affectations.</summary>
-    public void ModifierEpn(int epnId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude)
+    public void ModifierEpn(int epnId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude, string? codeSigobe = null)
     {
         Droits.ExigerSaisie(db, epnId);
         var session = Droits.Exiger(db);
@@ -62,6 +63,7 @@ public sealed class ServiceReferentiels(SigemasContext db)
         epn.Nom = nom.Trim();
         epn.Type = type;
         epn.ChargeEtude = string.IsNullOrWhiteSpace(chargeEtude) ? null : chargeEtude.Trim();
+        if (codeSigobe is not null) epn.CodeSigobe = codeSigobe.Trim().Length == 0 ? null : codeSigobe.Trim(); // null : inchangé
         if (code != ancienCode)
         {
             var codeEncoreUtilise = db.Epns.Any(e => e.Id != epnId && e.Code == ancienCode);

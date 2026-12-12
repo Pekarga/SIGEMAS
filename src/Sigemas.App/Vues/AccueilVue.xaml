@@ -127,6 +127,7 @@
                           SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Code" Binding="{Binding Code}" />
+                        <DataGridTextColumn Header="Code SIGOBE" Binding="{Binding CodeSigobe}" />
                         <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" />
                         <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
                         <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
@@ -150,6 +151,8 @@
                 <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,0" />
                 <TextBlock Text="Chargé d'étude" />
                 <TextBox Text="{Binding NouveauChargeEtude}" Margin="0,2,0,8" />
+                <TextBlock Text="Code SIGOBE (pour reconnaître les fichiers importés)" />
+                <TextBox Text="{Binding NouveauCodeSigobe}" Margin="0,2,0,8" />
                 <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
