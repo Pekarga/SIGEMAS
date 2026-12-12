@@ -114,10 +114,10 @@ public class ServiceSynthesesTests : BaseDeTest
     }
 
     [Fact]
-    public void Cadrage_ReserveALAdministrateur_EtRelu()
+    public void Cadrage_ReserveAuChefDEquipe_EtRelu()
     {
         var (c, _, _, _) = Preparer();
-        using (var db = NouveauContexte("chef"))
+        using (var db = NouveauContexte("aya"))
             Assert.Throws<AccesRefuse>(() => new ServiceSyntheses(db).EnregistrerCadrage(c, 1m, 2m, 3m, 4m, -5m));
         using (var db = NouveauContexte()) new ServiceSyntheses(db).EnregistrerCadrage(c, 212_193m, 3_000m, 11_590m, 0m, -2_710m);
         using (var db = NouveauContexte()) new ServiceSyntheses(db).EnregistrerCadrage(c, 212_193m, 3_000m, 11_590m, 100m, -2_710m);

@@ -15,7 +15,7 @@ public class ServiceExercice(SigemasContext db)
     /// </summary>
     public Exercice Ouvrir(int exerciceN1)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.Exiger(db); // chargé d'étude sur son poste ou chef d'équipe
         if (db.Exercices.Any(c => c.ExerciceN1 == exerciceN1))
             throw new ErreurMetier($"L'exercice {exerciceN1} existe déjà.");
 
@@ -53,7 +53,7 @@ public class ServiceExercice(SigemasContext db)
 
     public void Cloturer(int exerciceId)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         var exercice = db.Exercices.SingleOrDefault(c => c.Id == exerciceId)
             ?? throw new ErreurMetier($"Exercice {exerciceId} introuvable.");
         if (exercice.Statut == StatutExercice.Clos) return;
@@ -82,7 +82,7 @@ public class ServiceExercice(SigemasContext db)
     /// </summary>
     public IReadOnlyList<string> ModifierParametres(int exerciceId, ParametresExercice nouveaux)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.Exiger(db);
         var exercice = db.Exercices.SingleOrDefault(c => c.Id == exerciceId)
             ?? throw new ErreurMetier($"Exercice {exerciceId} introuvable.");
         if (nouveaux.ExerciceN1 != exercice.ExerciceN1)
@@ -107,6 +107,7 @@ public class ServiceExercice(SigemasContext db)
                 ExerciceId = cible, Sigle = ancien.Sigle, Code = ancien.Code, Nom = ancien.Nom, Type = ancien.Type,
                 SectionId = ancien.SectionId, ProgrammeId = ancien.ProgrammeId, ChargeEtude = ancien.ChargeEtude,
                 TauxInteressement = ancien.TauxInteressement,
+                CodeSigobe = ancien.CodeSigobe,
             };
             db.Epns.Add(nouvel);
             db.SaveChanges();

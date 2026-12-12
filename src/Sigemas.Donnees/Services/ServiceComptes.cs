@@ -15,16 +15,19 @@ public class ServiceComptes(SigemasContext db)
 
     public Utilisateur Creer(string identifiant, string nomComplet, Profil profil, string motDePasse, int? chefEquipeId = null)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         return Ajouter(identifiant, nomComplet, profil, motDePasse, chefEquipeId);
     }
 
-    /// <summary>Premier compte, à l'installation, sans session ; refusé dès qu'un utilisateur existe.</summary>
-    public Utilisateur CreerPremierAdministrateur(string identifiant, string nomComplet, string motDePasse)
+    /// <summary>
+    /// Premier compte du poste, à l'installation, sans session : chargé d'étude sur son propre poste, ou chef d'équipe
+    /// sur le poste de consolidation. Refusé dès qu'un utilisateur existe.
+    /// </summary>
+    public Utilisateur CreerPremierCompte(string identifiant, string nomComplet, Profil profil, string motDePasse)
     {
-        if (db.Utilisateurs.Any()) throw new ErreurMetier("Un administrateur existe déjà.");
+        if (db.Utilisateurs.Any()) throw new ErreurMetier("Le premier compte de ce poste existe déjà.");
         Utilisateur? u = null;
-        db.ExecuterEnInstallation(() => u = Ajouter(identifiant, nomComplet, Profil.Administrateur, motDePasse, null));
+        db.ExecuterEnInstallation(() => u = Ajouter(identifiant, nomComplet, profil, motDePasse, null));
         return u!;
     }
 
@@ -44,7 +47,7 @@ public class ServiceComptes(SigemasContext db)
 
     public void Affecter(int utilisateurId, string codeEpn)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         if (db.Affectations.Any(a => a.UtilisateurId == utilisateurId && a.CodeEpn == codeEpn)) return;
         db.Affectations.Add(new Affectation { UtilisateurId = utilisateurId, CodeEpn = codeEpn });
         db.SaveChanges();
@@ -52,7 +55,7 @@ public class ServiceComptes(SigemasContext db)
 
     public void Desaffecter(int utilisateurId, string codeEpn)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         db.Affectations.RemoveRange(db.Affectations.Where(a => a.UtilisateurId == utilisateurId && a.CodeEpn == codeEpn));
         db.SaveChanges();
     }
@@ -60,7 +63,7 @@ public class ServiceComptes(SigemasContext db)
     /// <summary>Rattache un chargé d'étude à un chef d'équipe (null : aucun) ; le chef voit et consolide les EPN de son équipe.</summary>
     public void RattacherAChef(int utilisateurId, int? chefId)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         if (chefId is int c)
         {
             var chef = Charger(c);
@@ -72,23 +75,23 @@ public class ServiceComptes(SigemasContext db)
 
     public void Reactiver(int utilisateurId)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         Charger(utilisateurId).Actif = true;
         db.SaveChanges();
     }
 
     public void Desactiver(int utilisateurId)
     {
-        Droits.ExigerAdministrateur(db);
+        Droits.ExigerChefEquipe(db);
         Charger(utilisateurId).Actif = false;
         db.SaveChanges();
     }
 
-    /// <summary>Par l'administrateur, ou par l'utilisateur pour lui-même.</summary>
+    /// <summary>Par le chef d'équipe, ou par l'utilisateur pour lui-même.</summary>
     public void ChangerMotDePasse(int utilisateurId, string nouveau)
     {
         var session = Droits.Exiger(db);
-        if (!session.PeutAdministrer && session.UtilisateurId != utilisateurId)
+        if (!session.GereLePoste && session.UtilisateurId != utilisateurId)
             throw new AccesRefuse("Vous ne pouvez changer que votre propre mot de passe.");
         Charger(utilisateurId).HacheMotDePasse = MotDePasse.Hacher(nouveau);
         db.SaveChanges();

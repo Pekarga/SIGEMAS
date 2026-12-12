@@ -40,7 +40,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     /// <summary>Identité sous laquelle on écrit sans session (installation, tentative de connexion).</summary>
     internal (string Utilisateur, string Poste)? Identite { get; private set; }
 
-    /// <summary>Écritures de l'installation (nomenclature, premier administrateur), sans session.</summary>
+    /// <summary>Écritures de l'installation (nomenclature, premier compte), sans session.</summary>
     internal void ExecuterEnInstallation(Action action)
         => ExecuterSousIdentite(JournalChaine.UtilisateurInstallation, Environment.MachineName, action);
 

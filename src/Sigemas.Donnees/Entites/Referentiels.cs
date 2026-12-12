@@ -39,6 +39,9 @@ public class Epn : IAppartientAExercice
     public int? ProgrammeId { get; set; }
     public string? ChargeEtude { get; set; }
 
+    /// <summary>Code de l'EPN dans SIGOBE (ex. 26041), gardé à part du code de l'EPN pour reconnaître les fichiers importés.</summary>
+    public string? CodeSigobe { get; set; }
+
     /// <summary>Taux de la prime d'intéressement (fraction des recettes recouvrées) ; null si l'EPN n'y a pas droit. Saisi par le chargé d'étude.</summary>
     public decimal? TauxInteressement { get; set; }
 }

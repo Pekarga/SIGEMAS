@@ -8,11 +8,17 @@ public sealed record Session(
     int UtilisateurId, string Identifiant, Profil Profil, string Poste,
     IReadOnlySet<string> Epn, IReadOnlySet<int> MembresEquipe)
 {
-    public bool PeutAdministrer => Profil == Profil.Administrateur;
+    /// <summary>EPN du chargé d'étude (ses affectations) ; complété quand il ajoute un EPN sur son poste.</summary>
+    public IReadOnlySet<string> Epn { get; } = new HashSet<string>(Epn, StringComparer.OrdinalIgnoreCase);
 
-    public bool PeutSaisir(string codeEpn) => PeutAdministrer || Epn.Contains(codeEpn);
+    /// <summary>Chef d'équipe : comptes, affectations, référentiel des EPN, clôture, cadrage ; voit et valide tous les EPN du poste.</summary>
+    public bool GereLePoste => Profil == Profil.ChefEquipe;
 
-    public bool PeutValider(string codeEpn) => PeutAdministrer || (Profil == Profil.ChefEquipe && Epn.Contains(codeEpn));
+    public bool PeutSaisir(string codeEpn) => GereLePoste || Epn.Contains(codeEpn);
+
+    public bool PeutValider(string codeEpn) => GereLePoste;
+
+    internal void AjouterEpn(string codeEpn) => ((HashSet<string>)Epn).Add(codeEpn);
 }
 
 /// <summary>Action refusée faute de droits ou de session.</summary>
@@ -24,9 +30,9 @@ internal static class Droits
     public static Session Exiger(SigemasContext db)
         => db.Session ?? throw new AccesRefuse("Aucune session ouverte : connectez-vous avant de modifier des données.");
 
-    public static void ExigerAdministrateur(SigemasContext db)
+    public static void ExigerChefEquipe(SigemasContext db)
     {
-        if (!Exiger(db).PeutAdministrer) throw new AccesRefuse("Action réservée à l'administrateur.");
+        if (!Exiger(db).GereLePoste) throw new AccesRefuse("Action réservée au chef d'équipe.");
     }
 
     public static void ExigerSaisie(SigemasContext db, int epnId)

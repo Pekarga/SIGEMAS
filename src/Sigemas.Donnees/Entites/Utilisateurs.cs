@@ -1,7 +1,8 @@
 namespace Sigemas.Donnees.Entites;
 
 /// <summary>Profils du cahier des charges (§2).</summary>
-public enum Profil { ChargeEtude, ChefEquipe, Administrateur }
+/// <summary>Deux profils (ABDEL, 12/12) : le chargé d'étude calcule la masse salariale de ses EPN ; le chef d'équipe gère le poste, valide et consolide.</summary>
+public enum Profil { ChargeEtude, ChefEquipe }
 
 /// <summary>Compte d'un agent de la DCB. Désactivé, jamais supprimé.</summary>
 public class Utilisateur

@@ -301,6 +301,9 @@ namespace Sigemas.Donnees.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CodeSigobe")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
 

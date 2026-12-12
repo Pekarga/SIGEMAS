@@ -10,7 +10,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <TextBlock Text="Choisir l'exercice et l'EPN" Style="{StaticResource Titre}" />
-            <TextBlock Text="{Binding Utilisateur, StringFormat='  · connecté : {0}'}" VerticalAlignment="Top" Margin="0,7,0,0" Foreground="{StaticResource TexteSecondaire}" />
+            <TextBlock VerticalAlignment="Top" Margin="0,7,0,0" Foreground="{StaticResource TexteSecondaire}"><Run Text="{Binding Utilisateur, Mode=OneWay, StringFormat='  · connecté : {0}'}" /><Run Text="{Binding LibelleProfil, Mode=OneWay, StringFormat=' ({0})'}" /></TextBlock>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Style="{StaticResource Succes}" />
@@ -90,24 +90,21 @@
             <DockPanel Margin="0,0,16,0">
                 <TextBlock DockPanel.Dock="Top" Text="Exercice" Style="{StaticResource SousTitre}" />
                 <Button DockPanel.Dock="Bottom" Content="Importer des paquets d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
-                <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0" />
                 <Button DockPanel.Dock="Bottom" Content="Reprendre la liste des EPN (référentiel ou récapitulatif)…" Command="{Binding ImporterListeEpnCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Comptes et affectations…" Command="{Binding OuvrirComptesCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
                 <Button DockPanel.Dock="Bottom" Content="Clôturer l'exercice…" Command="{Binding CloturerExerciceCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonDanger}"
-                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
-                <GroupBox DockPanel.Dock="Bottom" Header="Paramètres de l'exercice" Margin="0,8,0,0"
-                          Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}">
+                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
+                <GroupBox DockPanel.Dock="Bottom" Header="Paramètres de l'exercice" Margin="0,8,0,0">
                     <StackPanel Margin="4">
                         <TextBlock Text="Mois de l'exécution N (estimation × 12 / mois)" TextWrapping="Wrap" />
                         <ComboBox ItemsSource="{Binding MoisReferencePossibles}" SelectedItem="{Binding MoisReference}" Margin="0,2,0,6" />
                         <Button Content="Enregistrer les paramètres" Command="{Binding EnregistrerParametresCommand}" />
                     </StackPanel>
                 </GroupBox>
-                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0" />
                 <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -123,15 +120,14 @@
                 <TextBlock DockPanel.Dock="Top" Text="EPN" Style="{StaticResource SousTitre}" />
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                     <Button Content="Ouvrir l'EPN" Command="{Binding OuvrirEpnCommand}" Style="{StaticResource BoutonPrincipal}" />
-                    <Button Content="Modifier l'EPN" Command="{Binding ModifierEpnChoisiCommand}" Margin="8,0,0,0"
-                            Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
-                    <Button Content="Supprimer l'EPN" Command="{Binding SupprimerEpnChoisiCommand}" Margin="8,0,0,0" Style="{StaticResource BoutonDanger}"
-                            Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}" />
+                    <Button Content="Modifier l'EPN" Command="{Binding ModifierEpnChoisiCommand}" Margin="8,0,0,0" />
+                    <Button Content="Supprimer l'EPN" Command="{Binding SupprimerEpnChoisiCommand}" Margin="8,0,0,0" Style="{StaticResource BoutonDanger}" />
                 </StackPanel>
                 <DataGrid ItemsSource="{Binding Epns}" SelectedItem="{Binding EpnChoisi}" AutoGenerateColumns="False" IsReadOnly="True"
                           SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Code" Binding="{Binding Code}" />
+                        <DataGridTextColumn Header="Code SIGOBE" Binding="{Binding CodeSigobe}" />
                         <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" />
                         <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
                         <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
@@ -139,7 +135,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
-            <StackPanel Grid.Column="2" Visibility="{Binding EstAdministrateur, Converter={StaticResource Visible}}">
+            <StackPanel Grid.Column="2">
                 <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitre}" />
                 <TextBlock Text="Code de la section" />
                 <TextBox Text="{Binding NouveauCodeSection}" />
@@ -155,6 +151,8 @@
                 <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,0" />
                 <TextBlock Text="Chargé d'étude" />
                 <TextBox Text="{Binding NouveauChargeEtude}" Margin="0,2,0,8" />
+                <TextBlock Text="Code SIGOBE (pour reconnaître les fichiers importés)" />
+                <TextBox Text="{Binding NouveauCodeSigobe}" Margin="0,2,0,8" />
                 <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource BoutonPrincipal}">

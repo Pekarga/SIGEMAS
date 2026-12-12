@@ -9,20 +9,24 @@
     <StackPanel>
         <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="24" Margin="0" />
         <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,2,0,16" />
-        <TextBlock Text="Premier lancement : créez le compte administrateur." TextWrapping="Wrap" Margin="0,0,0,8"
+        <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." TextWrapping="Wrap" Margin="0,0,0,8"
                    Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
         <TextBlock Text="Identifiant" />
         <TextBox Text="{Binding Identifiant, UpdateSourceTrigger=PropertyChanged}" />
         <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
             <TextBlock Text="Nom complet" />
             <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Text="Profil" />
+            <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,2,0,6">
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
         </StackPanel>
         <TextBlock Text="Mot de passe" />
         <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" Margin="0,2,0,6" Padding="4,2" />
         <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
             <TextBlock Text="Confirmation du mot de passe" />
             <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" Margin="0,2,0,6" Padding="4,2" />
-            <Button Content="Créer l'administrateur" Command="{Binding CreerAdministrateurCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonPrincipal}" />
+            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonPrincipal}" />
         </StackPanel>
         <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" Style="{StaticResource BoutonPrincipal}" />
         <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />

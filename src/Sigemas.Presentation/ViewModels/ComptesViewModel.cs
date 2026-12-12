@@ -9,7 +9,7 @@ using Sigemas.Noyau;
 namespace Sigemas.Presentation.ViewModels;
 
 /// <summary>
-/// Administrateur : comptes du poste (chargés d'étude, chefs d'équipe), rattachement au chef d'équipe et affectation des EPN.
+/// Chef d'équipe : comptes du poste (chargés d'étude, chefs d'équipe), rattachement au chef d'équipe et affectation des EPN.
 /// Le chef d'équipe consolide sur son poste les EPN de son équipe (en moyenne 4 par chargé d'étude).
 /// </summary>
 public sealed partial class ComptesViewModel : ViewModelBase

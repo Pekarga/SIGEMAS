@@ -10,7 +10,7 @@ namespace Sigemas.Donnees.Tests;
 
 /// <summary>
 /// Base SQLite en mémoire créée par les migrations, nomenclature chargée, trois utilisateurs :
-/// admin (Administrateur), chef (ChefEquipe) et aya (ChargeEtude, affectée à INPHB, membre de l'équipe de chef).
+/// admin (ChefEquipe, gère le poste), chef (ChefEquipe) et aya (ChargeEtude, affectée à INPHB, membre de l'équipe de chef).
 /// Mot de passe de tous : <see cref="MotDePasseTest"/>.
 /// </summary>
 public abstract class BaseDeTest : IDisposable
@@ -43,7 +43,7 @@ public abstract class BaseDeTest : IDisposable
         if (_utilisateursCrees) return;
         _utilisateursCrees = true;
         using var db = Contexte();
-        var admin = new Utilisateur { Identifiant = "admin", NomComplet = "Administrateur", Profil = Profil.Administrateur, HacheMotDePasse = Hache.Value };
+        var admin = new Utilisateur { Identifiant = "admin", NomComplet = "Chef du poste", Profil = Profil.ChefEquipe, HacheMotDePasse = Hache.Value };
         db.Utilisateurs.Add(admin);
         db.ExecuterEnInstallation(() => db.SaveChanges());
         db.Session = new ServiceComptes(db).OuvrirSession(admin, "POSTE-TEST");

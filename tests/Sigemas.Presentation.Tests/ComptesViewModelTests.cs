@@ -3,7 +3,7 @@ using Sigemas.Presentation.ViewModels;
 
 namespace Sigemas.Presentation.Tests;
 
-/// <summary>Administrateur : comptes des chargés d'étude et chefs d'équipe, rattachement et affectation des EPN (consolidation chez le chef).</summary>
+/// <summary>Chef d'équipe : comptes des chargés d'étude et chefs d'équipe, rattachement et affectation des EPN (consolidation chez le chef).</summary>
 public class ComptesViewModelTests : BaseEcran
 {
     private ComptesViewModel Vm(string qui = "admin") => new(Fabrique(qui), Dialogues, () => { });
@@ -13,7 +13,7 @@ public class ComptesViewModelTests : BaseEcran
     {
         var vm = Vm();
         Assert.Equal(["admin", "aya", "chef"], vm.Comptes.Select(c => c.Identifiant));
-        Assert.Equal(["chef"], vm.Chefs.Select(c => c.Identifiant));
+        Assert.Equal(["admin", "chef"], vm.Chefs.Select(c => c.Identifiant));
         Assert.Equal(["ENSEA", "INPHB"], vm.EpnConnus);
     }
 
@@ -24,7 +24,7 @@ public class ComptesViewModelTests : BaseEcran
         vm.NouvelIdentifiant = "konan";
         vm.NouveauNom = "Konan Yao";
         vm.NouveauProfil = Profil.ChargeEtude;
-        vm.NouveauChef = vm.Chefs.Single();
+        vm.NouveauChef = vm.Chefs.Single(c => c.Identifiant == "chef");
         vm.NouveauMotDePasse = "Budget2027!";
         vm.CreerCommand.Execute(null);
         Assert.Null(vm.Erreur);
@@ -68,9 +68,9 @@ public class ComptesViewModelTests : BaseEcran
     }
 
     [Fact]
-    public void ParUnChefDEquipe_Refuse()
+    public void ParUnChargeEtude_Refuse()
     {
-        var vm = Vm("chef");
+        var vm = Vm("aya");
         vm.NouvelIdentifiant = "x";
         vm.NouveauNom = "X";
         vm.NouveauMotDePasse = "Budget2027!";
@@ -79,7 +79,7 @@ public class ComptesViewModelTests : BaseEcran
     }
 
     [Fact]
-    public void Accueil_OuvreLesComptesPourLAdministrateur()
+    public void Accueil_OuvreLesComptesPourLeChefDEquipe()
     {
         var vm = new AccueilViewModel(Fabrique("admin"), Dialogues);
         var ouvert = false;

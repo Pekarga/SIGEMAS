@@ -200,10 +200,11 @@ public class ValidationFicheTests : BaseDeTest
     }
 
     [Fact]
-    public void ModificationParametres_ChargeEtude_Refuse()
+    public void ModificationParametres_ChargeEtudeSurSonPoste_Autorise()
     {
         var (c, _, _) = Preparer();
         using var db = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceExercice(db).ModifierParametres(c, ParametresExercice.Initiaux(2027)));
+        new ServiceExercice(db).ModifierParametres(c, ParametresExercice.Initiaux(2027) with { MoisReference = 5 });
+        Assert.Equal(5, db.Exercices.Single(x => x.Id == c).Parametres.MoisReference);
     }
 }

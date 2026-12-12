@@ -172,10 +172,10 @@ public class ServicePaquetsTests : BaseDeTest
         poste.OuvrirExercice(2027);
         using (var db = poste.Contexte()) { new ServicePaquets(db).Importer(paquet); }
         using var db2 = poste.Contexte("chef");
-        // chef voit INPHB (équipe d'aya) ; on retire l'affectation d'aya pour l'en priver
+        // Le chef d'équipe voit tous les EPN du poste ; un chargé d'étude seulement les siens : on retire l'affectation d'aya.
         db2.Affectations.RemoveRange(db2.Affectations);
         db2.SaveChanges();
-        using var db3 = poste.Contexte("chef");
+        using var db3 = poste.Contexte("aya");
         Assert.Throws<AccesRefuse>(() => new ServicePaquets(db3).Importer(paquet));
     }
 
@@ -205,7 +205,7 @@ public class ServicePaquetsTests : BaseDeTest
         using var poste = new AutrePoste();
         poste.OuvrirExercice(2027);
         using var db = poste.Contexte("aya");
-        Assert.Contains("seul l'administrateur ou le chef d'équipe", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
+        Assert.Contains("seul le chef d'équipe", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
     }
 
     [Fact]
@@ -285,14 +285,14 @@ public class ServicePaquetsTests : BaseDeTest
     }
 
     [Fact]
-    public void Importer_NonAdministrateur_EpnAbsent_Refuse()
+    public void Importer_ChargeEtude_EpnAbsent_Refuse()
     {
         var (c, e) = Preparer();
         var paquet = Exporter(c, e);
         using var poste = new AutrePoste();
         poste.OuvrirExercice(2027);
         using var db = poste.Contexte("aya");
-        Assert.Contains("administrateur", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
+        Assert.Contains("chef d'équipe", Assert.Throws<ErreurMetier>(() => new ServicePaquets(db).Importer(paquet)).Message);
     }
 
     public static TheoryData<string> Incoherences() => new()

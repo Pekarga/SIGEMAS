@@ -62,20 +62,55 @@ public class DroitsTests : BaseDeTest
     }
 
     [Fact]
-    public void ChefEquipe_EpnDeSonEquipe_PeutValider()
+    public void DeuxProfilsSeulement()
+        => Assert.Equal([Profil.ChargeEtude, Profil.ChefEquipe], Enum.GetValues<Profil>());
+
+    [Fact]
+    public void ChefEquipe_GereLePoste_EtValideTousLesEpn()
     {
         using var db = NouveauContexte();
         Assert.True(SessionDe(db, "chef").PeutValider("INPHB"));
-        Assert.False(SessionDe(db, "chef").PeutValider("ENSEA"));
+        Assert.True(SessionDe(db, "chef").PeutValider("ENSEA"));
+        Assert.True(SessionDe(db, "chef").GereLePoste);
         Assert.False(SessionDe(db, "aya").PeutValider("INPHB"));
-        Assert.True(SessionDe(db, "admin").PeutValider("ENSEA"));
+        Assert.False(SessionDe(db, "aya").GereLePoste);
     }
 
     [Fact]
-    public void ChargeEtude_OuvrirExercice_Refuse()
+    public void ChargeEtude_OuvreLExerciceSurSonPoste()
     {
         using var db = NouveauContexte("aya");
-        Assert.Equal("Action réservée à l'administrateur.", Assert.Throws<AccesRefuse>(() => new ServiceExercice(db).Ouvrir(2027)).Message);
+        Assert.Equal(2027, new ServiceExercice(db).Ouvrir(2027).ExerciceN1);
+    }
+
+    [Fact]
+    public void ChargeEtude_AjouteUnEpn_QuiLuiEstAffecte()
+    {
+        int c;
+        using (var db = NouveauContexte("aya")) c = new ServiceExercice(db).Ouvrir(2027).Id;
+        using (var db = NouveauContexte("aya"))
+        {
+            var epn = new ServiceReferentiels(db).AjouterEpn(c, "328", "MINISTERE DU PLAN", "26020", "ENSEA", "Ecole Nationale Supérieure de Statistiques", TypeEpn.EPA);
+            Assert.True(SessionDe(db, "aya").PeutSaisir("26020"));
+            new ServiceReferentiels(db).ModifierEpn(epn.Id, "328", "MINISTERE DU PLAN", "26020", "ENSEA", "ENSEA d'Abidjan", TypeEpn.EPA, null);
+        }
+    }
+
+    [Fact]
+    public void ChargeEtude_ModifieUnEpnQuiNeLuiEstPasAffecte_Refuse()
+    {
+        var (_, _, ensea) = Preparer();
+        using var db = NouveauContexte("aya");
+        Assert.Equal("L'EPN ENSEA ne vous est pas affecté.", Assert.Throws<AccesRefuse>(() =>
+            new ServiceReferentiels(db).ModifierEpn(ensea, "333", "X", "ENSEA", "ENSEA", "Autre nom", TypeEpn.EPA, null)).Message);
+    }
+
+    [Fact]
+    public void ChargeEtude_Cloturer_ReserveAuChefDEquipe()
+    {
+        var (c, _, _) = Preparer();
+        using var db = NouveauContexte("aya");
+        Assert.Equal("Action réservée au chef d'équipe.", Assert.Throws<AccesRefuse>(() => new ServiceExercice(db).Cloturer(c)).Message);
     }
 
     [Fact]
@@ -85,13 +120,15 @@ public class DroitsTests : BaseDeTest
         Assert.Throws<AccesRefuse>(() => new ServiceComptes(db).Creer("x", "X", Profil.ChargeEtude, "Budget2027!"));
     }
 
-    [Fact]
-    public void PremierAdministrateur_SansSession_UneSeuleFois()
+    [Theory]
+    [InlineData(Profil.ChargeEtude)]
+    [InlineData(Profil.ChefEquipe)]
+    public void PremierCompte_SansSession_ProfilChoisi_UneSeuleFois(Profil profil)
     {
         using var db = ContexteSansSession(avecUtilisateurs: false);
-        var admin = new ServiceComptes(db).CreerPremierAdministrateur("root", "Administrateur", "Budget2027!");
-        Assert.Equal(Profil.Administrateur, admin.Profil);
-        Assert.Throws<ErreurMetier>(() => new ServiceComptes(db).CreerPremierAdministrateur("root2", "Autre", "Budget2027!"));
+        Assert.Equal(profil, new ServiceComptes(db).CreerPremierCompte("root", "Premier", profil, "Budget2027!").Profil);
+        Assert.Equal("Le premier compte de ce poste existe déjà.",
+            Assert.Throws<ErreurMetier>(() => new ServiceComptes(db).CreerPremierCompte("root2", "Autre", profil, "Budget2027!")).Message);
     }
 
     [Fact]

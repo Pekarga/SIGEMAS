@@ -92,7 +92,7 @@ public sealed class ServiceValidation(SigemasContext db)
         var session = Droits.Exiger(db);
         var code = db.Epns.Where(e => e.Id == epnId).Select(e => e.Code).SingleOrDefault()
             ?? throw new ErreurMetier($"EPN {epnId} introuvable.");
-        if (!session.PeutValider(code)) throw new AccesRefuse("Validation réservée au chef d'équipe de cet EPN et à l'administrateur.");
+        if (!session.PeutValider(code)) throw new AccesRefuse("Validation réservée au chef d'équipe.");
         return (session, code);
     }
 }

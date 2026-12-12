@@ -40,7 +40,7 @@ public sealed class ServicePaquets(SigemasContext db)
         string Qui(int id) => utilisateurs.GetValueOrDefault(id, "inconnu");
 
         var contenu = new ContenuPaquet(
-            new EpnPaquet(e.Code, e.Sigle, e.Nom, e.Type, section.Code, section.Libelle, programme?.Code, programme?.Libelle, e.ChargeEtude, e.TauxInteressement),
+            new EpnPaquet(e.Code, e.Sigle, e.Nom, e.Type, section.Code, section.Libelle, programme?.Code, programme?.Libelle, e.ChargeEtude, e.TauxInteressement, e.CodeSigobe),
             db.Agents.AsNoTracking().Where(a => a.EpnId == epnId).OrderBy(a => a.Id).AsEnumerable()
                 .Select(a => new AgentPaquet(a.Id, a.Matricule, a.Nom, a.Emploi, a.Categorie, a.Indice, a.SoldeBase, a.Its, a.BrutImposable, a.Indemnites)).ToList(),
             db.FichiersImportes.AsNoTracking().Where(f => f.ExerciceId == exerciceId && f.EpnId == epnId && f.Type != TypeImport.Paquet).OrderBy(f => f.Id).AsEnumerable()
@@ -103,15 +103,15 @@ public sealed class ServicePaquets(SigemasContext db)
             throw new ErreurMetier($"La fiche de {contenu.Epn.Code} est validée sur ce poste : rouvrez-la avant d'importer un paquet.");
 
         // Consolidation sur le poste du chef d'équipe : il crée l'EPN d'un membre de son équipe à la réception du paquet.
-        var peutCreer = session.PeutAdministrer || session.PeutValider(contenu.Epn.Code);
+        var peutCreer = session.GereLePoste;
         if (existant is null && !peutCreer)
-            throw new ErreurMetier($"L'EPN {contenu.Epn.Code} n'existe pas sur ce poste pour l'exercice {manifeste.ExerciceN1} : seul l'administrateur ou le chef d'équipe peut le créer par un paquet.");
+            throw new ErreurMetier($"L'EPN {contenu.Epn.Code} n'existe pas sur ce poste pour l'exercice {manifeste.ExerciceN1} : seul le chef d'équipe peut le créer par un paquet.");
         var validationReconnue = session.PeutValider(contenu.Epn.Code);
 
         using var transaction = db.Database.BeginTransaction();
         try
         {
-            var epn = session.PeutAdministrer || existant is null ? Epn(c, contenu.Epn, existant) : existant;
+            var epn = session.GereLePoste || existant is null ? Epn(c, contenu.Epn, existant) : existant;
             Vider(c, epn.Id);
 
             var agents = contenu.Agents.ToDictionary(a => a.Id, a => new Agent
@@ -204,7 +204,7 @@ public sealed class ServicePaquets(SigemasContext db)
             programmeId = programme.Id;
         }
         epn ??= db.Epns.Add(new Epn { ExerciceId = exerciceId, Code = p.Code, Sigle = p.Sigle, Nom = p.Nom }).Entity;
-        (epn.Sigle, epn.Nom, epn.Type, epn.SectionId, epn.ProgrammeId, epn.ChargeEtude, epn.TauxInteressement) = (p.Sigle, p.Nom, p.Type, section.Id, programmeId, p.ChargeEtude, p.TauxInteressement);
+        (epn.Sigle, epn.Nom, epn.Type, epn.SectionId, epn.ProgrammeId, epn.ChargeEtude, epn.TauxInteressement, epn.CodeSigobe) = (p.Sigle, p.Nom, p.Type, section.Id, programmeId, p.ChargeEtude, p.TauxInteressement, p.CodeSigobe);
         db.SaveChanges();
         return epn;
     }

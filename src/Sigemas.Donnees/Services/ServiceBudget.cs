@@ -7,7 +7,7 @@ namespace Sigemas.Donnees.Services;
 
 /// <summary>
 /// Lot L3 : budget de l'EPN par compte (voté, actuel, exécution, demande, ajustement, observation) et compléments de la fiche.
-/// Ajustements et observations sont réservés à qui peut valider la fiche (chef d'équipe, administrateur).
+/// Ajustements et observations sont réservés à qui peut valider la fiche (chef d'équipe).
 /// </summary>
 public sealed class ServiceBudget(SigemasContext db)
 {

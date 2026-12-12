@@ -58,10 +58,10 @@ public class GrilleTests : BaseDeTest
     }
 
     [Fact]
-    public void ImporterGrille_ChargeEtude_Refuse()
+    public void ImporterGrille_ChargeEtudeSurSonPoste_Autorise()
     {
         using var db = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceImports(db).ImporterGrille("Statut général", "grilles.xlsx", ClasseurGrille(), null));
+        Assert.True(new ServiceImports(db).ImporterGrille("Statut général", "grilles.xlsx", ClasseurGrille(), null) > 0);
     }
 
     [Fact]
