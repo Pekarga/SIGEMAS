@@ -16,6 +16,9 @@ public sealed record LigneFiche(
 
     /// <summary>RG-01 : Projection + Ajustements.</summary>
     public decimal Projet => Projection + Ajustement;
+
+    /// <summary>Écart entre le projet retenu par la DCB et le projet proposé par l'EPN (ABDEL, 14/12).</summary>
+    public decimal Ecart => Projet - Demande;
 }
 
 /// <summary>Ligne de total (sous-total de rubrique, total de population ou total général).</summary>
@@ -23,6 +26,9 @@ public sealed record TotalFiche(
     string Libelle, decimal Vote, decimal Actuel, decimal Execution, decimal Sorties, decimal Entrees,
     decimal Projection, decimal Ajustement, decimal Projet, decimal Demande)
 {
+    /// <summary>Projet retenu − projet proposé par l'EPN.</summary>
+    public decimal Ecart => Projet - Demande;
+
     public static TotalFiche Sommer(string libelle, IEnumerable<LigneFiche> lignes)
     {
         var l = lignes.ToList();

@@ -35,6 +35,43 @@ public class FicheViewModelTests : BaseEcran
     private FicheViewModel Vm(string qui = "chef") => new(Fabrique(qui), Dialogues, ExerciceId, Inphb);
 
     [Fact]
+    public void PartirDuProjetEpn_LeProjetRetenuEgaleLaDemande()
+    {
+        Saisie();
+        var vm = Vm("aya");
+        vm.LigneChoisie = vm.Lignes.First(l => l.Compte.Cle.Code == "661100");
+        vm.BudgetActuel = "100000000";
+        vm.BudgetDemande = "130000000";
+        vm.EnregistrerBudgetCommand.Execute(null);
+        Assert.Null(vm.Erreur);
+        var avant = vm.Lignes.First(l => l.Compte.Cle.Code == "661100");
+        Assert.Equal(avant.Projet - 130_000_000m, avant.Ecart);
+        Assert.NotEqual(0m, avant.Ecart);
+        vm.PartirDuProjetEpnCommand.Execute(null);
+        Assert.Null(vm.Erreur);
+        Assert.Contains("projet de l'EPN", Dialogues.DerniereQuestion);
+        var ligne = vm.Lignes.First(l => l.Compte.Cle.Code == "661100");
+        Assert.Equal((130_000_000m, 0m), (ligne.Projet, ligne.Ecart));
+        Assert.Equal("Projet de l'EPN repris sur 1 compte(s).", vm.Information);
+    }
+
+    [Fact]
+    public void PartirDuProjetEpn_Annule_RienNeChange()
+    {
+        Saisie();
+        var vm = Vm("aya");
+        vm.LigneChoisie = vm.Lignes.First(l => l.Compte.Cle.Code == "661100");
+        vm.BudgetActuel = "100000000";
+        vm.BudgetDemande = "130000000";
+        vm.EnregistrerBudgetCommand.Execute(null);
+        var avant = vm.Total!.Projet;
+        Dialogues.Reponse = false;
+        vm.PartirDuProjetEpnCommand.Execute(null);
+        Assert.Equal(avant, vm.Total!.Projet);
+        Assert.Null(vm.Information);
+    }
+
+    [Fact]
     public void Charger_LignesEtTotal()
     {
         Saisie();

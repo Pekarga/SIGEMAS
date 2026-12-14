@@ -31,6 +31,14 @@ public class ConsolidationTests
         [Forfait(Sens.Entree, Traitement, 200_000m), Forfait(Sens.Sortie, Traitement, 1_000_000m), Forfait(Sens.Entree, ResidenceContractuel, 40_000m)]);
 
     [Fact]
+    public void Ecart_ProjetRetenuMoinsProjetDeLEpn()
+    {
+        var f = FicheDeReference();
+        Assert.Equal(9_150_000m - 11_000_000m, f.Lignes.Single(x => x.Compte.Cle == Traitement).Ecart);
+        Assert.Equal(f.TotalGeneral.Projet - f.TotalGeneral.Demande, f.TotalGeneral.Ecart);
+    }
+
+    [Fact]
     public void Fiche_EquationBudgetaire()
     {
         var l = FicheDeReference().Lignes.Single(x => x.Compte.Cle == Traitement);

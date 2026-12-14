@@ -26,8 +26,8 @@ public class FicheExcelTests
         Assert.Contains("INPHB", f.Cell("A6").GetString());
         var entetes = Ligne(f, "Compte");
         Assert.Equal(["Budget voté 2026", "Budget actuel 2026", "Exécution au 30/06/2026", "Sorties", "Entrées", "Résultat projection",
-            "Ajustements", "Projet de budget 2027", "Demande 2027 de l'EPN", "Observations"],
-            Enumerable.Range(3, 10).Select(c => entetes.Cell(c).GetString()));
+            "Ajustements", "Projet de budget 2027", "Demande 2027 de l'EPN", "Écart projet − demande", "Observations"],
+            Enumerable.Range(3, 11).Select(c => entetes.Cell(c).GetString()));
         Assert.Equal("( f ) = b - d + e", f.Cell(entetes.RowNumber() + 1, 8).GetString());
     }
 
@@ -48,7 +48,10 @@ public class FicheExcelTests
         var cat = Ligne(f, "661100");
         Assert.Equal([10_000, 11_000, 5_000, 700, 1_800, 12_100, -300, 11_800, 12_000],
             Enumerable.Range(3, 9).Select(c => cat.Cell(c).GetDouble()));
-        Assert.Equal("Départs non remplacés", cat.Cell(12).GetString());
+        // ABDEL (14/12) : écart entre le projet retenu et le projet de l'EPN, ( j ) = h − i.
+        Assert.Equal(-200, cat.Cell(12).GetDouble());
+        Assert.True(cat.Cell(12).HasFormula);
+        Assert.Equal("Départs non remplacés", cat.Cell(13).GetString());
         Assert.True(cat.Cell(8).HasFormula);
         Assert.True(cat.Cell(10).HasFormula);
         var total = Ligne(f, "Total général charges de personnel");
