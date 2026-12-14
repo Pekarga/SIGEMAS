@@ -4,34 +4,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
+        <SolidColorBrush x:Key="PanneauSombre" Color="#0F1524" />
+        <SolidColorBrush x:Key="TexteSurSombre" Color="#C9D1DE" />
+        <SolidColorBrush x:Key="AccentSurSombre" Color="#8FB3F0" />
+        <Style x:Key="BoutonConnexion" TargetType="Button" BasedOn="{StaticResource BoutonPrincipal}">
+            <Setter Property="Background" Value="{StaticResource Marine}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Marine}" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource AccentEnfonce}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource AccentEnfonce}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
-    <Border Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource Surface}"
-            BorderBrush="{StaticResource Separateur}" BorderThickness="1" CornerRadius="16" Padding="32">
-    <StackPanel>
-        <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="26" Margin="0" />
-        <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,4,0,0" />
-        <TextBlock Text="{x:Static pres:VersionApplication.Texte}" Style="{StaticResource Etiquette}" Margin="0,2,0,24" />
-        <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." Style="{StaticResource Discret}" Margin="0,0,0,16"
-                   Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
-        <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}" />
-        <TextBox Text="{Binding Identifiant, UpdateSourceTrigger=PropertyChanged}" />
-        <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
-            <TextBlock Text="Nom complet" Style="{StaticResource Etiquette}" />
-            <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Text="Profil" Style="{StaticResource Etiquette}" />
-            <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,0,0,12">
-                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-        </StackPanel>
-        <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}" />
-        <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" />
-        <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
-            <TextBlock Text="Confirmation du mot de passe" Style="{StaticResource Etiquette}" />
-            <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" />
-            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonPrincipal}" MinHeight="40" />
-        </StackPanel>
-        <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" Style="{StaticResource BoutonPrincipal}" MinHeight="40" />
-        <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-    </StackPanel>
-    </Border>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*" />
+            <ColumnDefinition Width="2*" MinWidth="440" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Panneau d'accueil : fond sombre ; la photo « fond-connexion.jpg » placée à côté du programme s'affiche derrière si elle existe -->
+        <Grid Background="{StaticResource PanneauSombre}" ClipToBounds="True">
+            <Image x:Name="Photo" Stretch="UniformToFill" Opacity="0.28" Visibility="Collapsed" />
+            <DockPanel Margin="72,40,72,56" MaxWidth="760" HorizontalAlignment="Left">
+                <Border DockPanel.Dock="Top" BorderBrush="#33FFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,24">
+                    <StackPanel>
+                        <TextBlock Text="Ministère de l'Économie, des Finances et du Budget" Foreground="{StaticResource TexteSurSombre}" FontSize="12" />
+                        <TextBlock Text="République de Côte d'Ivoire" Foreground="White" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <Image Source="{StaticResource Logo}" Width="72" Height="72" HorizontalAlignment="Left" Margin="0,0,0,32" AutomationProperties.Name="Logo SIGEMAS" />
+                    <TextBlock Text="Bienvenue sur votre application de projection de la masse salariale" Foreground="White"
+                               FontSize="40" FontWeight="Light" TextWrapping="Wrap" LineHeight="50" LineStackingStrategy="BlockLineHeight" />
+                    <TextBlock Text="SIGEMAS" Foreground="{StaticResource AccentSurSombre}" FontSize="44" FontWeight="Light" Margin="0,4,0,16" />
+                    <TextBlock Text="Masse salariale des établissements publics nationaux · Direction du Contrôle Budgétaire"
+                               Foreground="{StaticResource TexteSurSombre}" FontSize="16" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+
+        <!-- Formulaire -->
+        <Grid Grid.Column="1" Background="{StaticResource Surface}">
+            <StackPanel Width="400" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32">
+                <DockPanel Margin="0,0,0,40">
+                    <Image Source="{StaticResource Logo}" Width="48" Height="48" VerticalAlignment="Center" />
+                    <Border BorderBrush="{StaticResource Separateur}" BorderThickness="1,0,0,0" Margin="16,0,0,0" Padding="16,2,0,2">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="SIGEMAS" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" />
+                            <TextBlock Text="{x:Static pres:VersionApplication.Texte}" Style="{StaticResource Etiquette}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+
+                <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe."
+                           Style="{StaticResource Discret}" Margin="0,0,0,16"
+                           Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
+                <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding Identifiant, UpdateSourceTrigger=PropertyChanged}" MinHeight="44" Padding="12,8" x:Name="ChampIdentifiant" />
+                <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Nom complet" Style="{StaticResource Etiquette}" />
+                    <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}" MinHeight="44" Padding="12,8" />
+                    <StackPanel Visibility="{Binding ChoixDuProfil, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Profil" Style="{StaticResource Etiquette}" />
+                        <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,0,0,12" MinHeight="44">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}" />
+                <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" MinHeight="44" Padding="12,8" />
+                <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Confirmation du mot de passe" Style="{StaticResource Etiquette}" />
+                    <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" MinHeight="44" Padding="12,8" />
+                    <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Style="{StaticResource BoutonConnexion}" />
+                </StackPanel>
+                <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" x:Name="BoutonConnexion" Style="{StaticResource BoutonConnexion}" />
+                <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+                <TextBlock Text="Mot de passe oublié : demandez au chef d'équipe de le réinitialiser" Style="{StaticResource Etiquette}" Margin="0,16,0,0"
+                           HorizontalAlignment="Right" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+    </Grid>
 </UserControl>
