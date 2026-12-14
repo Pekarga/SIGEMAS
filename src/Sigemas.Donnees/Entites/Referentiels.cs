@@ -2,10 +2,10 @@ using Sigemas.Noyau;
 
 namespace Sigemas.Donnees.Entites;
 
-/// <summary>Entité rattachée à une campagne : figée quand la campagne est clôturée (RG-11).</summary>
-public interface IAppartientACampagne
+/// <summary>Entité rattachée à un exercice : figée quand l'exercice est clôturée (RG-11).</summary>
+public interface IAppartientAExercice
 {
-    int CampagneId { get; }
+    int ExerciceId { get; }
 }
 
 /// <summary>Section ministérielle (ex. 333).</summary>
@@ -26,11 +26,11 @@ public class Programme
 
 public enum TypeEpn { EPA, EPIC }
 
-/// <summary>Établissement public national, pour une campagne donnée.</summary>
-public class Epn : IAppartientACampagne
+/// <summary>Établissement public national, pour un exercice donné.</summary>
+public class Epn : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public required string Sigle { get; set; }
     public required string Code { get; set; }
     public required string Nom { get; set; }
@@ -38,6 +38,12 @@ public class Epn : IAppartientACampagne
     public int SectionId { get; set; }
     public int? ProgrammeId { get; set; }
     public string? ChargeEtude { get; set; }
+
+    /// <summary>Code de l'EPN dans SIGOBE (ex. 26041), gardé à part du code de l'EPN pour reconnaître les fichiers importés.</summary>
+    public string? CodeSigobe { get; set; }
+
+    /// <summary>Taux de la prime d'intéressement (fraction des recettes recouvrées) ; null si l'EPN n'y a pas droit. Saisi par le chargé d'étude.</summary>
+    public decimal? TauxInteressement { get; set; }
 }
 
 /// <summary>Compte de la nomenclature budgétaire, identifié par (Code, Population).</summary>
@@ -52,22 +58,22 @@ public class Compte
     public CompteBudgetaire VersNoyau() => new(new CleCompte(Code, Population), Libelle, Rubrique, Ordre);
 }
 
-public enum StatutCampagne { Ouverte, Cloturee }
+public enum StatutExercice { Ouvert, Clos }
 
-/// <summary>Campagne budgétaire d'un exercice N+1.</summary>
-public class Campagne
+/// <summary>Exercice budgétaire d'un exercice N+1.</summary>
+public class Exercice
 {
     public int Id { get; set; }
     public int ExerciceN1 { get; set; }
-    public StatutCampagne Statut { get; set; }
-    public required ParametresCampagne Parametres { get; set; }
+    public StatutExercice Statut { get; set; }
+    public required ParametresExercice Parametres { get; set; }
 }
 
-/// <summary>M3 : agent d'un EPN pour une campagne.</summary>
-public class Agent : IAppartientACampagne
+/// <summary>M3 : agent d'un EPN pour un exercice.</summary>
+public class Agent : IAppartientAExercice
 {
     public int Id { get; set; }
-    public int CampagneId { get; set; }
+    public int ExerciceId { get; set; }
     public int EpnId { get; set; }
     public required string Matricule { get; set; }
     public required string Nom { get; set; }

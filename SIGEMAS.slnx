@@ -1,10 +1,17 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Sigemas.App/Sigemas.App.csproj" />
     <Project Path="src/Sigemas.Donnees/Sigemas.Donnees.csproj" />
+    <Project Path="src/Sigemas.Etats/Sigemas.Etats.csproj" />
+    <Project Path="src/Sigemas.Imports/Sigemas.Imports.csproj" />
     <Project Path="src/Sigemas.Noyau/Sigemas.Noyau.csproj" />
+    <Project Path="src/Sigemas.Presentation/Sigemas.Presentation.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sigemas.Donnees.Tests/Sigemas.Donnees.Tests.csproj" />
+    <Project Path="tests/Sigemas.Etats.Tests/Sigemas.Etats.Tests.csproj" />
+    <Project Path="tests/Sigemas.Imports.Tests/Sigemas.Imports.Tests.csproj" />
     <Project Path="tests/Sigemas.Noyau.Tests/Sigemas.Noyau.Tests.csproj" />
+    <Project Path="tests/Sigemas.Presentation.Tests/Sigemas.Presentation.Tests.csproj" />
   </Folder>
 </Solution>

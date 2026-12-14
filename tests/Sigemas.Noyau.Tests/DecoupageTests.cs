@@ -5,7 +5,7 @@ namespace Sigemas.Noyau.Tests;
 
 public class DecoupageTests
 {
-    static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+    static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
 
     [Fact]
     public void Decoupage_EffetEnN1_RappelNulEncoursPartiel()

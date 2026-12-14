@@ -33,6 +33,6 @@ public static class ChargeurNomenclature
         {
             Code = c.Cle.Code, Population = c.Cle.Population, Libelle = c.Libelle, Rubrique = c.Rubrique, Ordre = c.Ordre,
         }));
-        db.SaveChanges();
+        db.ExecuterEnInstallation(() => db.SaveChanges());
     }
 }

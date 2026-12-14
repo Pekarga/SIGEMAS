@@ -27,6 +27,7 @@ public static class JsonMouvements
                 new JsonDerivedType(typeof(SituationAgent), nameof(SituationAgent)),
                 new JsonDerivedType(typeof(VariationIndemnite), nameof(VariationIndemnite)),
                 new JsonDerivedType(typeof(MontantForfaitaire), nameof(MontantForfaitaire)),
+                new JsonDerivedType(typeof(RecrutementContractuel), nameof(RecrutementContractuel)),
             },
         };
     }

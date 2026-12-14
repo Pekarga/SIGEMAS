@@ -1,0 +1,7 @@
+<Window x:Class="Sigemas.App.FenetrePrincipale"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SIGEMAS · masse salariale des EPN" Height="760" Width="1200" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="13">
+    <ContentControl Content="{Binding Courant}" Margin="16" />
+</Window>

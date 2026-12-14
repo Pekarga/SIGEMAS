@@ -6,7 +6,7 @@
 
 **Goal:** Construire le moteur qui transforme les mouvements saisis d'un EPN en fiche budgétaire par compte (RG-01 à RG-11), avec sa base de données, sans interface graphique.
 
-**Architecture:** Deux bibliothèques .NET. `Sigemas.Noyau` est pur (aucune dépendance) : types du domaine, calcul de chaque mouvement en ventilation par compte, consolidation en fiche EPN. `Sigemas.Donnees` persiste référentiels, campagnes, agents, mouvements et budgets avec EF Core, et expose les services qui chargent les données, appellent le noyau et appliquent les règles de validation et de clôture. L'interface WPF, les imports et les exports viendront dans les lots suivants et consommeront ces deux bibliothèques.
+**Architecture:** Deux bibliothèques .NET. `Sigemas.Noyau` est pur (aucune dépendance) : types du domaine, calcul de chaque mouvement en ventilation par compte, consolidation en fiche EPN. `Sigemas.Donnees` persiste référentiels, exercices, agents, mouvements et budgets avec EF Core, et expose les services qui chargent les données, appellent le noyau et appliquent les règles de validation et de clôture. L'interface WPF, les imports et les exports viendront dans les lots suivants et consommeront ces deux bibliothèques.
 
 **Tech Stack:** .NET 10 (LTS), C#, EF Core 10 avec SQLite (base locale sur chaque poste ; en mémoire pour les tests), xUnit, GitHub Actions (ubuntu-latest).
 
@@ -18,7 +18,7 @@ Le cahier des charges couvre plusieurs sous-systèmes ; l'ADR les découpe en lo
 
 | Lot ADR | Ce plan couvre | Reste pour un plan suivant |
 | --- | --- | --- |
-| L0 Socle | Solution, base, référentiels (sections, programmes, EPN, nomenclature), paramètres de campagne, ouverture et clôture de campagne | Connexion, profils, journal par déclencheurs SQL, grilles indiciaires |
+| L0 Socle | Solution, base, référentiels (sections, programmes, EPN, nomenclature), paramètres d'exercice, ouverture et clôture d'exercice | Connexion, profils, journal par déclencheurs SQL, grilles indiciaires |
 | **L1 Moteur de calcul** | **Tout** : RG-01 à RG-08, durées, rappel et encours, ventilation par compte, fiche EPN en données | Test de non-régression sur l'EPN pilote quand ses classeurs remplis seront fournis |
 | L2 Saisie | Stockage des agents et mouvements, pièce justificative obligatoire (RG-09) | Écrans WPF, verrou d'édition par EPN, validation des fiches |
 | L3 à L6 | Rien | Fiche Excel/PDF, imports, synthèses, courrier, historique |
@@ -29,16 +29,16 @@ Hors de ce plan aussi : recrutements de contractuels (les taux CNPS ne figurent 
 
 - Cible : `net10.0` pour toutes les bibliothèques et tests de ce lot (le projet WPF du lot 2 sera `net10.0-windows`).
 - `Nullable` activé, `TreatWarningsAsErrors` à `true`, dans `Directory.Build.props`.
-- Identifiants du code en français sans accents (`Campagne`, `Mouvement`, `Ventilation`) ; messages d'erreur en français.
+- Identifiants du code en français sans accents (`Exercice`, `Mouvement`, `Ventilation`) ; messages d'erreur en français.
 - Montants en `decimal`, jamais `double`. Montants en FCFA arrondis à l'unité, ligne par ligne, arrondi « demi vers le haut » comme Excel (`MidpointRounding.AwayFromZero`).
-- Tous les taux et valeurs viennent de `ParametresCampagne` ; seule `ParametresCampagne.Initiaux(int exerciceN1)` contient les valeurs de départ : point d'indice 233,456 ; résidence 15 % ; CGRAE patronale 16,67 % ; CGRAE salariale 8,33 % ; impôt patronal 1,2 % ; TA 0,4 % ; TFPC 1,2 %.
+- Tous les taux et valeurs viennent de `ParametresExercice` ; seule `ParametresExercice.Initiaux(int exerciceN1)` contient les valeurs de départ : point d'indice 233,456 ; résidence 15 % ; CGRAE patronale 16,67 % ; CGRAE salariale 8,33 % ; impôt patronal 1,2 % ; TA 0,4 % ; TFPC 1,2 %.
 - Aucune ligne FDFP nulle part (RG-07).
 - Exercice : N+1 = exercice projeté ; date de référence rappel = 31/12/N ; date de référence encours = 31/12/N+1.
 - Un compte budgétaire est identifié par son code ET sa population (Permanent ou Contractuel) : 663300, 663500, 663990, 665800, 665910, 665950, 665960, 666100 et 669900 existent dans les deux populations.
 - La nomenclature de référence est `docs/superpowers/plans/data/nomenclature.csv` (60 comptes, extraite du classeur « Entrées 2027 », avec 629134 ajouté selon RG-08).
 - Base locale SQLite sur chaque poste (décision ABDEL du 11/12/2026) : migrations EF générées pour SQLite, appliquées aussi par les tests (`Database.Migrate()` sur une base en mémoire).
 - Tests : `dotnet test` vert sur Linux, sans base externe.
-- Données rattachées à la campagne (ADR-002) : EPN, agents, mouvements et budgets portent `CampagneId` ; sections, programmes et nomenclature sont communs.
+- Données rattachées à l'exercice (ADR-002) : EPN, agents, mouvements et budgets portent `ExerciceId` ; sections, programmes et nomenclature sont communs.
 
 ## Review Focus
 
@@ -60,7 +60,7 @@ src/Sigemas.Noyau/
   Montants.cs                  arrondi FCFA
   Duree.cs                     RG-03
   Comptes.cs                   Population, Categorie, CleCompte, CompteBudgetaire, ComptesReference
-  ParametresCampagne.cs        M2
+  ParametresExercice.cs        M2
   Ventilation.cs               montants par compte
   Mouvements.cs                Sens, TypeMouvement, Bulletin, records de mouvement
   Calcul/DecoupageRappelEncours.cs
@@ -70,12 +70,12 @@ src/Sigemas.Noyau/
   Consolidation/Consolidation.cs
   ErreursMetier.cs
 src/Sigemas.Donnees/
-  Entites/*.cs                 Section, Programme, Epn, Compte, Campagne, Agent, MouvementSaisi, LigneBudget
+  Entites/*.cs                 Section, Programme, Epn, Compte, Exercice, Agent, MouvementSaisi, LigneBudget
   SigemasContext.cs
-  GardeCampagneCloturee.cs     RG-11
+  GardeExerciceClos.cs     RG-11
   Seed/nomenclature.csv        (copie de docs/superpowers/plans/data/nomenclature.csv)
   Seed/ChargeurNomenclature.cs
-  Services/ServiceCampagne.cs
+  Services/ServiceExercice.cs
   Services/ServiceMouvements.cs  RG-09
   Services/ServiceFiche.cs
   Migrations/
@@ -131,11 +131,11 @@ public void EnMois_CasDeReference(string effet, string fin, string attendu)
 
 ---
 
-### Task 2 : Comptes, paramètres de campagne et ventilation
+### Task 2 : Comptes, paramètres d'exercice et ventilation
 
 **Files:**
-- Create: `src/Sigemas.Noyau/Comptes.cs`, `src/Sigemas.Noyau/ParametresCampagne.cs`, `src/Sigemas.Noyau/Ventilation.cs`
-- Test: `tests/Sigemas.Noyau.Tests/ComptesTests.cs`, `tests/Sigemas.Noyau.Tests/ParametresCampagneTests.cs`, `tests/Sigemas.Noyau.Tests/VentilationTests.cs`
+- Create: `src/Sigemas.Noyau/Comptes.cs`, `src/Sigemas.Noyau/ParametresExercice.cs`, `src/Sigemas.Noyau/Ventilation.cs`
+- Test: `tests/Sigemas.Noyau.Tests/ComptesTests.cs`, `tests/Sigemas.Noyau.Tests/ParametresExerciceTests.cs`, `tests/Sigemas.Noyau.Tests/VentilationTests.cs`
 
 **Interfaces:**
 - Produces :
@@ -144,7 +144,7 @@ public void EnMois_CasDeReference(string effet, string fin, string attendu)
   - `readonly record struct CleCompte(string Code, Population Population)` avec `static CleCompte Permanent(string code)`
   - `record CompteBudgetaire(CleCompte Cle, string Libelle, string Rubrique, int Ordre)`
   - `static class ComptesReference` : constantes `string` `ImpotPatronal = "629131"`, `TaxeApprentissage = "629132"`, `Tfpc = "629133"`, `ImpotSalarie = "629134"`, `CgraeSalarie = "648110"`, `CgraePatronal = "648120"`, `IndemniteResidence = "663300"` ; `static string Traitement(Categorie c)` → A 661100, B 661200, C 661300, D 661400, Autre 661900
-  - `record ParametresCampagne(int ExerciceN1, decimal PointIndice, decimal TauxResidence, decimal TauxCgraePatronal, decimal TauxCgraeSalarie, decimal TauxImpotPatronal, decimal TauxTaxeApprentissage, decimal TauxTfpc, IReadOnlyDictionary<string, decimal> MontantsForfaitaires)` avec `DateOnly ReferenceRappel` (31/12/ExerciceN1−1), `DateOnly ReferenceEncours` (31/12/ExerciceN1), `static ParametresCampagne Initiaux(int exerciceN1)`, `ParametresCampagne PourExercice(int exerciceN1)` (copie avec nouvel exercice)
+  - `record ParametresExercice(int ExerciceN1, decimal PointIndice, decimal TauxResidence, decimal TauxCgraePatronal, decimal TauxCgraeSalarie, decimal TauxImpotPatronal, decimal TauxTaxeApprentissage, decimal TauxTfpc, IReadOnlyDictionary<string, decimal> MontantsForfaitaires)` avec `DateOnly ReferenceRappel` (31/12/ExerciceN1−1), `DateOnly ReferenceEncours` (31/12/ExerciceN1), `static ParametresExercice Initiaux(int exerciceN1)`, `ParametresExercice PourExercice(int exerciceN1)` (copie avec nouvel exercice)
   - `sealed class Ventilation` immuable : `static Ventilation Vide`, `Ventilation Avec(CleCompte compte, decimal montant)` (cumule si le compte existe), `decimal Montant(CleCompte compte)` (0 si absent), `decimal Total`, `IReadOnlyDictionary<CleCompte, decimal> Lignes`, `static Ventilation operator +(Ventilation a, Ventilation b)`
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
@@ -160,7 +160,7 @@ public void Traitement_ParCategorie(Categorie c, string code) => Assert.Equal(co
 
 [Fact] public void Initiaux_ValeursDuCahierDesCharges()
 {
-    var p = ParametresCampagne.Initiaux(2027);
+    var p = ParametresExercice.Initiaux(2027);
     Assert.Equal(233.456m, p.PointIndice);
     Assert.Equal((0.15m, 0.1667m, 0.0833m, 0.012m, 0.004m, 0.012m),
         (p.TauxResidence, p.TauxCgraePatronal, p.TauxCgraeSalarie, p.TauxImpotPatronal, p.TauxTaxeApprentissage, p.TauxTfpc));
@@ -170,7 +170,7 @@ public void Traitement_ParCategorie(Categorie c, string code) => Assert.Equal(co
 
 [Fact] public void PourExercice_CopieLesTaux()
 {
-    var p = ParametresCampagne.Initiaux(2027) with { PointIndice = 240m };
+    var p = ParametresExercice.Initiaux(2027) with { PointIndice = 240m };
     var q = p.PourExercice(2028);
     Assert.Equal(2028, q.ExerciceN1);
     Assert.Equal(240m, q.PointIndice);
@@ -192,7 +192,7 @@ public void Traitement_ParCategorie(Categorie c, string code) => Assert.Equal(co
 
 - [ ] **Step 4 : Lancer** la même commande → PASS.
 
-- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(noyau): comptes, paramètres de campagne et ventilation"`
+- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(noyau): comptes, paramètres d'exercice et ventilation"`
 
 ---
 
@@ -212,16 +212,16 @@ public void Traitement_ParCategorie(Categorie c, string code) => Assert.Equal(co
   - `record ChangementIndice(TypeMouvement Type, Sens Sens, DateOnly DateEffet, Categorie Categorie, int AncienIndice, int NouvelIndice, Bulletin Bulletin) : Mouvement`
   - `record ResultatMouvement(Mouvement Mouvement, Ventilation Rappel, Ventilation Encours)` avec `Ventilation Total => Rappel + Encours`
   - `class ErreurMetier(string message) : Exception` ; `class CompteInconnu(CleCompte compte) : ErreurMetier`
-  - `static (decimal MoisRappel, decimal MoisEncours) DecoupageRappelEncours.Calculer(DateOnly dateEffet, ParametresCampagne p)` : rappel = `Duree.EnMois(dateEffet, p.ReferenceRappel)` ; encours = 12 si `dateEffet <= p.ReferenceRappel`, sinon `Duree.EnMois(dateEffet, p.ReferenceEncours)`
-  - `static Ventilation VentilationSalariale.Ventiler(decimal baseG, decimal ratio, Categorie categorie, ParametresCampagne p)` : RG-04 à partir de G (I = G × TauxResidence, K = G + I), 8 lignes arrondies une à une, toutes en population Permanent
-  - `static ResultatMouvement MoteurCalcul.Calculer(Mouvement m, ParametresCampagne p)` ; pour `ChangementIndice` : G = (NouvelIndice − AncienIndice) × PointIndice × mois, ventilé séparément pour le rappel et l'encours
+  - `static (decimal MoisRappel, decimal MoisEncours) DecoupageRappelEncours.Calculer(DateOnly dateEffet, ParametresExercice p)` : rappel = `Duree.EnMois(dateEffet, p.ReferenceRappel)` ; encours = 12 si `dateEffet <= p.ReferenceRappel`, sinon `Duree.EnMois(dateEffet, p.ReferenceEncours)`
+  - `static Ventilation VentilationSalariale.Ventiler(decimal baseG, decimal ratio, Categorie categorie, ParametresExercice p)` : RG-04 à partir de G (I = G × TauxResidence, K = G + I), 8 lignes arrondies une à une, toutes en population Permanent
+  - `static ResultatMouvement MoteurCalcul.Calculer(Mouvement m, ParametresExercice p)` ; pour `ChangementIndice` : G = (NouvelIndice − AncienIndice) × PointIndice × mois, ventilé séparément pour le rappel et l'encours
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
 Exemple de référence (valeurs calculées avec la formule du classeur « Calcul glissement 2027 ») : catégorie A, indice 1000 → 1100, ITS 50 000, brut imposable 500 000 (ratio 0,1), exercice 2027.
 
 ```csharp
-static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
 static ChangementIndice Glissement(DateOnly effet) => new(TypeMouvement.GlissementCategoriel, Sens.Entree, effet,
     Categorie.A, 1000, 1100, new Bulletin(0m, 50_000m, 500_000m));
 static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(code));
@@ -303,7 +303,7 @@ Traitement(cat) ← G × (1 − (TauxCgraeSalarie + ratio))
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
 ```csharp
-static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
 static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(code));
 
 [Fact] public void Retraite_SoldeEtIndemnite_DouzeMoisEnEncours()
@@ -404,30 +404,30 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 ---
 
-### Task 6 : Base de données, référentiels et campagnes (M1, M2, M3)
+### Task 6 : Base de données, référentiels et exercices (M1, M2, M3)
 
 **Files:**
 - Create: `src/Sigemas.Donnees/Sigemas.Donnees.csproj` (références : `Sigemas.Noyau`, `Microsoft.EntityFrameworkCore.SqlServer` 10.0.*, `Microsoft.EntityFrameworkCore.Design` 10.0.*) ; le projet de tests ajoute `Microsoft.EntityFrameworkCore.Sqlite` 10.0.*
-- Create: `src/Sigemas.Donnees/Entites/{Section,Programme,Epn,Compte,Campagne,Agent,MouvementSaisi,LigneBudgetSaisie}.cs`, `src/Sigemas.Donnees/SigemasContext.cs`
+- Create: `src/Sigemas.Donnees/Entites/{Section,Programme,Epn,Compte,Exercice,Agent,MouvementSaisi,LigneBudgetSaisie}.cs`, `src/Sigemas.Donnees/SigemasContext.cs`
 - Create: `src/Sigemas.Donnees/Seed/nomenclature.csv` (copie exacte de `docs/superpowers/plans/data/nomenclature.csv`, `EmbeddedResource`), `src/Sigemas.Donnees/Seed/ChargeurNomenclature.cs`
-- Create: `src/Sigemas.Donnees/Services/ServiceCampagne.cs`
+- Create: `src/Sigemas.Donnees/Services/ServiceExercice.cs`
 - Create: `src/Sigemas.Donnees/Migrations/` (`dotnet ef migrations add Initiale`, fournisseur SQL Server) et `src/Sigemas.Donnees/FabriqueConceptionSigemas.cs` (`IDesignTimeDbContextFactory`, chaîne LocalDB `Server=(localdb)\\MSSQLLocalDB;Database=Sigemas;Trusted_Connection=True`)
-- Test: `tests/Sigemas.Donnees.Tests/Sigemas.Donnees.Tests.csproj`, `tests/Sigemas.Donnees.Tests/BaseDeTest.cs`, `tests/Sigemas.Donnees.Tests/ReferentielsTests.cs`, `tests/Sigemas.Donnees.Tests/CampagneTests.cs`
+- Test: `tests/Sigemas.Donnees.Tests/Sigemas.Donnees.Tests.csproj`, `tests/Sigemas.Donnees.Tests/BaseDeTest.cs`, `tests/Sigemas.Donnees.Tests/ReferentielsTests.cs`, `tests/Sigemas.Donnees.Tests/ExerciceTests.cs`
 
 **Interfaces:**
-- Consumes: `ParametresCampagne`, `CompteBudgetaire`, `Population`, `Categorie`.
+- Consumes: `ParametresExercice`, `CompteBudgetaire`, `Population`, `Categorie`.
 - Produces :
   - Entités (classes, clé `int Id` sauf indication) :
     - `Section { Code (ex. "333"), Libelle }` ; `Programme { SectionId, Code, Libelle }`
-    - `Epn : IAppartientACampagne { CampagneId, Sigle, Code, Nom, TypeEpn Type (enum EPA, EPIC), SectionId, ProgrammeId?, ChargeEtude? }`, `(CampagneId, Code)` unique
+    - `Epn : IAppartientAExercice { ExerciceId, Sigle, Code, Nom, TypeEpn Type (enum EPA, EPIC), SectionId, ProgrammeId?, ChargeEtude? }`, `(ExerciceId, Code)` unique
     - `Compte { Code, Population, Libelle, Rubrique, Ordre }`, clé composite `(Code, Population)`, `CompteBudgetaire VersNoyau()`
-    - `Campagne { ExerciceN1 (unique), StatutCampagne Statut (Ouverte, Cloturee), ParametresCampagne Parametres }` ; paramètres stockés en JSON (`MontantsForfaitaires` compris)
-    - `Agent : IAppartientACampagne { CampagneId, EpnId, Matricule, Nom, Emploi, Categorie, Indice, SoldeBase, Its, BrutImposable, List<IndemniteMensuelle> Indemnites (JSON) }`, `(EpnId, Matricule)` unique
+    - `Exercice { ExerciceN1 (unique), StatutExercice Statut (Ouvert, Clos), ParametresExercice Parametres }` ; paramètres stockés en JSON (`MontantsForfaitaires` compris)
+    - `Agent : IAppartientAExercice { ExerciceId, EpnId, Matricule, Nom, Emploi, Categorie, Indice, SoldeBase, Its, BrutImposable, List<IndemniteMensuelle> Indemnites (JSON) }`, `(EpnId, Matricule)` unique
     - `MouvementSaisi`, `LigneBudgetSaisie` : déclarés ici, détaillés en Task 7
-  - `interface IAppartientACampagne { int CampagneId { get; } }`
+  - `interface IAppartientAExercice { int ExerciceId { get; } }`
   - `SigemasContext(DbContextOptions<SigemasContext> options)` ; `static void SigemasContext.Configurer(DbContextOptionsBuilder b)` ajoute les intercepteurs du projet (Task 7) ; `static SigemasContext SigemasContext.SqlServer(string chaineConnexion)`
   - `static IReadOnlyList<CompteBudgetaire> ChargeurNomenclature.Lire()` (depuis la ressource) et `static void ChargeurNomenclature.Initialiser(SigemasContext db)` (insère si la table est vide)
-  - `ServiceCampagne(SigemasContext db)` : `Campagne Ouvrir(int exerciceN1)` (paramètres copiés de la campagne précédente la plus récente via `PourExercice`, sinon `ParametresCampagne.Initiaux` ; copie aussi ses EPN et leurs agents ; refuse si l'exercice existe déjà) ; `void Cloturer(int campagneId)`
+  - `ServiceExercice(SigemasContext db)` : `Exercice Ouvrir(int exerciceN1)` (paramètres copiés de l'exercice précédent la plus récente via `PourExercice`, sinon `ParametresExercice.Initiaux` ; copie aussi ses EPN et leurs agents ; refuse si l'exercice existe déjà) ; `void Cloturer(int exerciceId)`
   - `BaseDeTest` (tests) : connexion SQLite `DataSource=:memory:` ouverte, options `UseSqlite` + `SigemasContext.Configurer`, `Database.EnsureCreated()`, nomenclature initialisée
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
@@ -442,9 +442,9 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
     Assert.Contains(n, c => c.Cle == new CleCompte("663300", Population.Contractuel));
 }
 
-[Fact] public void Ouvrir_PremiereCampagne_ParametresInitiaux();      // PointIndice == 233.456m
-[Fact] public void Ouvrir_CampagneSuivante_CopieLesParametres();      // 2027 PointIndice 240 → 2028 PointIndice 240, Statut Ouverte
-[Fact] public void Ouvrir_CampagneSuivante_CopieEpnEtAgents();       // 1 EPN + 2 agents en 2027 → mêmes codes et matricules en 2028, nouveaux Id
+[Fact] public void Ouvrir_PremiereExercice_ParametresInitiaux();      // PointIndice == 233.456m
+[Fact] public void Ouvrir_ExerciceSuivante_CopieLesParametres();      // 2027 PointIndice 240 → 2028 PointIndice 240, Statut Ouverte
+[Fact] public void Ouvrir_ExerciceSuivante_CopieEpnEtAgents();       // 1 EPN + 2 agents en 2027 → mêmes codes et matricules en 2028, nouveaux Id
 [Fact] public void Ouvrir_ExerciceExistant_Refuse();                  // ErreurMetier
 [Fact] public void Agent_MatriculeEnDoubleDansLeMemeEpn_Refuse();    // DbUpdateException
 [Fact] public void Agent_IndemnitesConserveesApresRelecture();
@@ -456,7 +456,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 - [ ] **Step 4 : Lancer** `dotnet test` (solution) → PASS.
 
-- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): base, référentiels, agents et campagnes"`
+- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): base, référentiels, agents et exercices"`
 
 ---
 
@@ -464,18 +464,18 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 **Files:**
 - Modify: `src/Sigemas.Donnees/Entites/MouvementSaisi.cs`, `src/Sigemas.Donnees/Entites/LigneBudgetSaisie.cs`, `src/Sigemas.Donnees/SigemasContext.cs`
-- Create: `src/Sigemas.Donnees/GardeCampagneCloturee.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`
+- Create: `src/Sigemas.Donnees/GardeExerciceClos.cs`, `src/Sigemas.Donnees/Services/ServiceMouvements.cs`
 - Create: `src/Sigemas.Donnees/Entites/PieceJustificative.cs`, migration `MouvementsEtBudgets`
 - Test: `tests/Sigemas.Donnees.Tests/MouvementsTests.cs`, `tests/Sigemas.Donnees.Tests/ClotureTests.cs`
 
 **Interfaces:**
-- Consumes: `Mouvement` et ses records (Tasks 3, 4), `ServiceCampagne`, `IAppartientACampagne`.
+- Consumes: `Mouvement` et ses records (Tasks 3, 4), `ServiceExercice`, `IAppartientAExercice`.
 - Produces :
-  - `MouvementSaisi : IAppartientACampagne { CampagneId, EpnId, AgentId?, TypeMouvement Type, Sens Sens, StatutMouvement Statut (Brouillon, Valide), PieceJustificative? Piece, string DonneesJson, DateTime CreeLe }`
+  - `MouvementSaisi : IAppartientAExercice { ExerciceId, EpnId, AgentId?, TypeMouvement Type, Sens Sens, StatutMouvement Statut (Brouillon, Valide), PieceJustificative? Piece, string DonneesJson, DateTime CreeLe }`
   - `PieceJustificative { MouvementId, string NomFichier, byte[] Contenu }` : le fichier est stocké dans la base (ADR-002) ; `Mouvement VersNoyau()` désérialise `DonneesJson` (System.Text.Json polymorphe, discriminant `"$genre"` : `ChangementIndice`, `SituationAgent`, `VariationIndemnite`, `MontantForfaitaire`)
-  - `LigneBudgetSaisie : IAppartientACampagne { CampagneId, EpnId, Code, Population, Vote, Actuel, Execution, Demande, Ajustement, Observation? }`, unique `(CampagneId, EpnId, Code, Population)`, `LigneBudget VersNoyau()`
-  - `GardeCampagneCloturee : SaveChangesInterceptor` : avant enregistrement, toute entité `IAppartientACampagne` ajoutée, modifiée ou supprimée dont la campagne est `Cloturee`, ou toute `Campagne` déjà clôturée en base qui est modifiée, lève `ErreurMetier("La campagne {ExerciceN1} est clôturée : modification impossible.")` ; ajouté par `SigemasContext.Configurer`
-  - `ServiceMouvements(SigemasContext db)` : `MouvementSaisi Ajouter(int campagneId, int epnId, int? agentId, Mouvement m)` (statut Brouillon ; calcule une fois `MoteurCalcul.Calculer` pour rejeter tout de suite une saisie invalide) ; `void JoindrePiece(int mouvementId, string nomFichier, byte[] contenu)` (contenu vide → `ErreurMetier`) ; `void Valider(int mouvementId)` (RG-09 : sans pièce → `ErreurMetier("Pièce justificative obligatoire pour valider le mouvement.")`) ; `void Supprimer(int mouvementId)`
+  - `LigneBudgetSaisie : IAppartientAExercice { ExerciceId, EpnId, Code, Population, Vote, Actuel, Execution, Demande, Ajustement, Observation? }`, unique `(ExerciceId, EpnId, Code, Population)`, `LigneBudget VersNoyau()`
+  - `GardeExerciceClos : SaveChangesInterceptor` : avant enregistrement, toute entité `IAppartientAExercice` ajoutée, modifiée ou supprimée dont l'exercice est `Cloturee`, ou toute `Exercice` déjà clôturée en base qui est modifiée, lève `ErreurMetier("L'exercice {ExerciceN1} est clos : modification impossible.")` ; ajouté par `SigemasContext.Configurer`
+  - `ServiceMouvements(SigemasContext db)` : `MouvementSaisi Ajouter(int exerciceId, int epnId, int? agentId, Mouvement m)` (statut Brouillon ; calcule une fois `MoteurCalcul.Calculer` pour rejeter tout de suite une saisie invalide) ; `void JoindrePiece(int mouvementId, string nomFichier, byte[] contenu)` (contenu vide → `ErreurMetier`) ; `void Valider(int mouvementId)` (RG-09 : sans pièce → `ErreurMetier("Pièce justificative obligatoire pour valider le mouvement.")`) ; `void Supprimer(int mouvementId)`
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -484,16 +484,16 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 [Fact] public void Ajouter_SaisieInvalide_Refuse();                     // glissement 1100 → 900 : ErreurMetier, rien en base
 [Fact] public void Valider_SansPiece_Refuse()
 {
-    var id = service.Ajouter(campagne.Id, epn.Id, null, glissement).Id;
+    var id = service.Ajouter(exercice.Id, epn.Id, null, glissement).Id;
     var e = Assert.Throws<ErreurMetier>(() => service.Valider(id));
     Assert.Equal("Pièce justificative obligatoire pour valider le mouvement.", e.Message);
 }
 [Fact] public void Valider_AvecPiece_StatutValide();
-[Fact] public void CampagneCloturee_AjoutMouvement_Refuse();
-[Fact] public void CampagneCloturee_ModificationBudget_Refuse();
-[Fact] public void CampagneCloturee_ModificationParametres_Refuse();
-[Fact] public void CampagneCloturee_ModificationAgent_Refuse();
-[Fact] public void CampagneCloturee_LectureAutorisee();
+[Fact] public void ExerciceClos_AjoutMouvement_Refuse();
+[Fact] public void ExerciceClos_ModificationBudget_Refuse();
+[Fact] public void ExerciceClos_ModificationParametres_Refuse();
+[Fact] public void ExerciceClos_ModificationAgent_Refuse();
+[Fact] public void ExerciceClos_LectureAutorisee();
 ```
 
 - [ ] **Step 2 : Lancer** `dotnet test --filter "FullyQualifiedName~Mouvements|FullyQualifiedName~Cloture"` → échec.
@@ -502,7 +502,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 
 - [ ] **Step 4 : Lancer** `dotnet test` (solution) → PASS.
 
-- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): mouvements, budgets, pièce obligatoire et campagne clôturée"`
+- [ ] **Step 5 : Commit** `git add -A && git commit -m "feat(donnees): mouvements, budgets, pièce obligatoire et exercice clos"`
 
 ---
 
@@ -517,7 +517,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 - Produces :
   - `record DetailMouvement(int MouvementId, string? NomAgent, string? Matricule, TypeMouvement Type, Sens Sens, StatutMouvement Statut, decimal Rappel, decimal Encours, decimal Total)`
   - `record ResultatFiche(FicheBudgetaire Fiche, IReadOnlyList<DetailMouvement> Mouvements)`
-  - `ServiceFiche(SigemasContext db)` : `ResultatFiche Calculer(int campagneId, int epnId)` — charge nomenclature, lignes de budget, tous les mouvements (brouillons compris) et paramètres de la campagne, calcule chaque mouvement, consolide. Lecture sans suivi (`AsNoTracking`), donc possible sur une campagne clôturée.
+  - `ServiceFiche(SigemasContext db)` : `ResultatFiche Calculer(int exerciceId, int epnId)` — charge nomenclature, lignes de budget, tous les mouvements (brouillons compris) et paramètres de l'exercice, calcule chaque mouvement, consolide. Lecture sans suivi (`AsNoTracking`), donc possible sur une exercice clos.
 
 - [ ] **Step 1 : Écrire les tests qui échouent**
 
@@ -525,7 +525,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 [Fact] public void Calculer_GlissementEtRetraite_FicheCoherente()
 {
     // budget 661100 actuel 10 000 000 ; glissement Task 3 (effet 2026-07-01) ; retraite Task 4 (catégorie B)
-    var r = service.Calculer(campagne.Id, epn.Id);
+    var r = service.Calculer(exercice.Id, epn.Id);
     var l = r.Fiche.Lignes.Single(x => x.Compte.Cle == CleCompte.Permanent("661100"));
     Assert.Equal(114_398m + 228_796m, l.Entrees);
     Assert.Equal(10_000_000m + 343_194m, l.Projection);
@@ -535,7 +535,7 @@ static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(co
 }
 
 [Fact] public void Calculer_AutreEpn_NonCompte();                 // un mouvement d'un autre EPN n'apparaît pas
-[Fact] public void Calculer_CampagneCloturee_Possible();
+[Fact] public void Calculer_ExerciceClos_Possible();
 [Fact] public void Calculer_500Mouvements_MoinsDUneSeconde();    // Stopwatch, deuxième appel < 1 000 ms (§6 Performance)
 ```
 

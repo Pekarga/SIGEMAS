@@ -5,7 +5,7 @@ namespace Sigemas.Noyau.Tests;
 
 public class IndemnitesTests
 {
-    static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+    static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
     static decimal M(Ventilation v, string code) => v.Montant(CleCompte.Permanent(code));
 
     [Fact]

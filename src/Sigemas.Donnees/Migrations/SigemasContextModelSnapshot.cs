@@ -17,6 +17,27 @@ namespace Sigemas.Donnees.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Affectation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodeEpn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UtilisateurId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UtilisateurId", "CodeEpn")
+                        .IsUnique();
+
+                    b.ToTable("Affectations");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
                 {
                     b.Property<int>("Id")
@@ -27,9 +48,6 @@ namespace Sigemas.Donnees.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Categorie")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -39,6 +57,9 @@ namespace Sigemas.Donnees.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Indemnites")
@@ -66,7 +87,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CampagneId");
+                    b.HasIndex("ExerciceId");
 
                     b.HasIndex("EpnId", "Matricule")
                         .IsUnique();
@@ -74,30 +95,116 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Agents");
                 });
 
-            modelBuilder.Entity("Sigemas.Donnees.Entites.Campagne", b =>
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Cadrage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("ExerciceN1")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Parametres")
-                        .IsRequired()
+                    b.Property<decimal>("CadrageTransmis")
+                        .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Statut")
-                        .IsRequired()
-                        .HasMaxLength(40)
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("MesuresAdditionnelles")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MesuresNouvelles")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("SortiesCarriere")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TransfertsSolde")
+                        .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExerciceN1")
+                    b.HasIndex("ExerciceId")
                         .IsUnique();
 
-                    b.ToTable("Campagnes");
+                    b.ToTable("Cadrages");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Auteur")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Cle")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Le")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Texte")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId", "Code", "Cle")
+                        .IsUnique();
+
+                    b.ToTable("CommentairesAlerte");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ComplementFiche", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Commentaire")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Evenements")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PriseEnCompte")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId")
+                        .IsUnique();
+
+                    b.ToTable("ComplementsFiche");
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Compte", b =>
@@ -126,13 +233,65 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Comptes");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.EntreeJournal", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AncienneValeur")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeEpn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Empreinte")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EmpreintePrecedente")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("HorodatageUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IdObjet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NouvelleValeur")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Poste")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TypeObjet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Utilisateur")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeEpn", "HorodatageUtc");
+
+                    b.ToTable("Journal", (string)null);
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Epn", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("CampagneId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ChargeEtude")
@@ -141,6 +300,12 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeSigobe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -156,6 +321,10 @@ namespace Sigemas.Donnees.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("TauxInteressement")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -167,10 +336,199 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("SectionId");
 
-                    b.HasIndex("CampagneId", "Code")
+                    b.HasIndex("ExerciceId", "Code")
                         .IsUnique();
 
                     b.ToTable("Epns");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ExecutionAnterieure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("BudgetFinal")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Execution")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId", "Annee")
+                        .IsUnique();
+
+                    b.ToTable("ExecutionsAnterieures");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Exercice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceN1")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Parametres")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciceN1")
+                        .IsUnique();
+
+                    b.ToTable("Exercices");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FicheFigee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodeEpn")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeSection")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FigeeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LibelleSection")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LignesJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Sigle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId")
+                        .IsUnique();
+
+                    b.ToTable("FichesFigees");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FichierImporte", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Annee")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Contenu")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<DateOnly?>("DateComptable")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Empreinte")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Le")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Lignes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("Montant")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NomFichier")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Utilisateur")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId", "Type", "Empreinte");
+
+                    b.ToTable("FichiersImportes");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.IndiceGrille", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Grade")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Grille")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Indice")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Grille", "Grade", "Indice")
+                        .IsUnique();
+
+                    b.ToTable("IndicesGrille");
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
@@ -187,9 +545,6 @@ namespace Sigemas.Donnees.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -205,6 +560,9 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<decimal>("Execution")
                         .HasPrecision(18, 3)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Observation")
                         .HasColumnType("TEXT");
@@ -224,7 +582,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("Code", "Population");
 
-                    b.HasIndex("CampagneId", "EpnId", "Code", "Population")
+                    b.HasIndex("ExerciceId", "EpnId", "Code", "Population")
                         .IsUnique();
 
                     b.ToTable("LignesBudget");
@@ -239,11 +597,11 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<int?>("AgentId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("CreePar")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("DonneesJson")
                         .IsRequired()
@@ -251,6 +609,16 @@ namespace Sigemas.Donnees.Migrations
 
                     b.Property<int>("EpnId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("FichierImporteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MotifAnnulation")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Sens")
                         .IsRequired()
@@ -273,7 +641,9 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasIndex("EpnId");
 
-                    b.HasIndex("CampagneId", "EpnId");
+                    b.HasIndex("FichierImporteId");
+
+                    b.HasIndex("ExerciceId", "EpnId");
 
                     b.ToTable("Mouvements");
                 });
@@ -284,12 +654,12 @@ namespace Sigemas.Donnees.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("CampagneId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<byte[]>("Contenu")
                         .IsRequired()
                         .HasColumnType("BLOB");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("MouvementId")
                         .HasColumnType("INTEGER");
@@ -301,7 +671,7 @@ namespace Sigemas.Donnees.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CampagneId");
+                    b.HasIndex("ExerciceId");
 
                     b.HasIndex("MouvementId")
                         .IsUnique();
@@ -355,26 +725,165 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Sections");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Utilisateur", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ChefEquipeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HacheMotDePasse")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Identifiant")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NomComplet")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Profil")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChefEquipeId");
+
+                    b.HasIndex("Identifiant")
+                        .IsUnique();
+
+                    b.ToTable("Utilisateurs");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.VersionFiche", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EpnId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FicheJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MotifReouverture")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ParametresJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ValideeLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ValideePar")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EpnId");
+
+                    b.HasIndex("ExerciceId", "EpnId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("VersionsFiche");
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Affectation", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Utilisateur", null)
+                        .WithMany()
+                        .HasForeignKey("UtilisateurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.Agent", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Cadrage", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.CommentaireAlerte", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ComplementFiche", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.Epn", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
-                        .HasForeignKey("CampagneId")
+                        .HasForeignKey("ExerciceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -390,18 +899,63 @@ namespace Sigemas.Donnees.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
+            modelBuilder.Entity("Sigemas.Donnees.Entites.ExecutionAnterieure", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FicheFigee", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.FichierImporte", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.LigneBudgetSaisie", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Sigemas.Donnees.Entites.Compte", null)
@@ -418,24 +972,29 @@ namespace Sigemas.Donnees.Migrations
                         .HasForeignKey("AgentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
-                        .WithMany()
-                        .HasForeignKey("CampagneId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Sigemas.Donnees.Entites.Epn", null)
                         .WithMany()
                         .HasForeignKey("EpnId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.FichierImporte", null)
+                        .WithMany()
+                        .HasForeignKey("FichierImporteId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Sigemas.Donnees.Entites.PieceJustificative", b =>
                 {
-                    b.HasOne("Sigemas.Donnees.Entites.Campagne", null)
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
-                        .HasForeignKey("CampagneId")
+                        .HasForeignKey("ExerciceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -452,6 +1011,29 @@ namespace Sigemas.Donnees.Migrations
                         .WithMany()
                         .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.Utilisateur", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Utilisateur", null)
+                        .WithMany()
+                        .HasForeignKey("ChefEquipeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.VersionFiche", b =>
+                {
+                    b.HasOne("Sigemas.Donnees.Entites.Epn", null)
+                        .WithMany()
+                        .HasForeignKey("EpnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

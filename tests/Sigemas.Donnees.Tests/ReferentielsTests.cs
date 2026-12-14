@@ -32,10 +32,10 @@ public class ReferentielsTests : BaseDeTest
     public void Agent_MatriculeEnDoubleDansLeMemeEpn_Refuse()
     {
         using var db = NouveauContexte();
-        var campagne = new ServiceCampagne(db).Ouvrir(2027);
-        var (_, epn) = AjouterEpn(db, campagne.Id);
-        db.Agents.Add(NouvelAgent(campagne.Id, epn.Id, "123456A"));
-        db.Agents.Add(NouvelAgent(campagne.Id, epn.Id, "123456A"));
+        var exercice = new ServiceExercice(db).Ouvrir(2027);
+        var (_, epn) = AjouterEpn(db, exercice.Id);
+        db.Agents.Add(NouvelAgent(exercice.Id, epn.Id, "123456A"));
+        db.Agents.Add(NouvelAgent(exercice.Id, epn.Id, "123456A"));
         Assert.Throws<DbUpdateException>(() => db.SaveChanges());
     }
 
@@ -45,9 +45,9 @@ public class ReferentielsTests : BaseDeTest
         int agentId;
         using (var db = NouveauContexte())
         {
-            var campagne = new ServiceCampagne(db).Ouvrir(2027);
-            var (_, epn) = AjouterEpn(db, campagne.Id);
-            var agent = NouvelAgent(campagne.Id, epn.Id, "123456A");
+            var exercice = new ServiceExercice(db).Ouvrir(2027);
+            var (_, epn) = AjouterEpn(db, exercice.Id);
+            var agent = NouvelAgent(exercice.Id, epn.Id, "123456A");
             db.Agents.Add(agent);
             db.SaveChanges();
             agentId = agent.Id;
@@ -59,9 +59,9 @@ public class ReferentielsTests : BaseDeTest
         Assert.Equal(0.075m, relu.Bulletin.Ratio);
     }
 
-    internal static Agent NouvelAgent(int campagneId, int epnId, string matricule) => new()
+    internal static Agent NouvelAgent(int exerciceId, int epnId, string matricule) => new()
     {
-        CampagneId = campagneId, EpnId = epnId, Matricule = matricule, Nom = "KOUASSI Aya", Emploi = "Professeur",
+        ExerciceId = exerciceId, EpnId = epnId, Matricule = matricule, Nom = "KOUASSI Aya", Emploi = "Professeur",
         Categorie = Categorie.B, Indice = 1050, SoldeBase = 300_000m, Its = 30_000m, BrutImposable = 400_000m,
         Indemnites = [new("663200", 50_000m), new("663500", 25_000m)],
     };

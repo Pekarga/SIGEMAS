@@ -1,0 +1,77 @@
+<UserControl x:Class="Sigemas.App.Vues.MouvementsVue"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="380" />
+        </Grid.ColumnDefinitions>
+        <DockPanel Margin="0,0,16,0">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="Joindre la pièce…" Command="{Binding JoindrePieceCommand}" />
+                <Button Content="Valider le mouvement" Command="{Binding ValiderMouvementCommand}" />
+                <Button Content="Annuler le mouvement…" Command="{Binding AnnulerCommand}" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+            <DataGrid ItemsSource="{Binding Mouvements}" SelectedItem="{Binding MouvementChoisi}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="N°" Binding="{Binding MouvementId}" />
+                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
+                    <DataGridTextColumn Header="Sens" Binding="{Binding Sens}" />
+                    <DataGridTextColumn Header="Agent" Binding="{Binding NomAgent}" Width="*" />
+                    <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" />
+                    <DataGridTextColumn Header="Rappel N" Binding="{Binding Rappel, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Encours N+1" Binding="{Binding Encours, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat=N0, ConverterCulture=fr-FR}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+        <DockPanel Grid.Column="1">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Apercu}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8" />
+            <Button Content="Enregistrer le mouvement" Command="{Binding EnregistrerCommand}" HorizontalAlignment="Left" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel DataContext="{Binding Formulaire}">
+                <TextBlock Text="Nouveau mouvement" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Text="Type" /><ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" Margin="0,2,0,6" />
+                <TextBlock Text="Sens" /><ComboBox ItemsSource="{Binding SensPossibles}" SelectedItem="{Binding Sens}" IsEnabled="{Binding SensModifiable}" Margin="0,2,0,6" />
+                <TextBlock Text="Agent" />
+                <ComboBox ItemsSource="{Binding Agents}" SelectedItem="{Binding Agent}" Margin="0,2,0,6">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock><Run Text="{Binding Matricule}" /> · <Run Text="{Binding Nom}" /></TextBlock></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="Date d'effet" /><DatePicker SelectedDate="{Binding DateEffet}" Margin="0,2,0,6" />
+                <StackPanel Visibility="{Binding AvecIndice, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Catégorie" /><ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Categorie}" Margin="0,2,0,6" />
+                    <TextBlock Text="Ancien indice" /><TextBox Text="{Binding AncienIndice, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Nouvel indice" /><TextBox Text="{Binding NouvelIndice, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding AvecCompte, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Compte (ex. 663300)" /><TextBox Text="{Binding CodeCompte, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Population" /><ComboBox ItemsSource="{Binding Populations}" SelectedItem="{Binding Population}" Margin="0,2,0,6" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding AvecVariation, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Ancien montant" /><TextBox Text="{Binding AncienMontant, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Nouveau montant" /><TextBox Text="{Binding NouveauMontant, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Périodicité" /><ComboBox ItemsSource="{Binding Periodicites}" SelectedItem="{Binding Periodicite}" Margin="0,2,0,6" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding AvecForfait, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Montant" /><TextBox Text="{Binding Montant, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Période" /><ComboBox ItemsSource="{Binding Periodes}" SelectedItem="{Binding Periode}" Margin="0,2,0,6" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding AvecContractuel, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Salaire brut imposable mensuel (contrat)" /><TextBox Text="{Binding BrutImposable, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Impôt salarié mensuel (IS + CN + IGR, livre de paie)" /><TextBox Text="{Binding ImpotSalarie, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="Taux accident du travail (%, 2 à 5)" /><TextBox Text="{Binding TauxAccidentTravail, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,6" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        </DockPanel>
+
+    </Grid>
+</UserControl>

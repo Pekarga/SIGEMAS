@@ -5,7 +5,7 @@ namespace Sigemas.Noyau.Tests;
 
 public class GlissementTests
 {
-    static readonly ParametresCampagne P = ParametresCampagne.Initiaux(2027);
+    static readonly ParametresExercice P = ParametresExercice.Initiaux(2027);
 
     static ChangementIndice Glissement(DateOnly effet) => new(TypeMouvement.GlissementCategoriel, Sens.Entree, effet,
         Categorie.A, 1000, 1100, new Bulletin(0m, 50_000m, 500_000m));
