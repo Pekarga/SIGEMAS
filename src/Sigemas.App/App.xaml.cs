@@ -12,6 +12,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += Imprevue;
+        AjouterEcransDuChef();
         var chemin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SIGEMAS", "sigemas.db");
         try
         {
@@ -24,6 +25,18 @@ public partial class App : Application
             MessageBox.Show($"SIGEMAS ne peut pas démarrer.\n\nBase : {chemin}\n\n{ex.Message}", "SIGEMAS", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    /// <summary>
+    /// Écrans du chef d'équipe, absents de l'édition chargé d'étude : leurs modèles sont ajoutés ici plutôt que dans App.xaml.
+    /// </summary>
+    public void AjouterEcransDuChef()
+    {
+#if !EDITION_CHARGE_ETUDE
+        var cle = new DataTemplateKey(typeof(ComptesViewModel));
+        if (!Resources.Contains(cle))
+            Resources.Add(cle, new DataTemplate(typeof(ComptesViewModel)) { VisualTree = new FrameworkElementFactory(typeof(Vues.ComptesVue)) });
+#endif
     }
 
     private static void Imprevue(object sender, DispatcherUnhandledExceptionEventArgs e)

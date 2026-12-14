@@ -33,7 +33,9 @@ public sealed partial class PrincipalViewModel : ObservableObject
     public Rubrique Rubrique => Courant switch
     {
         AccueilViewModel => Rubrique.Accueil,
+#if !EDITION_CHARGE_ETUDE
         ComptesViewModel => Rubrique.Comptes,
+#endif
         EspaceEpnViewModel => Rubrique.Epn,
         _ => Rubrique.Connexion,
     };
@@ -62,7 +64,9 @@ public sealed partial class PrincipalViewModel : ObservableObject
     private void OuvrirComptes()
     {
         if (!EstChefEquipe) return;
+#if !EDITION_CHARGE_ETUDE
         Courant = new ComptesViewModel(_fabrique, _dialogues, AllerAccueil);
+#endif
     }
 
     [RelayCommand]

@@ -14,7 +14,6 @@
             <DataTemplate DataType="{x:Type vm:ConnexionViewModel}"><v:ConnexionVue /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AccueilViewModel}"><v:AccueilVue /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:EspaceEpnViewModel}"><v:EspaceEpnVue /></DataTemplate>
-            <DataTemplate DataType="{x:Type vm:ComptesViewModel}"><v:ComptesVue /></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

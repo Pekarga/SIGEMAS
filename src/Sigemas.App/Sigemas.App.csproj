@@ -11,6 +11,12 @@
     <ApplicationIcon>Assets\sigemas.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- Édition chargé d'étude : pas d'écran Comptes et affectations. -->
+  <ItemGroup Condition="'$(Edition)' == 'ChargeEtude'">
+    <Page Remove="Vues\ComptesVue.xaml" />
+    <Compile Remove="Vues\ComptesVue.xaml.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="Assets\sigemas.ico" />
   </ItemGroup>
