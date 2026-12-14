@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Sigemas.App"
         xmlns:pres="clr-namespace:Sigemas.Presentation;assembly=Sigemas.Presentation"
         Title="SIGEMAS · masse salariale des EPN" Height="800" Width="1320" MinWidth="1100" MinHeight="680"
-        Icon="/Assets/sigemas.ico" WindowStartupLocation="CenterScreen" WindowState="Maximized" FontFamily="Segoe UI" FontSize="13"
+        Icon="pack://application:,,,/SIGEMAS;component/Assets/sigemas.ico" WindowStartupLocation="CenterScreen" WindowState="Maximized" FontFamily="Segoe UI" FontSize="13"
         Background="{StaticResource Fond}" Foreground="{StaticResource Texte}"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
     <Window.Resources>
