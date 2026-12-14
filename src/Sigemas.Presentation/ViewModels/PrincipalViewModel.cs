@@ -4,6 +4,9 @@ using Sigemas.Donnees.Entites;
 
 namespace Sigemas.Presentation.ViewModels;
 
+/// <summary>Rubrique affichée, pour marquer l'entrée active de la barre de navigation.</summary>
+public enum Rubrique { Connexion, Accueil, Comptes, Epn }
+
 /// <summary>Navigation : connexion → accueil → espace de travail d'un EPN.</summary>
 public sealed partial class PrincipalViewModel : ObservableObject
 {
@@ -17,7 +20,26 @@ public sealed partial class PrincipalViewModel : ObservableObject
         AllerConnexion();
     }
 
-    [ObservableProperty] private object? _courant;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstConnecte), nameof(Utilisateur), nameof(LibelleProfil), nameof(EstChefEquipe), nameof(Rubrique), nameof(EpnOuvert))]
+    [NotifyCanExecuteChangedFor(nameof(OuvrirComptesCommand))]
+    private object? _courant;
+
+    public bool EstConnecte => Courant is not ConnexionViewModel && _fabrique.Session is not null;
+    public string Utilisateur => _fabrique.Session?.Identifiant ?? "";
+    public bool EstChefEquipe => _fabrique.Session?.GereLePoste == true;
+    public string LibelleProfil => !EstConnecte ? "" : EstChefEquipe ? "Chef d'équipe" : "Chargé d'étude";
+
+    public Rubrique Rubrique => Courant switch
+    {
+        AccueilViewModel => Rubrique.Accueil,
+        ComptesViewModel => Rubrique.Comptes,
+        EspaceEpnViewModel => Rubrique.Epn,
+        _ => Rubrique.Connexion,
+    };
+
+    /// <summary>EPN ouvert (code et sigle), affiché dans la barre ; null hors espace EPN.</summary>
+    public string? EpnOuvert => (Courant as EspaceEpnViewModel)?.Libelle;
 
     private void AllerConnexion()
     {
@@ -27,12 +49,20 @@ public sealed partial class PrincipalViewModel : ObservableObject
         Courant = vm;
     }
 
+    [RelayCommand]
     private void AllerAccueil()
     {
         var vm = new AccueilViewModel(_fabrique, _dialogues);
         vm.EpnOuvert += (c, e) => Courant = new EspaceEpnViewModel(_fabrique, _dialogues, c, e, AllerAccueil);
-        vm.ComptesOuverts += () => Courant = new ComptesViewModel(_fabrique, _dialogues, AllerAccueil);
+        vm.ComptesOuverts += OuvrirComptes;
         Courant = vm;
+    }
+
+    [RelayCommand(CanExecute = nameof(EstChefEquipe))]
+    private void OuvrirComptes()
+    {
+        if (!EstChefEquipe) return;
+        Courant = new ComptesViewModel(_fabrique, _dialogues, AllerAccueil);
     }
 
     [RelayCommand]
@@ -44,6 +74,9 @@ public sealed partial class EspaceEpnViewModel(FabriqueContexte fabrique, IDialo
     : ObservableObject
 {
     public string Titre { get; } = $"{epn.Code} · {epn.Nom} · exercice {exercice.ExerciceN1}";
+    public string Libelle { get; } = epn.Sigle == epn.Code ? epn.Code : $"{epn.Code} · {epn.Sigle}";
+    public string NomEpn { get; } = epn.Nom;
+    public int ExerciceN1 { get; } = exercice.ExerciceN1;
     public FabriqueContexte Fabrique { get; } = fabrique;
     public IDialogues Dialogues { get; } = dialogues;
     public int ExerciceId { get; } = exercice.Id;

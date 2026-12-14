@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Essais des écrans WPF (captures)
+        run: dotnet test tests/Sigemas.App.Tests/Sigemas.App.Tests.csproj -c Release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SIGEMAS-captures-ecrans
+          path: tests/Sigemas.App.Tests/bin/Release/net10.0-windows/captures/
       - name: Programme Windows autonome
         run: dotnet publish src/Sigemas.App/Sigemas.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publication
       - uses: actions/upload-artifact@v4

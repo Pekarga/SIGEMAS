@@ -1,18 +1,59 @@
 <Window x:Class="Sigemas.App.FenetrePrincipale"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="SIGEMAS · masse salariale des EPN" Height="760" Width="1200" MinWidth="1024" MinHeight="640"
-        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13"
+        xmlns:local="clr-namespace:Sigemas.App"
+        Title="SIGEMAS · masse salariale des EPN" Height="800" Width="1320" MinWidth="1100" MinHeight="680"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized" FontFamily="Segoe UI" FontSize="13"
         Background="{StaticResource Fond}" Foreground="{StaticResource Texte}"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <local:NonNulVersVisibilite x:Key="NonNul" />
+        <local:EgalA x:Key="EgalA" />
+        <local:Initiales x:Key="Initiales" />
+    </Window.Resources>
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource Marine}" Padding="16,10">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="SIGEMAS" Foreground="White" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock Text="Masse salariale des EPN · Direction du Contrôle Budgétaire" Foreground="{StaticResource TexteSurMarine}"
-                           Margin="12,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+        <!-- Barre de navigation : visible une fois connecté -->
+        <Border DockPanel.Dock="Left" Width="248" Background="{StaticResource Surface}" BorderBrush="{StaticResource Separateur}" BorderThickness="0,0,1,0"
+                Visibility="{Binding EstConnecte, Converter={StaticResource Visible}}">
+            <DockPanel Margin="16,20,16,16">
+                <StackPanel DockPanel.Dock="Top" Margin="8,0,0,28">
+                    <TextBlock Text="SIGEMAS" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
+                    <TextBlock Text="Masse salariale des EPN" Style="{StaticResource Etiquette}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- Utilisateur et déconnexion -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Separateur}" BorderThickness="0,1,0,0" Padding="8,16,0,0">
+                    <DockPanel>
+                        <Border Width="32" Height="32" CornerRadius="16" Background="{StaticResource AccentPale}" DockPanel.Dock="Left">
+                            <TextBlock Text="{Binding Utilisateur, Converter={StaticResource Initiales}}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource AccentEnfonce}" />
+                        </Border>
+                        <Button DockPanel.Dock="Right" Command="{Binding DeconnecterCommand}" Style="{StaticResource BoutonDiscret}" Margin="0"
+                                ToolTip="Se déconnecter" AutomationProperties.Name="Se déconnecter" Foreground="{StaticResource TexteSecondaire}">
+                            <TextBlock Text="&#xE7E8;" Style="{StaticResource Icone}" Foreground="{StaticResource TexteSecondaire}" />
+                        </Button>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Utilisateur}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding LibelleProfil}" Style="{StaticResource Etiquette}" Margin="0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel>
+                    <TextBlock Text="Travail" Style="{StaticResource Etiquette}" Margin="12,0,0,8" />
+                    <Button Content="Exercices et EPN" local:Ui.Glyphe="&#xE80F;" Command="{Binding AllerAccueilCommand}" Style="{StaticResource EntreeNavigation}"
+                            local:Ui.Actif="{Binding Rubrique, Converter={StaticResource EgalA}, ConverterParameter=Accueil}" />
+                    <Button Content="{Binding EpnOuvert}" local:Ui.Glyphe="&#xE8A5;" Style="{StaticResource EntreeNavigation}" local:Ui.Actif="True" Cursor="Arrow" Focusable="False"
+                            Visibility="{Binding EpnOuvert, Converter={StaticResource NonNul}}" ToolTip="EPN ouvert" Margin="16,0,0,4" />
+                    <StackPanel Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Chef d'équipe" Style="{StaticResource Etiquette}" Margin="12,20,0,8" />
+                        <Button Content="Comptes et affectations" local:Ui.Glyphe="&#xE716;" Command="{Binding OuvrirComptesCommand}" Style="{StaticResource EntreeNavigation}"
+                                local:Ui.Actif="{Binding Rubrique, Converter={StaticResource EgalA}, ConverterParameter=Comptes}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
         </Border>
-        <ContentControl Content="{Binding Courant}" Margin="16" Focusable="False" />
+        <ContentControl Content="{Binding Courant}" Margin="32,24,32,24" Focusable="False" />
     </DockPanel>
 </Window>
