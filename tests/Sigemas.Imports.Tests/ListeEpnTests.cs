@@ -142,12 +142,23 @@ public class ListeEpnTests : BaseDeTest
     }
 
     [Fact]
-    public void Importer_ParUnChargeEtude_Refuse()
+    public void Importer_ParUnChargeEtude_AjouteSansAffecter_EtNeCorrigeQueSesEpn()
     {
         int c;
-        using (var db = NouveauContexte()) c = new ServiceExercice(db).Ouvrir(2027).Id;
-        using var aya = NouveauContexte("aya");
-        Assert.Throws<AccesRefuse>(() => new ServiceImports(aya).ImporterListeEpn(c, "recap.xlsx", Recap()));
+        using (var db = NouveauContexte())
+        {
+            c = new ServiceExercice(db).Ouvrir(2027).Id;
+            AjouterEpn(db, c); // INPHB, pris en charge par aya
+            AjouterEpn(db, c, "CEPICI"); // pas à aya
+        }
+        using (var aya = NouveauContexte("aya"))
+        {
+            Assert.Equal((2, 1, 1), new ServiceImports(aya).ImporterListeEpn(c, "referentiel.xlsx", Referentiel()));
+            Assert.Equal(["INPHB"], new ServiceReferentiels(aya).EpnAccessibles(c).Select(e => e.Code));
+        }
+        using var db2 = NouveauContexte();
+        Assert.Equal("Institut CEPICI", db2.Epns.Single(e => e.Code == "CEPICI").Nom);
+        Assert.Equal("26064", db2.Epns.Single(e => e.Code == "INPHB").CodeSigobe);
     }
 
     [Fact]

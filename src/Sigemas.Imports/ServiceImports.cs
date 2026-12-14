@@ -257,7 +257,9 @@ public sealed class ServiceImports(SigemasContext db)
     /// </summary>
     public (int Ajoutes, int Corriges, int Existants) ImporterListeEpn(int exerciceId, string nomFichier, byte[] contenu)
     {
-        Droits.ExigerChefEquipe(db);
+        // Chef d'équipe, ou chargé d'étude sur son poste (ABDEL, 14/12) : les EPN repris ne lui sont pas affectés,
+        // il prend ensuite en charge les siens ; il ne corrige que ceux qu'il a déjà en charge.
+        var session = Droits.Exiger(db);
         if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
         var liste = LecteurListeEpn.Lire(contenu);
         var referentiels = new ServiceReferentiels(db);
@@ -275,10 +277,10 @@ public sealed class ServiceImports(SigemasContext db)
                 epn = existants.FirstOrDefault(x => string.Equals(x.Sigle, e.Sigle, StringComparison.OrdinalIgnoreCase));
             if (epn is null)
             {
-                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA, codeSigobe: e.CodeSigobe);
+                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA, null, e.CodeSigobe, prendreEnCharge: false);
                 ajoutes++;
             }
-            else if (e.Referentiel && (epn.Nom != e.Nom || epn.Sigle != e.Sigle || epn.CodeSigobe != e.CodeSigobe || sections[epn.SectionId].Code != e.CodeSection))
+            else if (e.Referentiel && session.PeutSaisir(epn.Code) && (epn.Nom != e.Nom || epn.Sigle != e.Sigle || epn.CodeSigobe != e.CodeSigobe || sections[epn.SectionId].Code != e.CodeSection))
             {
                 referentiels.ModifierEpn(epn.Id, e.CodeSection, e.LibelleSection.Length > 0 ? e.LibelleSection : sections[epn.SectionId].Libelle,
                     epn.Code, e.Sigle, e.Nom, epn.Type, epn.ChargeEtude, e.CodeSigobe);
