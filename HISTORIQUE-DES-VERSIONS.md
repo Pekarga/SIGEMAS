@@ -1,0 +1,24 @@
+# Historique des versions de SIGEMAS
+
+Chaque version a son numéro (affiché dans l'application et dans l'installateur) et la liste de ce qui a changé.
+Le téléchargement de chaque version reste disponible sur la page des versions du dépôt.
+
+## Version 1.1.0 (14/12/2026)
+
+- Installateur Windows `SIGEMAS-Installation-1.1.0.exe` : installation sans droits d'administrateur, raccourcis dans le menu Démarrer et sur le Bureau, désinstallation depuis « Applications installées » de Windows.
+- Les mises à jour s'installent par-dessus la version précédente : la base de données du poste et les comptes sont conservés.
+- Le numéro de version est affiché à l'écran de connexion et en bas de la barre latérale.
+- Historique des versions (ce fichier), repris dans les notes de chaque téléchargement.
+
+## Version 1.0.0 (14/12/2026)
+
+Première version complète, livrée en programme à décompresser.
+
+- Deux profils : chargé d'étude (calcule la masse salariale de ses EPN) et chef d'équipe (comptes, validation, consolidation, cadrage, clôture).
+- Référentiel des EPN : reprise de la liste des 143 EPN et du référentiel SIGOBE (code SIGOBE gardé à part), ajout et modification par l'utilisateur, prise en charge des EPN par le chargé d'étude.
+- Saisie des agents, des entrées (recrutements, glissements catégoriels, avancements, contractuels avec charges CNPS) et des sorties (retraites et décès de l'année N, autres sorties), pièces justificatives et validation.
+- Imports : budget et exécution SIGOBE (Excel et PDF, partie personnel, engagements visés CF), recettes recouvrées et prime d'intéressement, données de la Solde, grilles indiciaires, projet de masse salariale de l'EPN (Excel, PDF ou Word).
+- Fiche EPN : projet N+1 par compte, projet de l'EPN et écart, estimation au 31/12 selon le mois de référence, contrôles internes et alertes à justifier ; exports Excel et PDF, courrier Word des mesures nouvelles.
+- Consolidation : paquets d'échange avec empreinte SHA-256, récapitulatif et synthèse par ministère en Excel et PDF, cadrage.
+- Clôture de l'exercice et comparaison des exercices (par EPN, ministère et compte, avec le pont de l'écart).
+- Journal des actions chaîné et non effaçable.

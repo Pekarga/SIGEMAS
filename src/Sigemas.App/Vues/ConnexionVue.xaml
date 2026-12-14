@@ -1,4 +1,5 @@
 <UserControl x:Class="Sigemas.App.Vues.ConnexionVue"
+             xmlns:pres="clr-namespace:Sigemas.Presentation;assembly=Sigemas.Presentation"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
@@ -8,7 +9,8 @@
             BorderBrush="{StaticResource Separateur}" BorderThickness="1" CornerRadius="16" Padding="32">
     <StackPanel>
         <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="26" Margin="0" />
-        <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,4,0,24" />
+        <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,4,0,0" />
+        <TextBlock Text="{x:Static pres:VersionApplication.Texte}" Style="{StaticResource Etiquette}" Margin="0,2,0,24" />
         <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." Style="{StaticResource Discret}" Margin="0,0,0,16"
                    Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
         <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}" />

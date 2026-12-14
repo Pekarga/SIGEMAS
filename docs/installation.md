@@ -1,0 +1,38 @@
+# Installer SIGEMAS sur un poste Windows
+
+## Pour l'utilisateur
+
+1. Télécharger l'installateur de la dernière version :
+   https://github.com/Pekarga/SIGEMAS/releases/download/derniere-version/SIGEMAS-Installation.exe
+2. Le lancer et suivre les écrans (en français). Aucun droit d'administrateur n'est demandé :
+   SIGEMAS s'installe pour l'utilisateur de la session, dans `%LOCALAPPDATA%\Programs\SIGEMAS`.
+3. SIGEMAS apparaît dans le menu Démarrer et, si la case est cochée, sur le Bureau.
+
+Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » car l'installateur n'est pas signé :
+cliquer sur « Informations complémentaires » puis « Exécuter quand même ».
+
+## Mettre à jour
+
+Lancer l'installateur de la nouvelle version : il remplace l'ancienne. La base de données du poste
+(`%LOCALAPPDATA%\SIGEMAS\sigemas.db`), les comptes et les saisies sont conservés.
+Le numéro de version est affiché à l'écran de connexion et en bas de la barre latérale ;
+ce qui change à chaque version est décrit dans `HISTORIQUE-DES-VERSIONS.md` et dans les notes de chaque version
+(https://github.com/Pekarga/SIGEMAS/releases).
+
+## Désinstaller
+
+Paramètres Windows > Applications > Applications installées > SIGEMAS > Désinstaller.
+La désinstallation laisse la base du poste (`%LOCALAPPDATA%\SIGEMAS`) : la supprimer à la main seulement si
+les données ne servent plus.
+
+## Pour le service informatique
+
+Installation silencieuse : `SIGEMAS-Installation-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`
+Désinstallation silencieuse : `"%LOCALAPPDATA%\Programs\SIGEMAS\unins000.exe" /VERYSILENT`
+
+## Publier une nouvelle version (développeurs)
+
+1. Relever `<Version>` dans `Directory.Build.props`.
+2. Ajouter en tête de `HISTORIQUE-DES-VERSIONS.md` une section `## Version X.Y.Z (date)` (un test le vérifie).
+3. À la fusion dans main, la CI construit l'installateur, l'essaie (installation, mise à jour, désinstallation),
+   publie la release `vX.Y.Z` et met à jour `derniere-version`.
