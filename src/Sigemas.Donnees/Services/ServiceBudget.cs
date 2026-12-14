@@ -36,6 +36,30 @@ public sealed class ServiceBudget(SigemasContext db)
         db.SaveChanges();
     }
 
+    /// <summary>
+    /// ABDEL (14/12) : partir du projet proposé par l'EPN. Sur chaque compte où l'EPN a une demande, l'ajustement devient
+    /// Demande − Projection, de sorte que le projet retenu égale la demande ; le chargé d'étude de l'EPN y a droit.
+    /// Renvoie le nombre de comptes repris. Refusé sur une fiche validée (garde de la base).
+    /// </summary>
+    public int ReprendreProjetEpn(int exerciceId, int epnId)
+    {
+        Droits.ExigerSaisie(db, epnId);
+        var fiche = new ServiceFiche(db).Calculer(exerciceId, epnId).Fiche;
+        var lignes = db.LignesBudget.Where(l => l.ExerciceId == exerciceId && l.EpnId == epnId && l.Demande != 0m).ToList();
+        if (lignes.Count == 0) throw new ErreurMetier("L'EPN n'a pas de projet : importez-le ou saisissez la demande de l'EPN compte par compte.");
+        foreach (var l in lignes)
+        {
+            var projection = fiche.Lignes.Single(x => x.Compte.Cle == l.Cle).Projection;
+            l.Ajustement = Franc(l.Demande - projection);
+            l.Observation = "Repris du projet de l'EPN";
+        }
+        db.SaveChanges();
+        var code = db.Epns.Where(e => e.Id == epnId).Select(e => e.Code).Single();
+        new ServiceJournal(db).Ecrire(ActionJournal.Modification, nameof(LigneBudgetSaisie), epnId.ToString(System.Globalization.CultureInfo.InvariantCulture), code,
+            $"Projet de l'EPN repris sur {lignes.Count} compte(s)");
+        return lignes.Count;
+    }
+
     /// <summary>Remplace l'historique d'exécution : années N−5 à N−1 de l'exercice en cours (2021 à 2025 pour le projet 2027).</summary>
     public void EnregistrerHistorique(int exerciceId, int epnId, IReadOnlyList<(int Annee, decimal BudgetFinal, decimal Execution)> annees)
     {

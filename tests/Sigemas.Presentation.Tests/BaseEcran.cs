@@ -15,7 +15,8 @@ public sealed class DialoguesTest : IDialogues
     public string? Fichier { get; set; }
     public bool Reponse { get; set; } = true;
     public Queue<string?> Textes { get; } = new();
-    public string? ChoisirFichier(string filtre) => Fichier;
+    public string? DernierFiltre { get; private set; }
+    public string? ChoisirFichier(string filtre) { DernierFiltre = filtre; return Fichier; }
     /// <summary>Choix multiple : la liste préparée, sinon le fichier seul.</summary>
     public List<string>? Fichiers { get; set; }
     public IReadOnlyList<string> ChoisirFichiers(string filtre) => Fichiers ?? (Fichier is null ? [] : [Fichier]);

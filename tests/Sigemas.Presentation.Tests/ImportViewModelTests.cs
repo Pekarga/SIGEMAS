@@ -100,6 +100,41 @@ public class ImportViewModelTests : BaseEcran
     }
 
     [Fact]
+    public void ProjetEpn_Propose_EtAccepteWord()
+    {
+        var vm = Vm();
+        Assert.Contains(vm.Types, t => t.Key == TypeImport.ProjetEpn && t.Value == "Projet de masse salariale de l'EPN (Excel, PDF ou Word)");
+        vm.Type = TypeImport.ProjetEpn;
+        Assert.Equal(["Projet de l'EPN (N+1)"], vm.Colonnes.Select(c => c.Libelle));
+        vm.ChoisirFichierCommand.Execute(null);
+        Assert.Contains("*.docx", Dialogues.DernierFiltre);
+    }
+
+    [Fact]
+    public void ProjetEpn_Integrer_RemplitLaDemande()
+    {
+        using var wb = new XLWorkbook();
+        var f = wb.AddWorksheet("PROJET 2027");
+        f.Cell("C7").Value = "Budget actuel 2026";
+        f.Cell("D7").Value = "Projet 2027";
+        f.Cell("A13").Value = "661100";
+        f.Cell("C13").Value = 900;
+        f.Cell("D13").Value = 1_500;
+        var chemin = Path.Combine(Path.GetTempPath(), $"projet-{Guid.NewGuid():N}.xlsx");
+        wb.SaveAs(chemin);
+        var vm = Vm();
+        vm.Type = TypeImport.ProjetEpn;
+        Dialogues.Fichier = chemin;
+        vm.ChoisirFichierCommand.Execute(null);
+        Assert.Equal(4, vm.Colonnes[0].Colonne?.Numero);
+        vm.IntegrerCommand.Execute(null);
+        Assert.Null(vm.Erreur);
+        using var db = Fabrique("admin").Ouvrir();
+        var l = db.LignesBudget.AsNoTracking().Single(l => l.EpnId == Inphb && l.Code == "661100");
+        Assert.Equal((1_500m, 0m), (l.Demande, l.Actuel));
+    }
+
+    [Fact]
     public void AccueilAdmin_ImporterGrille()
     {
         using var wb = new XLWorkbook();

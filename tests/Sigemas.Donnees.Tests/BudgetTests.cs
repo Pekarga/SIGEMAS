@@ -24,6 +24,35 @@ public class BudgetTests : BaseDeTest
     }
 
     [Fact]
+    public void ReprendreProjetEpn_LeProjetRetenuEgaleLaDemande()
+    {
+        var (c, e) = Preparer();
+        var res = CleCompte.Permanent("663300");
+        using (var db = NouveauContexte())
+        {
+            new ServiceBudget(db).EnregistrerLigne(c, e, Cat, 0m, 1_000_000m, 0m, 1_300_000m, 0m, null);
+            new ServiceBudget(db).EnregistrerLigne(c, e, res, 0m, 200_000m, 0m, 0m, 0m, null); // pas de demande : inchangé
+        }
+        using (var db = NouveauContexte("aya")) Assert.Equal(1, new ServiceBudget(db).ReprendreProjetEpn(c, e));
+        using var db2 = NouveauContexte();
+        var f = new ServiceFiche(db2).Calculer(c, e).Fiche;
+        var l = f.Lignes.Single(x => x.Compte.Cle == Cat);
+        Assert.Equal((300_000m, 1_300_000m, 0m, "Repris du projet de l'EPN"), (l.Ajustement, l.Projet, l.Ecart, l.Observation));
+        Assert.Equal((0m, 200_000m), f.Lignes.Single(x => x.Compte.Cle == res) is var r ? (r.Ajustement, r.Projet) : default);
+        Assert.Contains(db2.Journal.ToList(), j => j.NouvelleValeur == "Projet de l'EPN repris sur 1 compte(s)");
+    }
+
+    [Fact]
+    public void ReprendreProjetEpn_EpnNonAffecte_Refuse()
+    {
+        var (c, _) = Preparer();
+        int autre;
+        using (var db = NouveauContexte()) autre = AjouterEpn(db, c, "ENSEA").Epn.Id;
+        using var aya = NouveauContexte("aya");
+        Assert.Throws<AccesRefuse>(() => new ServiceBudget(aya).ReprendreProjetEpn(c, autre));
+    }
+
+    [Fact]
     public void EnregistrerLigne_PuisFiche_ColonnesRemplies()
     {
         var (c, e) = Preparer();

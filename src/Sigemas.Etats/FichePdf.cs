@@ -73,12 +73,12 @@ public static class FichePdf
         var t = s.AddTable();
         t.Borders.Width = 0.4;
         t.Borders.Color = Colors.Gray;
-        double[] largeurs = [1.3, 5.3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3.1];
+        double[] largeurs = [1.3, 4.4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
         foreach (var l in largeurs) t.AddColumn(Unit.FromCentimeter(l));
 
         string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", etat.EnTete.LibelleExecution, "Sorties", "Entrées",
-            "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Observations"];
-        string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j )"];
+            "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Écart projet − demande", "Observations"];
+        string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j ) = h - i", "( k )"];
         foreach (var textes in new[] { titres, lettres })
         {
             var r = t.AddRow();
@@ -106,13 +106,13 @@ public static class FichePdf
                 r.Format.Font.Bold = true;
                 r.Shading.Color = l.Genre == GenreLigne.SousTotal ? GrisClair : Gris;
             }
-            decimal[] montants = [l.Vote, l.Actuel, l.Execution, l.Sorties, l.Entrees, l.Projection, l.Ajustement, l.Projet, l.Demande];
+            decimal[] montants = [l.Vote, l.Actuel, l.Execution, l.Sorties, l.Entrees, l.Projection, l.Ajustement, l.Projet, l.Demande, l.Projet - l.Demande];
             for (var i = 0; i < montants.Length; i++)
             {
                 var p = r.Cells[2 + i].AddParagraph(Montant(montants[i]));
                 p.Format.Alignment = ParagraphAlignment.Right;
             }
-            if (l.Observation is not null) r.Cells[11].AddParagraph(l.Observation);
+            if (l.Observation is not null) r.Cells[12].AddParagraph(l.Observation);
         }
     }
 

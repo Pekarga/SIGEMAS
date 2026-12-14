@@ -47,7 +47,10 @@
                             <Run Text="Actuel N" /> <Run Text="{Binding Total.Actuel, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
                         </TextBlock>
                         <TextBlock Style="{StaticResource Discret}" Typography.NumeralAlignment="Tabular">
-                            <Run Text="Demande de l'EPN" /> <Run Text="{Binding Total.Demande, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
+                            <Run Text="Projet de l'EPN" /> <Run Text="{Binding Total.Demande, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource Discret}" Typography.NumeralAlignment="Tabular">
+                            <Run Text="Écart projet − EPN" /> <Run Text="{Binding Total.Ecart, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
                         </TextBlock>
                     </StackPanel>
                     <c:PontProjection Grid.Column="1" Total="{Binding Total}" Height="136" Margin="16,0,0,0"
@@ -73,8 +76,9 @@
                     <DataGridTextColumn Header="Projection (f)" Binding="{Binding Projection, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
                     <DataGridTextColumn Header="Ajust. (g)" Binding="{Binding Ajustement, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
                     <DataGridTextColumn Header="Projet N+1 (h)" Binding="{Binding Projet, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontantFort}" />
-                    <DataGridTextColumn Header="Demande (i)" Binding="{Binding Demande, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
-                    <DataGridTextColumn Header="Observations (j)" Binding="{Binding Observation}" />
+                    <DataGridTextColumn Header="Projet de l'EPN (i)" Binding="{Binding Demande, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Écart (h − i)" Binding="{Binding Ecart, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Observations" Binding="{Binding Observation}" />
                 </DataGrid.Columns>
             </DataGrid>
             <Border Grid.Column="1" Style="{StaticResource Carte}" Margin="16,0,0,0" Padding="20,16,8,16">
@@ -88,13 +92,16 @@
                 <TextBox Text="{Binding BudgetActuel}" TextAlignment="Right" />
                 <TextBlock Text="Exécution N au mois de référence (c)" Style="{StaticResource Etiquette}" />
                 <TextBox Text="{Binding BudgetExecution}" TextAlignment="Right" />
-                <TextBlock Text="Demande de l'EPN (i)" Style="{StaticResource Etiquette}" />
+                <TextBlock Text="Projet de l'EPN (i)" Style="{StaticResource Etiquette}" />
                 <TextBox Text="{Binding BudgetDemande}" TextAlignment="Right" />
                 <TextBlock Text="Ajustement (g), chef d'équipe" Style="{StaticResource Etiquette}" />
                 <TextBox Text="{Binding BudgetAjustement}" TextAlignment="Right" IsEnabled="{Binding PeutAjuster}" />
-                <TextBlock Text="Observation (j), chef d'équipe" Style="{StaticResource Etiquette}" />
+                <TextBlock Text="Observation, chef d'équipe" Style="{StaticResource Etiquette}" />
                 <TextBox Text="{Binding BudgetObservation}" IsEnabled="{Binding PeutAjuster}" Margin="0,0,0,16" />
                 <Button Content="Enregistrer" local:Ui.Glyphe="&#xE74E;" Command="{Binding EnregistrerBudgetCommand}" HorizontalAlignment="Left" Style="{StaticResource BoutonPrincipal}" />
+                <TextBlock Text="Le projet de l'EPN s'importe par Imports (Excel, PDF ou Word) ou se saisit compte par compte." Style="{StaticResource Discret}" TextWrapping="Wrap" Margin="0,20,0,8" />
+                <Button Content="Partir du projet de l'EPN…" local:Ui.Glyphe="&#xE8C8;" Command="{Binding PartirDuProjetEpnCommand}" HorizontalAlignment="Left"
+                        ToolTip="Le projet retenu reprend la demande de l'EPN sur chaque compte demandé ; corrigez ensuite compte par compte" />
             </StackPanel>
             </ScrollViewer>
             </Border>

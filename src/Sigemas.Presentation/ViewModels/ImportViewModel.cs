@@ -67,6 +67,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     {
         TypeImport.Budget => "Budget voté, actuel et exécution (SIGOBE)",
         TypeImport.Recettes => "Recettes recouvrées (SIGOBE) : prime d'intéressement",
+        TypeImport.ProjetEpn => "Projet de masse salariale de l'EPN (Excel, PDF ou Word)",
         _ => "Données de la Solde",
     };
 
@@ -157,7 +158,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private void ChoisirFichier() => Executer(() =>
     {
         Information = null;
-        var chemin = _dialogues.ChoisirFichier("Classeur Excel ou PDF (*.xlsx;*.pdf)|*.xlsx;*.xlsm;*.pdf");
+        var chemin = _dialogues.ChoisirFichier("Classeur Excel, PDF ou Word (*.xlsx;*.pdf;*.docx)|*.xlsx;*.xlsm;*.pdf;*.docx");
         if (chemin is null) return;
         try
         {
