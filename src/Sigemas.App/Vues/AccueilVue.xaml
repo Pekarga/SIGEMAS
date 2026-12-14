@@ -6,169 +6,281 @@
         <BooleanToVisibilityConverter x:Key="Visible" />
         <local:NonNulVersVisibilite x:Key="NonNul" />
         <local:Inverse x:Key="Inverse" />
+        <Style x:Key="ChampCadrage" TargetType="StackPanel">
+            <Setter Property="Width" Value="168" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
     </UserControl.Resources>
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <TextBlock Text="Choisir l'exercice et l'EPN" Style="{StaticResource Titre}" />
-            <TextBlock VerticalAlignment="Top" Margin="0,4,0,0" Foreground="Gray"><Run Text="{Binding Utilisateur, Mode=OneWay, StringFormat='  · connecté : {0}'}" /><Run Text="{Binding LibelleProfil, Mode=OneWay, StringFormat=' ({0})'}" /></TextBlock>
-        </StackPanel>
+        <!-- En-tête : l'exercice choisi, son statut et le nombre d'EPN -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Titre}" Margin="0,0,12,0">
+                        <Run Text="Exercice" /> <Run Text="{Binding ExerciceChoisi.ExerciceN1, Mode=OneWay}" />
+                    </TextBlock>
+                    <ContentControl Content="{Binding ExerciceChoisi.Statut}" Style="{StaticResource Cachet}"
+                                    Visibility="{Binding ExerciceChoisi, Converter={StaticResource NonNul}}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Discret}" Margin="0,4,0,0">
+                    <Run Text="{Binding Epns.Count, Mode=OneWay}" /> EPN dans votre périmètre · double-cliquez sur un EPN pour ouvrir ses agents, mouvements et fiche
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
-        <GroupBox DockPanel.Dock="Bottom" Header="Synthèses de l'exercice" Margin="0,8,0,0" DataContext="{Binding Syntheses}"
-                  Visibility="{Binding Converter={StaticResource NonNul}}">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Section : " VerticalAlignment="Center" />
-                    <ComboBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SectionChoisie}" DisplayMemberPath="Libelle" Width="380" />
-                    <Button Content="Récapitulatif / synthèse en Excel…" Command="{Binding ExporterExcelCommand}" Margin="8,0,0,0" />
-                    <Button Content="… en PDF…" Command="{Binding ExporterPdfCommand}" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                    <TextBlock Text="Cadrage : transmis " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding CadrageTransmis}" Width="120" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
-                    <TextBlock Text=" mesures nouvelles " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding MesuresNouvelles}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
-                    <TextBlock Text=" transferts de solde " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding TransfertsSolde}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
-                    <TextBlock Text=" additionnelles " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding MesuresAdditionnelles}" Width="100" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
-                    <TextBlock Text=" sorties de carrière " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding SortiesCarriere}" Width="110" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
-                    <TextBlock Text="{Binding NouveauCadrage, StringFormat='  nouveau cadrage : {0}'}" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    <Button Content="Enregistrer le cadrage" Command="{Binding EnregistrerCadrageCommand}" Margin="8,0,0,0"
-                            Visibility="{Binding PeutModifierCadrage, Converter={StaticResource Visible}}" />
-                </StackPanel>
-                <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-                <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
-            </StackPanel>
-        </GroupBox>
-        <GroupBox DockPanel.Dock="Bottom" Header="Comparer les exercices" Margin="0,8,0,0" DataContext="{Binding Comparaison}"
-                  Visibility="{Binding Converter={StaticResource NonNul}}">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Exercice de référence : " VerticalAlignment="Center" />
-                    <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding ReferenceChoisie}" DisplayMemberPath="ExerciceN1" Width="90" />
-                    <TextBlock Text="  Axe : " VerticalAlignment="Center" />
-                    <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding AxeChoisi}" DisplayMemberPath="Libelle" Width="130" />
-                    <TextBlock Text="  Limiter à (code EPN ou section) : " VerticalAlignment="Center" />
-                    <TextBox Text="{Binding Filtre}" Width="90" />
-                    <Button Content="Comparer" Command="{Binding ComparerCommand}" Margin="8,0,0,0" />
-                    <Button Content="Comparaison en Excel…" Command="{Binding ExporterExcelCommand}" />
-                    <Button Content="… en PDF…" Command="{Binding ExporterPdfCommand}" />
-                </StackPanel>
-                <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" Margin="0,6,0,0" />
-                <DataGrid ItemsSource="{Binding Lignes}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180" HeadersVisibility="Column">
-                    <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Depasse}" Value="True">
-                                    <Setter Property="Background" Value="#FCE4D6" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.RowStyle>
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Clé" Binding="{Binding Cle}" Width="140" />
-                        <DataGridTextColumn Header="Libellé" Binding="{Binding Libelle}" Width="*" />
-                        <DataGridTextColumn Header="Projet de référence" Binding="{Binding ProjetA}" Width="140" />
-                        <DataGridTextColumn Header="Projet" Binding="{Binding ProjetB}" Width="140" />
-                        <DataGridTextColumn Header="Écart" Binding="{Binding Ecart}" Width="130" />
-                        <DataGridTextColumn Header="Écart %" Binding="{Binding Pourcentage}" Width="80" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                <TextBlock Text="{Binding Total}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
-                <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
-            </StackPanel>
-        </GroupBox>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Information}" Style="{StaticResource Succes}" Margin="0,8,0,0" />
+
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="240" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
-            <DockPanel Margin="0,0,16,0">
-                <TextBlock DockPanel.Dock="Top" Text="Exercice" FontWeight="SemiBold" />
-                <Button DockPanel.Dock="Bottom" Content="Importer des paquets d'échange…" Command="{Binding ImporterPaquetCommand}" Margin="0,8,0,0" />
-                <Button DockPanel.Dock="Bottom" Content="Importer une grille indiciaire…" Command="{Binding ImporterGrilleCommand}" Margin="0,8,0,0" />
-                <Button DockPanel.Dock="Bottom" Content="Reprendre la liste des EPN (référentiel ou récapitulatif)…" Command="{Binding ImporterListeEpnCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
-                <Button DockPanel.Dock="Bottom" Content="Comptes et affectations…" Command="{Binding OuvrirComptesCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
-                <Button DockPanel.Dock="Bottom" Content="Clôturer l'exercice…" Command="{Binding CloturerExerciceCommand}" Margin="0,8,0,0"
-                        Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
-                <GroupBox DockPanel.Dock="Bottom" Header="Paramètres de l'exercice" Margin="0,8,0,0">
-                    <StackPanel Margin="4">
-                        <TextBlock Text="Mois de l'exécution N (estimation × 12 / mois)" TextWrapping="Wrap" />
-                        <ComboBox ItemsSource="{Binding MoisReferencePossibles}" SelectedItem="{Binding MoisReference}" Margin="0,2,0,6" />
-                        <Button Content="Enregistrer les paramètres" Command="{Binding EnregistrerParametresCommand}" />
-                    </StackPanel>
-                </GroupBox>
-                <Button DockPanel.Dock="Bottom" Content="Ouvrir l'exercice suivant" Command="{Binding OuvrirExerciceCommand}" Margin="0,8,0,0" />
-                <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock>
-                                <Run Text="{Binding ExerciceN1, Mode=OneWay}" />
-                                <Run Text="{Binding Statut, Mode=OneWay, StringFormat=' ({0})'}" Foreground="Gray" />
-                            </TextBlock>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
-            <DockPanel Grid.Column="1" Margin="0,0,16,0">
-                <TextBlock DockPanel.Dock="Top" Text="EPN" FontWeight="SemiBold" />
-                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Content="Ouvrir l'EPN" Command="{Binding OuvrirEpnCommand}" />
-                    <Button Content="Modifier l'EPN" Command="{Binding ModifierEpnChoisiCommand}" Margin="8,0,0,0" />
-                    <Button Content="Supprimer l'EPN" Command="{Binding SupprimerEpnChoisiCommand}" Margin="8,0,0,0" />
+
+            <!-- Colonne de gauche : exercices, paramètres, outils -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,24,0">
+                <StackPanel>
+                    <Border Style="{StaticResource Carte}" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="Exercices" Style="{StaticResource SousTitre}" Margin="8,4,0,8" />
+                            <ListBox ItemsSource="{Binding Exercices}" SelectedItem="{Binding ExerciceChoisi}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <ContentControl DockPanel.Dock="Right" Content="{Binding Statut}" Style="{StaticResource Cachet}" />
+                                            <TextBlock Text="{Binding ExerciceN1}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <Button Content="Ouvrir l'exercice suivant" local:Ui.Glyphe="&#xE710;" Command="{Binding OuvrirExerciceCommand}"
+                                    Style="{StaticResource BoutonOutil}" Foreground="{StaticResource Accent}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Carte}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Paramètres de l'exercice" Style="{StaticResource SousTitre}" />
+                            <TextBlock Text="Mois de l'exécution N (portée sur 12 mois)" Style="{StaticResource Etiquette}" TextWrapping="Wrap" />
+                            <ComboBox ItemsSource="{Binding MoisReferencePossibles}" SelectedItem="{Binding MoisReference}" Margin="0,0,0,12" />
+                            <Button Content="Enregistrer" local:Ui.Glyphe="&#xE74E;" Command="{Binding EnregistrerParametresCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Carte}" Margin="0,16,0,0" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="Importer" Style="{StaticResource SousTitre}" Margin="8,4,0,8" />
+                            <Button Content="Paquets d'échange…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}" />
+                            <Button Content="Grille indiciaire…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterGrilleCommand}" Style="{StaticResource BoutonOutil}" />
+                            <Button Content="Liste des EPN…" local:Ui.Glyphe="&#xE8F1;" Command="{Binding ImporterListeEpnCommand}" Style="{StaticResource BoutonOutil}"
+                                    ToolTip="Depuis le référentiel des EPN ou le récapitulatif"
+                                    Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
+                            <Button Content="Clôturer l'exercice…" local:Ui.Glyphe="&#xE72E;" Command="{Binding CloturerExerciceCommand}" Style="{StaticResource BoutonOutil}"
+                                    Foreground="{StaticResource Danger}" Margin="0,8,0,0"
+                                    Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-                <DataGrid ItemsSource="{Binding Epns}" SelectedItem="{Binding EpnChoisi}" AutoGenerateColumns="False" IsReadOnly="True"
-                          SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Code" Binding="{Binding Code}" />
-                        <DataGridTextColumn Header="Code SIGOBE" Binding="{Binding CodeSigobe}" />
-                        <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" />
-                        <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
-                        <DataGridTextColumn Header="Type" Binding="{Binding Type}" />
-                        <DataGridTextColumn Header="Chargé d'étude" Binding="{Binding ChargeEtude}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
-            <StackPanel Grid.Column="2">
-                <TextBlock Text="{Binding TitreFormulaire}" FontWeight="SemiBold" />
-                <TextBlock Text="Code de la section" />
-                <TextBox Text="{Binding NouveauCodeSection}" />
-                <TextBlock Text="Libellé de la section (si nouvelle)" />
-                <TextBox Text="{Binding NouveauLibelleSection}" />
-                <TextBlock Text="Code de l'EPN" />
-                <TextBox Text="{Binding NouveauCode}" />
-                <TextBlock Text="Sigle" />
-                <TextBox Text="{Binding NouveauSigle}" />
-                <TextBlock Text="Nom" />
-                <TextBox Text="{Binding NouveauNom}" />
-                <TextBlock Text="Type" />
-                <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,2,0,0" />
-                <TextBlock Text="Chargé d'étude" />
-                <TextBox Text="{Binding NouveauChargeEtude}" Margin="0,2,0,8" />
-                <TextBlock Text="Code SIGOBE (pour reconnaître les fichiers importés)" />
-                <TextBox Text="{Binding NouveauCodeSigobe}" Margin="0,2,0,8" />
-                <Button Content="Ajouter" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding EnModification}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <StackPanel Orientation="Horizontal" Visibility="{Binding EnModification, Converter={StaticResource Visible}}">
-                    <Button Content="Enregistrer les modifications" Command="{Binding EnregistrerModificationsCommand}" />
-                    <Button Content="Annuler" Command="{Binding AnnulerModificationCommand}" Margin="8,0,0,0" />
-                </StackPanel>
-            </StackPanel>
+            </ScrollViewer>
+
+            <!-- Zone principale -->
+            <TabControl Grid.Column="1">
+                <TabItem Header="EPN" local:Ui.Glyphe="&#xE8F1;">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="300" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,24,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Modifier" local:Ui.Glyphe="&#xE70F;" Command="{Binding ModifierEpnChoisiCommand}" />
+                                    <Button Content="Supprimer" local:Ui.Glyphe="&#xE74D;" Command="{Binding SupprimerEpnChoisiCommand}" Style="{StaticResource BoutonDanger}" />
+                                    <Button Content="Ouvrir l'EPN" local:Ui.Glyphe="&#xE8A7;" Command="{Binding OuvrirEpnCommand}" Style="{StaticResource BoutonPrincipal}" Margin="0" />
+                                </StackPanel>
+                                <Grid Width="320" HorizontalAlignment="Left">
+                                    <TextBox x:Name="Recherche" TextChanged="RechercheChange" Padding="32,5,8,5" Margin="0"
+                                             AutomationProperties.Name="Rechercher un EPN" ToolTip="Code, sigle ou nom" />
+                                    <TextBlock Text="&#xE721;" Style="{StaticResource Icone}" FontSize="14" Margin="11,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False" />
+                                    <TextBlock Text="Rechercher un EPN" Foreground="{StaticResource TexteDiscret}" Margin="33,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                               x:Name="IndiceRecherche" />
+                                </Grid>
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding Epns}" SelectedItem="{Binding EpnChoisi}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      SelectionMode="Single" MouseDoubleClick="OuvrirParDoubleClic">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" ElementStyle="{StaticResource CelluleCode}" />
+                                    <DataGridTextColumn Header="Sigle" Binding="{Binding Sigle}" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="Nom" Binding="{Binding Nom}" Width="*" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" ElementStyle="{StaticResource CelluleCode}" />
+                                    <DataGridTextColumn Header="Chargé d'étude" Binding="{Binding ChargeEtude}" />
+                                    <DataGridTextColumn Header="Code SIGOBE" Binding="{Binding CodeSigobe}" ElementStyle="{StaticResource CelluleCode}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+
+                        <!-- Ajouter ou modifier un EPN -->
+                        <Border Grid.Column="1" Style="{StaticResource Carte}" VerticalAlignment="Top">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TitreFormulaire}" Style="{StaticResource SousTitre}" Margin="0,0,0,16" />
+                                    <TextBlock Text="Code de la section" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding NouveauCodeSection}" />
+                                    <TextBlock Text="Libellé de la section (si nouvelle)" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding NouveauLibelleSection}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Code de l'EPN" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding NouveauCode}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Sigle" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding NouveauSigle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding NouveauNom}" />
+                                    <TextBlock Text="Type" Style="{StaticResource Etiquette}" />
+                                    <ComboBox ItemsSource="{Binding TypesEpn}" SelectedItem="{Binding NouveauType}" Margin="0,0,0,12" />
+                                    <TextBlock Text="Chargé d'étude" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding NouveauChargeEtude}" />
+                                    <TextBlock Text="Code SIGOBE" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding NouveauCodeSigobe}" ToolTip="Pour reconnaître les fichiers SIGOBE importés" Margin="0,0,0,16" />
+                                    <Button Content="Ajouter l'EPN" local:Ui.Glyphe="&#xE710;" Command="{Binding AjouterEpnCommand}" HorizontalAlignment="Left">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource BoutonPrincipal}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EnModification}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" Visibility="{Binding EnModification, Converter={StaticResource Visible}}">
+                                        <Button Content="Enregistrer" local:Ui.Glyphe="&#xE74E;" Command="{Binding EnregistrerModificationsCommand}" Style="{StaticResource BoutonPrincipal}" />
+                                        <Button Content="Annuler" Command="{Binding AnnulerModificationCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Synthèses et cadrage" local:Ui.Glyphe="&#xE9F9;" Visibility="{Binding Syntheses, Converter={StaticResource NonNul}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding Syntheses}">
+                        <StackPanel MaxWidth="1040" HorizontalAlignment="Left">
+                            <Border Style="{StaticResource Carte}">
+                                <StackPanel>
+                                    <TextBlock Text="Récapitulatif et synthèse par ministère" Style="{StaticResource SousTitre}" />
+                                    <TextBlock Text="Toutes les sections, ou une seule section ministérielle" Style="{StaticResource Discret}" Margin="0,0,0,12" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SectionChoisie}" DisplayMemberPath="Libelle" Width="420" Margin="0,0,12,0" />
+                                        <Button Content="Exporter en Excel…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterExcelCommand}" Style="{StaticResource BoutonPrincipal}" />
+                                        <Button Content="Exporter en PDF…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterPdfCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Carte}" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                            <TextBlock Text="Nouveau cadrage" Style="{StaticResource Etiquette}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding NouveauCadrage}" Style="{StaticResource GrandChiffre}" Foreground="{StaticResource Accent}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="Cadrage de l'exercice" Style="{StaticResource SousTitre}" />
+                                            <TextBlock Text="Montants en FCFA ; modifiables par le chef d'équipe" Style="{StaticResource Discret}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <WrapPanel>
+                                        <StackPanel Style="{StaticResource ChampCadrage}">
+                                            <TextBlock Text="Cadrage transmis" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding CadrageTransmis}" TextAlignment="Right" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                                        </StackPanel>
+                                        <StackPanel Style="{StaticResource ChampCadrage}">
+                                            <TextBlock Text="Mesures nouvelles" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding MesuresNouvelles}" TextAlignment="Right" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                                        </StackPanel>
+                                        <StackPanel Style="{StaticResource ChampCadrage}">
+                                            <TextBlock Text="Transferts de solde" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding TransfertsSolde}" TextAlignment="Right" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                                        </StackPanel>
+                                        <StackPanel Style="{StaticResource ChampCadrage}">
+                                            <TextBlock Text="Mesures additionnelles" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding MesuresAdditionnelles}" TextAlignment="Right" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                                        </StackPanel>
+                                        <StackPanel Style="{StaticResource ChampCadrage}">
+                                            <TextBlock Text="Sorties de carrière" Style="{StaticResource Etiquette}" />
+                                            <TextBox Text="{Binding SortiesCarriere}" TextAlignment="Right" IsReadOnly="{Binding PeutModifierCadrage, Converter={StaticResource Inverse}}" />
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <Button Content="Enregistrer le cadrage" local:Ui.Glyphe="&#xE74E;" Command="{Binding EnregistrerCadrageCommand}" Style="{StaticResource BoutonPrincipal}"
+                                            HorizontalAlignment="Left" Visibility="{Binding PeutModifierCadrage, Converter={StaticResource Visible}}" />
+                                    <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+                                    <TextBlock Text="{Binding Information}" Style="{StaticResource Succes}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Comparer les exercices" local:Ui.Glyphe="&#xE8AB;" Visibility="{Binding Comparaison, Converter={StaticResource NonNul}}">
+                    <DockPanel DataContext="{Binding Comparaison}">
+                        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Margin="0,0,0,16">
+                            <WrapPanel>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Exercice de référence" Style="{StaticResource Etiquette}" />
+                                    <ComboBox ItemsSource="{Binding References}" SelectedItem="{Binding ReferenceChoisie}" DisplayMemberPath="ExerciceN1" Width="120" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Comparer par" Style="{StaticResource Etiquette}" />
+                                    <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding AxeChoisi}" DisplayMemberPath="Libelle" Width="160" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Limiter à (code EPN ou section)" Style="{StaticResource Etiquette}" />
+                                    <TextBox Text="{Binding Filtre}" Width="200" Margin="0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <Button Content="Comparer" local:Ui.Glyphe="&#xE8AB;" Command="{Binding ComparerCommand}" Style="{StaticResource BoutonPrincipal}" />
+                                    <Button Content="Excel…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterExcelCommand}" />
+                                    <Button Content="PDF…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterPdfCommand}" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </Border>
+                        <StackPanel DockPanel.Dock="Bottom">
+                            <TextBlock Text="{Binding Total}" FontWeight="SemiBold" Margin="0,12,0,0" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
+                            <TextBlock Text="{Binding Information}" Style="{StaticResource Succes}" />
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Titre}" Style="{StaticResource SousTitre}" />
+                        <DataGrid ItemsSource="{Binding Lignes}" AutoGenerateColumns="False" IsReadOnly="True">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="Background" Value="{StaticResource Surface}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Depasse}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource FondAlerte}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Clé" Binding="{Binding Cle}" Width="140" ElementStyle="{StaticResource CelluleCode}" />
+                                <DataGridTextColumn Header="Libellé" Binding="{Binding Libelle}" Width="*" />
+                                <DataGridTextColumn Header="Projet de référence" Binding="{Binding ProjetA}" ElementStyle="{StaticResource CelluleMontant}" Width="150" />
+                                <DataGridTextColumn Header="Projet" Binding="{Binding ProjetB}" ElementStyle="{StaticResource CelluleMontantFort}" Width="150" />
+                                <DataGridTextColumn Header="Écart" Binding="{Binding Ecart}" ElementStyle="{StaticResource CelluleMontant}" Width="140" />
+                                <DataGridTextColumn Header="Écart %" Binding="{Binding Pourcentage}" ElementStyle="{StaticResource CelluleMontant}" Width="90" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
         </Grid>
     </DockPanel>
 </UserControl>

@@ -4,28 +4,32 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
     </UserControl.Resources>
-    <StackPanel Width="360" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="26" />
-        <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." TextWrapping="Wrap" Margin="0,0,0,8"
+    <Border Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource Surface}"
+            BorderBrush="{StaticResource Separateur}" BorderThickness="1" CornerRadius="16" Padding="32">
+    <StackPanel>
+        <TextBlock Text="SIGEMAS" Style="{StaticResource Titre}" FontSize="26" Margin="0" />
+        <TextBlock Text="Projection de la masse salariale des EPN" Style="{StaticResource Discret}" Margin="0,4,0,24" />
+        <TextBlock Text="Premier lancement : créez votre compte. Chargé d'étude sur votre poste ; chef d'équipe sur le poste qui consolide l'équipe." Style="{StaticResource Discret}" Margin="0,0,0,16"
                    Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}" />
-        <TextBlock Text="Identifiant" />
+        <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}" />
         <TextBox Text="{Binding Identifiant, UpdateSourceTrigger=PropertyChanged}" />
         <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
-            <TextBlock Text="Nom complet" />
+            <TextBlock Text="Nom complet" Style="{StaticResource Etiquette}" />
             <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock Text="Profil" />
-            <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,2,0,6">
+            <TextBlock Text="Profil" Style="{StaticResource Etiquette}" />
+            <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,0,0,12">
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
         </StackPanel>
-        <TextBlock Text="Mot de passe" />
-        <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" Margin="0,2,0,6" Padding="4,2" />
+        <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}" />
+        <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" />
         <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
-            <TextBlock Text="Confirmation du mot de passe" />
-            <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" Margin="0,2,0,6" Padding="4,2" />
-            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" />
+            <TextBlock Text="Confirmation du mot de passe" Style="{StaticResource Etiquette}" />
+            <PasswordBox x:Name="Confirmation" PasswordChanged="ConfirmationChange" />
+            <Button Content="Créer mon compte" Command="{Binding CreerPremierCompteCommand}" Margin="0,8,0,0" Style="{StaticResource BoutonPrincipal}" MinHeight="40" />
         </StackPanel>
-        <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" />
+        <Button Content="Se connecter" Command="{Binding ConnecterCommand}" IsDefault="True" Margin="0,8,0,0" x:Name="BoutonConnexion" Style="{StaticResource BoutonPrincipal}" MinHeight="40" />
         <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
     </StackPanel>
+    </Border>
 </UserControl>

@@ -1,17 +1,24 @@
 <UserControl x:Class="Sigemas.App.Vues.EspaceEpnVue"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Sigemas.App"
              xmlns:v="clr-namespace:Sigemas.App.Vues">
     <DockPanel>
-        <DockPanel DockPanel.Dock="Top">
-            <Button DockPanel.Dock="Left" Content="← Changer d'EPN" Command="{Binding RetourCommand}" />
-            <TextBlock Text="{Binding Titre}" Style="{StaticResource Titre}" Margin="8,2,0,12" />
-        </DockPanel>
+        <!-- En-tête : retour, EPN et exercice -->
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <Button Content="Exercices et EPN" local:Ui.Glyphe="&#xE72B;" Command="{Binding RetourCommand}" Style="{StaticResource BoutonDiscret}"
+                    HorizontalAlignment="Left" Margin="-8,0,0,8" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Libelle}" Style="{StaticResource Titre}" Margin="0,0,12,0" />
+                <ContentControl Style="{StaticResource Cachet}" Content="{Binding ExerciceN1}" ContentStringFormat="Exercice {0}" />
+            </StackPanel>
+            <TextBlock Text="{Binding NomEpn}" Style="{StaticResource Discret}" Margin="0,4,0,0" />
+        </StackPanel>
         <TabControl SelectedIndex="{Binding Onglet}">
-            <TabItem Header="Agents"><v:AgentsVue DataContext="{Binding Agents}" Margin="8" /></TabItem>
-            <TabItem Header="Mouvements"><v:MouvementsVue DataContext="{Binding Mouvements}" Margin="8" /></TabItem>
-            <TabItem Header="Fiche et validation"><v:FicheVue DataContext="{Binding Fiche}" Margin="8" /></TabItem>
-            <TabItem Header="Imports"><v:ImportVue DataContext="{Binding Imports}" Margin="8" /></TabItem>
+            <TabItem Header="Agents" local:Ui.Glyphe="&#xE716;"><v:AgentsVue DataContext="{Binding Agents}" /></TabItem>
+            <TabItem Header="Mouvements" local:Ui.Glyphe="&#xE8AB;"><v:MouvementsVue DataContext="{Binding Mouvements}" /></TabItem>
+            <TabItem Header="Fiche et validation" local:Ui.Glyphe="&#xE8A5;"><v:FicheVue DataContext="{Binding Fiche}" /></TabItem>
+            <TabItem Header="Imports SIGOBE et Solde" local:Ui.Glyphe="&#xE8B5;"><v:ImportVue DataContext="{Binding Imports}" /></TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>

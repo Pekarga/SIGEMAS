@@ -1,72 +1,110 @@
 <UserControl x:Class="Sigemas.App.Vues.FicheVue"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Sigemas.App"
+             xmlns:c="clr-namespace:Sigemas.App.Controles">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="Visible" />
+        <local:NonNulVersVisibilite x:Key="NonNul" />
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="230" />
+            <RowDefinition Height="*" MinHeight="160" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="210" MinHeight="120" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock Text="Statut de la fiche : " FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding StatutFiche}" VerticalAlignment="Center" Margin="0,0,16,0" />
-            <Button Content="Actualiser" Command="{Binding ActualiserCommand}" />
-            <Button Content="Valider la fiche" Command="{Binding ValiderCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
-            <Button Content="Rouvrir la fiche…" Command="{Binding RouvrirCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
-            <Button Content="Exporter en Excel…" Command="{Binding ExporterExcelCommand}" Margin="24,0,0,0" />
-            <Button Content="Exporter en PDF…" Command="{Binding ExporterPdfCommand}" />
-            <Button Content="Courrier Word…" Command="{Binding ExporterCourrierCommand}" ToolTip="Courrier de mesures nouvelles au Directeur Général de l'EPN" />
-            <Button Content="Paquet d'échange…" Command="{Binding ExporterPaquetCommand}" ToolTip="Fichier à transmettre au poste qui consolide" />
-            <TextBlock Text="{Binding Total.Projet, StringFormat='Total projet N+1 : {0:N0} FCFA', ConverterCulture=fr-FR}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="16,0,0,0" />
+        <StackPanel Grid.Row="0">
+            <DockPanel Margin="0,0,0,16">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Excel…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterExcelCommand}" ToolTip="Fiche EPN au format Excel" />
+                    <Button Content="PDF…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterPdfCommand}" ToolTip="Fiche EPN au format PDF" />
+                    <Button Content="Courrier Word…" local:Ui.Glyphe="&#xE8A5;" Command="{Binding ExporterCourrierCommand}" ToolTip="Courrier de mesures nouvelles au Directeur Général de l'EPN" />
+                    <Button Content="Paquet d'échange…" local:Ui.Glyphe="&#xE898;" Command="{Binding ExporterPaquetCommand}" ToolTip="Fichier à transmettre au poste qui consolide" Margin="0,0,16,0" />
+                    <Button Content="Rouvrir…" local:Ui.Glyphe="&#xE70F;" Command="{Binding RouvrirCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
+                    <Button Content="Valider la fiche" local:Ui.Glyphe="&#xE73E;" Command="{Binding ValiderCommand}" Style="{StaticResource BoutonPrincipal}" Margin="0"
+                            Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Fiche" Style="{StaticResource Etiquette}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ContentControl Content="{Binding StatutFiche}" Style="{StaticResource Cachet}" />
+                    <Button Content="Actualiser" local:Ui.Glyphe="&#xE72C;" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonDiscret}" Margin="8,0,0,0" />
+                </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Carte}" Padding="20,16" Margin="0,0,0,16" Visibility="{Binding Total, Converter={StaticResource NonNul}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="280" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Projet N+1" Style="{StaticResource Etiquette}" />
+                        <TextBlock Style="{StaticResource GrandChiffre}" Foreground="{StaticResource Accent}"
+                                   Text="{Binding Total.Projet, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
+                        <TextBlock Text="FCFA" Style="{StaticResource Etiquette}" Margin="0,0,0,8" />
+                        <TextBlock Style="{StaticResource Discret}" Typography.NumeralAlignment="Tabular">
+                            <Run Text="Actuel N" /> <Run Text="{Binding Total.Actuel, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource Discret}" Typography.NumeralAlignment="Tabular">
+                            <Run Text="Demande de l'EPN" /> <Run Text="{Binding Total.Demande, Mode=OneWay, StringFormat={}{0:N0}, ConverterCulture=fr-FR}" />
+                        </TextBlock>
+                    </StackPanel>
+                    <c:PontProjection Grid.Column="1" Total="{Binding Total}" Height="136" Margin="16,0,0,0"
+                                      AutomationProperties.Name="Pont de la projection : actuel N, sorties, entrées, ajustements, projet N+1" />
+                </Grid>
+            </Border>
         </StackPanel>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="280" />
             </Grid.ColumnDefinitions>
             <DataGrid ItemsSource="{Binding Lignes}" SelectedItem="{Binding LigneChoisie}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Compte" Binding="{Binding Compte.Cle.Code}" />
                     <DataGridTextColumn Header="Population" Binding="{Binding Compte.Cle.Population}" />
                     <DataGridTextColumn Header="Libellé" Binding="{Binding Compte.Libelle}" Width="*" />
-                    <DataGridTextColumn Header="Voté N (a)" Binding="{Binding Vote, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Actuel N (b)" Binding="{Binding Actuel, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Exécution N (c)" Binding="{Binding Execution, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Sorties (d)" Binding="{Binding Sorties, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Entrées (e)" Binding="{Binding Entrees, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Projection (f)" Binding="{Binding Projection, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Ajust. (g)" Binding="{Binding Ajustement, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Projet N+1 (h)" Binding="{Binding Projet, StringFormat=N0, ConverterCulture=fr-FR}" />
-                    <DataGridTextColumn Header="Demande (i)" Binding="{Binding Demande, StringFormat=N0, ConverterCulture=fr-FR}" />
+                    <DataGridTextColumn Header="Voté N (a)" Binding="{Binding Vote, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Actuel N (b)" Binding="{Binding Actuel, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Exécution N (c)" Binding="{Binding Execution, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Sorties (d)" Binding="{Binding Sorties, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Entrées (e)" Binding="{Binding Entrees, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Projection (f)" Binding="{Binding Projection, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Ajust. (g)" Binding="{Binding Ajustement, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
+                    <DataGridTextColumn Header="Projet N+1 (h)" Binding="{Binding Projet, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontantFort}" />
+                    <DataGridTextColumn Header="Demande (i)" Binding="{Binding Demande, StringFormat=N0, ConverterCulture=fr-FR}" ElementStyle="{StaticResource CelluleMontant}" />
                     <DataGridTextColumn Header="Observations (j)" Binding="{Binding Observation}" />
                 </DataGrid.Columns>
             </DataGrid>
-            <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                <TextBlock Text="Budget du compte choisi" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LigneChoisie.Compte.Libelle}" TextWrapping="Wrap" Foreground="Gray" Margin="0,0,0,6" />
-                <TextBlock Text="Budget voté N (a)" />
-                <TextBox Text="{Binding BudgetVote}" />
-                <TextBlock Text="Budget actuel N (b)" />
-                <TextBox Text="{Binding BudgetActuel}" />
-                <TextBlock Text="Exécution N au mois de référence (c)" />
-                <TextBox Text="{Binding BudgetExecution}" />
-                <TextBlock Text="Demande de l'EPN (i)" />
-                <TextBox Text="{Binding BudgetDemande}" />
-                <TextBlock Text="Ajustement (g), chef d'équipe" />
-                <TextBox Text="{Binding BudgetAjustement}" IsEnabled="{Binding PeutAjuster}" />
-                <TextBlock Text="Observation (j), chef d'équipe" />
-                <TextBox Text="{Binding BudgetObservation}" IsEnabled="{Binding PeutAjuster}" Margin="0,2,0,8" />
-                <Button Content="Enregistrer le budget du compte" Command="{Binding EnregistrerBudgetCommand}" HorizontalAlignment="Left" />
+            <Border Grid.Column="1" Style="{StaticResource Carte}" Margin="16,0,0,0" Padding="20,16,8,16">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="Budget du compte choisi" Style="{StaticResource SousTitre}" Margin="0" />
+                <TextBlock Text="{Binding LigneChoisie.Compte.Libelle}" Style="{StaticResource Discret}" Margin="0,0,0,16" />
+                <TextBlock Text="Budget voté N (a)" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetVote}" TextAlignment="Right" />
+                <TextBlock Text="Budget actuel N (b)" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetActuel}" TextAlignment="Right" />
+                <TextBlock Text="Exécution N au mois de référence (c)" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetExecution}" TextAlignment="Right" />
+                <TextBlock Text="Demande de l'EPN (i)" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetDemande}" TextAlignment="Right" />
+                <TextBlock Text="Ajustement (g), chef d'équipe" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetAjustement}" TextAlignment="Right" IsEnabled="{Binding PeutAjuster}" />
+                <TextBlock Text="Observation (j), chef d'équipe" Style="{StaticResource Etiquette}" />
+                <TextBox Text="{Binding BudgetObservation}" IsEnabled="{Binding PeutAjuster}" Margin="0,0,0,16" />
+                <Button Content="Enregistrer" local:Ui.Glyphe="&#xE74E;" Command="{Binding EnregistrerBudgetCommand}" HorizontalAlignment="Left" Style="{StaticResource BoutonPrincipal}" />
             </StackPanel>
+            </ScrollViewer>
+            </Border>
         </Grid>
-        <TabControl Grid.Row="2" Margin="0,8,0,0">
-            <TabItem Header="Contrôles et alertes">
+        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="4" Background="{StaticResource Separateur}"
+                      ResizeDirection="Rows" Cursor="SizeNS" ToolTip="Glisser pour agrandir le tableau ou les alertes" />
+        <TabControl Grid.Row="3" Padding="0,12,0,0">
+            <TabItem Header="{Binding Alertes.Count}" HeaderStringFormat="Contrôles et alertes ({0})" local:Ui.Glyphe="&#xE7BA;">
                 <DockPanel>
-                    <Button DockPanel.Dock="Top" Content="Justifier l'alerte…" Command="{Binding CommenterCommand}" HorizontalAlignment="Left" Margin="0,4" />
+                    <Button DockPanel.Dock="Top" Content="Justifier l'alerte…" local:Ui.Glyphe="&#xE70F;" Command="{Binding CommenterCommand}" HorizontalAlignment="Left" Margin="0,0,0,12" />
                     <DataGrid ItemsSource="{Binding Alertes}" SelectedItem="{Binding AlerteChoisie}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Contrôle" Binding="{Binding Anomalie.Code}" />
@@ -77,14 +115,14 @@
                     </DataGrid>
                 </DockPanel>
             </TabItem>
-            <TabItem Header="Historique d'exécution et commentaires">
+            <TabItem Header="Historique d'exécution et commentaires" local:Ui.Glyphe="&#xE81C;">
                 <Grid Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="420" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <DockPanel Margin="0,0,12,0">
-                        <Button DockPanel.Dock="Bottom" Content="Enregistrer l'historique et les commentaires" Command="{Binding EnregistrerComplementsCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                        <Button DockPanel.Dock="Bottom" Content="Enregistrer l'historique et les commentaires" Command="{Binding EnregistrerComplementsCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" Style="{StaticResource BoutonPrincipal}" />
                         <DataGrid ItemsSource="{Binding Historique}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Année" Binding="{Binding Annee}" IsReadOnly="True" />
@@ -103,18 +141,18 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Historique des évènements majeurs" FontWeight="SemiBold" />
+                        <TextBlock Text="Historique des évènements majeurs" Style="{StaticResource SousTitre}" Margin="0,0,0,2" />
                         <TextBox Grid.Row="1" Text="{Binding Evenements}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
-                        <TextBlock Grid.Row="2" Text="Commentaire général" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <TextBlock Grid.Row="2" Text="Commentaire général" Style="{StaticResource SousTitre}" Margin="0,4,0,2" />
                         <TextBox Grid.Row="3" Text="{Binding Commentaire}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
-                        <TextBlock Grid.Row="4" Text="Prise en compte des observations DCB" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <TextBlock Grid.Row="4" Text="Prise en compte des observations DCB" Style="{StaticResource SousTitre}" Margin="0,4,0,2" />
                         <TextBox Grid.Row="5" Text="{Binding PriseEnCompte}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
                     </Grid>
                 </Grid>
             </TabItem>
         </TabControl>
-        <StackPanel Grid.Row="3">
-            <TextBlock Text="{Binding Information}" Foreground="DarkGreen" TextWrapping="Wrap" />
+        <StackPanel Grid.Row="4">
+            <TextBlock Text="{Binding Information}" Style="{StaticResource Succes}" />
             <TextBlock Text="{Binding Erreur}" Style="{StaticResource Erreur}" />
         </StackPanel>
     </Grid>
