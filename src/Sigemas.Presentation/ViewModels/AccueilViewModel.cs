@@ -230,18 +230,85 @@ public sealed partial class AccueilViewModel : ViewModelBase
     private void ImporterPaquet() => Executer(() =>
     {
         Information = null;
-        // Consolidation chez le chef d'équipe : il reçoit d'un coup les paquets des EPN de son équipe.
-        var chemins = Dialogues.ChoisirFichiers("Paquet SIGEMAS (*.sgp)|*.sgp");
+        // Consolidation chez le chef d'équipe : il reçoit d'un coup les paquets des EPN de son équipe ; le chargé d'étude, les retours du chef.
+        var chemins = Dialogues.ChoisirFichiers("Fichiers reçus SIGEMAS (*.sgp;*.sgr)|*.sgp;*.sgr");
         if (chemins.Count == 0) return;
+        var retours = chemins.Where(c => EstRetour(c)).ToList();
+        var messages = retours.Select(IntegrerRetour).ToList();
+        var paquetsChoisis = chemins.Except(retours).ToList();
+        if (paquetsChoisis.Count > 0) ImporterPaquets(paquetsChoisis);
+        if (messages.Count > 0) Information = string.Join(Environment.NewLine, messages.Append(Information).OfType<string>());
+    });
+
+    private static bool EstRetour(string chemin) => string.Equals(Path.GetExtension(chemin), ".sgr", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Fichier reçu par la messagerie et ouvert par un double-clic : paquet d'un EPN ou retour du chef d'équipe.</summary>
+    public void OuvrirFichierRecu(string chemin) => Executer(() =>
+    {
+        Information = null;
+        var extension = Path.GetExtension(chemin).ToLowerInvariant();
+        if (extension == ".sgr") Information = IntegrerRetour(chemin);
+        else if (extension == ".sgp") ImporterPaquets([chemin]);
+        else throw new ErreurMetier("SIGEMAS n'ouvre que les paquets (.sgp) et les retours du chef d'équipe (.sgr).");
+    });
+
+    private static byte[] LireFichier(string chemin)
+    {
+        try { return File.ReadAllBytes(chemin); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ErreurMetier($"Impossible de lire {Path.GetFileName(chemin)} : il est peut-être ouvert dans un autre programme.");
+        }
+    }
+
+    private string IntegrerRetour(string chemin)
+    {
+        var contenu = LireFichier(chemin);
+        ResumeRetour r;
+        using (var db = _fabrique.Ouvrir()) r = new ServiceRetours(db).Importer(contenu);
+        ChargerExercices(ExerciceChoisi?.Id);
+        return $"Retour du chef d'équipe {r.Emetteur} intégré : {r.Decisions} décision(s), {r.Epn} EPN.";
+    }
+
+    /// <summary>Chef d'équipe : prépare dans la messagerie le retour (décisions, cadrage, EPN affectés) au chargé d'étude de l'EPN choisi.</summary>
+    [RelayCommand]
+    private void EnvoyerRetour() => Executer(() =>
+    {
+        Information = null;
+        if (!EstChefEquipe) throw new ErreurMetier("Action réservée au chef d'équipe.");
+        if (ExerciceChoisi is null || EpnChoisi is null) throw new ErreurMetier("Choisissez un exercice et un EPN.");
+        byte[] octets;
+        ResumeRetour r;
+        string nomChef;
+        using (var db = _fabrique.Ouvrir())
+        {
+            (octets, r) = new ServiceRetours(db).Exporter(ExerciceChoisi.Id, EpnChoisi.Code);
+            nomChef = db.Utilisateurs.AsNoTracking().Where(u => u.Id == _fabrique.Session!.UtilisateurId).Select(u => u.NomComplet).Single();
+        }
+        var a = r.CourrielDestinataire;
+        if (a is null)
+        {
+            a = Dialogues.Demander($"Adresse de messagerie de {r.Destinataire} :");
+            if (string.IsNullOrWhiteSpace(a)) return;
+            using var db = _fabrique.Ouvrir();
+            var id = db.Utilisateurs.AsNoTracking().Where(u => u.Identifiant == r.Destinataire).Select(u => u.Id).Single();
+            new ServiceComptes(db).DefinirCourriel(id, a);
+            a = a.Trim();
+        }
+        var corps = $"Bonjour,\n\nVeuillez trouver ci-joint le retour SIGEMAS de l'exercice {r.ExerciceN1} : "
+            + $"{r.Decisions} décision(s) sur vos fiches, le cadrage et vos {r.Epn} EPN.\nEmpreinte SHA-256 : {r.Empreinte}\n\n"
+            + "Pour l'intégrer, double-cliquez sur la pièce jointe (SIGEMAS, version chargé d'étude).\n\n" + nomChef;
+        Messagerie.PreparerBrouillon(Dialogues, a, $"SIGEMAS · retour du chef d'équipe · exercice {r.ExerciceN1}", corps,
+            ServiceRetours.NomFichier(r.Destinataire, r.ExerciceN1, DateTime.Now), octets);
+        Information = Messagerie.Prepare(a);
+    });
+
+    private void ImporterPaquets(IReadOnlyList<string> chemins)
+    {
         var paquets = new List<(byte[] Contenu, ResumePaquet Resume)>();
         foreach (var chemin in chemins)
         {
-            byte[] contenu;
-            try { contenu = File.ReadAllBytes(chemin); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                throw new ErreurMetier($"Impossible de lire {Path.GetFileName(chemin)} : il est peut-être ouvert dans un autre programme.");
-            }
+            var contenu = LireFichier(chemin);
             using var db = _fabrique.Ouvrir();
             paquets.Add((contenu, new ServicePaquets(db).Lire(contenu)));
         }
@@ -278,7 +345,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Information = paquets.Count == 1
             ? $"Paquet de {paquets[0].Resume.CodeEpn} importé ({paquets[0].Resume.Mouvements} mouvement(s))."
             : $"{paquets.Count} paquets importés : {codes}.";
-    });
+    }
 
     /// <summary>Chef d'équipe (RG-11, ADR-002) : clôture l'exercice choisi après confirmation ; les fiches sont figées.</summary>
     [RelayCommand]

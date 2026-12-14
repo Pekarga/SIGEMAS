@@ -17,7 +17,7 @@ public partial class App : Application
         try
         {
             var fabrique = FabriqueContexte.PourFichier(chemin);
-            new FenetrePrincipale { DataContext = new PrincipalViewModel(fabrique, new DialoguesWpf()) }.Show();
+            new FenetrePrincipale { DataContext = new PrincipalViewModel(fabrique, new DialoguesWpf(), e.Args.FirstOrDefault(File.Exists)) }.Show();
         }
         catch (Exception ex)
         {

@@ -16,4 +16,7 @@ public interface IDialogues
 
     /// <summary>Texte saisi, ou null si l'utilisateur annule.</summary>
     string? Demander(string question);
+
+    /// <summary>Ouvre un fichier avec le programme habituel de Windows (un brouillon .eml s'ouvre dans la messagerie).</summary>
+    void Ouvrir(string chemin);
 }

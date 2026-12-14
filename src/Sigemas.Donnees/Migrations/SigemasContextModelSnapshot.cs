@@ -233,6 +233,51 @@ namespace Sigemas.Donnees.Migrations
                     b.ToTable("Comptes");
                 });
 
+            modelBuilder.Entity("Sigemas.Donnees.Entites.DecisionChef", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CodeEpn")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExerciceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Le")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Motif")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("NumeroVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Par")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RecueLe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciceId", "CodeEpn")
+                        .IsUnique();
+
+                    b.ToTable("DecisionsChef");
+                });
+
             modelBuilder.Entity("Sigemas.Donnees.Entites.EntreeJournal", b =>
                 {
                     b.Property<long>("Id")
@@ -737,6 +782,14 @@ namespace Sigemas.Donnees.Migrations
                     b.Property<int?>("ChefEquipeId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Courriel")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CourrielChef")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("TEXT");
 
@@ -872,6 +925,15 @@ namespace Sigemas.Donnees.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sigemas.Donnees.Entites.DecisionChef", b =>
+                {
                     b.HasOne("Sigemas.Donnees.Entites.Exercice", null)
                         .WithMany()
                         .HasForeignKey("ExerciceId")

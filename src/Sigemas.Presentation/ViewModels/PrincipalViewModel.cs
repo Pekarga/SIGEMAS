@@ -13,10 +13,14 @@ public sealed partial class PrincipalViewModel : ObservableObject
     private readonly FabriqueContexte _fabrique;
     private readonly IDialogues _dialogues;
 
-    public PrincipalViewModel(FabriqueContexte fabrique, IDialogues dialogues)
+    /// <summary>Fichier reçu (paquet ou retour) ouvert par un double-clic : intégré dès la connexion.</summary>
+    private string? _fichierRecu;
+
+    public PrincipalViewModel(FabriqueContexte fabrique, IDialogues dialogues, string? fichierRecu = null)
     {
         _fabrique = fabrique;
         _dialogues = dialogues;
+        _fichierRecu = fichierRecu;
         AllerConnexion();
     }
 
@@ -58,6 +62,11 @@ public sealed partial class PrincipalViewModel : ObservableObject
         vm.EpnOuvert += (c, e) => Courant = new EspaceEpnViewModel(_fabrique, _dialogues, c, e, AllerAccueil);
         vm.ComptesOuverts += OuvrirComptes;
         Courant = vm;
+        if (_fichierRecu is { } f)
+        {
+            _fichierRecu = null;
+            vm.OuvrirFichierRecu(f);
+        }
     }
 
     [RelayCommand(CanExecute = nameof(EstChefEquipe))]

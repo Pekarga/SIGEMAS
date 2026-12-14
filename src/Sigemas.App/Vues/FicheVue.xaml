@@ -21,7 +21,10 @@
                     <Button Content="Excel…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterExcelCommand}" ToolTip="Fiche EPN au format Excel" />
                     <Button Content="PDF…" local:Ui.Glyphe="&#xE896;" Command="{Binding ExporterPdfCommand}" ToolTip="Fiche EPN au format PDF" />
                     <Button Content="Courrier Word…" local:Ui.Glyphe="&#xE8A5;" Command="{Binding ExporterCourrierCommand}" ToolTip="Courrier de mesures nouvelles au Directeur Général de l'EPN" />
-                    <Button Content="Paquet d'échange…" local:Ui.Glyphe="&#xE898;" Command="{Binding ExporterPaquetCommand}" ToolTip="Fichier à transmettre au poste qui consolide" Margin="0,0,16,0" />
+                    <Button Content="Paquet d'échange…" local:Ui.Glyphe="&#xE898;" Command="{Binding ExporterPaquetCommand}" ToolTip="Fichier à transmettre au poste qui consolide" />
+                    <Button Content="Envoyer au chef d'équipe…" local:Ui.Glyphe="&#xE724;" Command="{Binding EnvoyerAuChefCommand}" Margin="0,0,16,0"
+                            ToolTip="Prépare dans votre messagerie un message au chef d'équipe avec le paquet de l'EPN en pièce jointe"
+                            Visibility="{Binding PeutEnvoyerAuChef, Converter={StaticResource Visible}}" />
                     <Button Content="Rouvrir…" local:Ui.Glyphe="&#xE70F;" Command="{Binding RouvrirCommand}" Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
                     <Button Content="Valider la fiche" local:Ui.Glyphe="&#xE73E;" Command="{Binding ValiderCommand}" Style="{StaticResource BoutonPrincipal}" Margin="0"
                             Visibility="{Binding PeutValider, Converter={StaticResource Visible}}" />
@@ -32,6 +35,8 @@
                     <Button Content="Actualiser" local:Ui.Glyphe="&#xE72C;" Command="{Binding ActualiserCommand}" Style="{StaticResource BoutonDiscret}" Margin="8,0,0,0" />
                 </StackPanel>
             </DockPanel>
+            <TextBlock Text="{Binding DecisionChef}" Style="{StaticResource Discret}" TextWrapping="Wrap" Margin="0,-8,0,16"
+                       Visibility="{Binding DecisionChef, Converter={StaticResource NonNul}}" />
             <Border Style="{StaticResource Carte}" Padding="20,16" Margin="0,0,0,16" Visibility="{Binding Total, Converter={StaticResource NonNul}}">
                 <Grid>
                     <Grid.ColumnDefinitions>

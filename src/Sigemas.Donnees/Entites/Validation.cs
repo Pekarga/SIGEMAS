@@ -32,3 +32,20 @@ public class CommentaireAlerte : IAppartientAExercice
     public int Auteur { get; set; }
     public DateTime Le { get; set; }
 }
+
+/// <summary>
+/// Décision du chef d'équipe sur la fiche d'un EPN, reçue sur le poste du chargé d'étude par un fichier de retour.
+/// Une par EPN et par exercice, remplacée au retour suivant ; elle informe le chargé sans verrouiller sa fiche.
+/// </summary>
+public class DecisionChef : IAppartientAExercice
+{
+    public int Id { get; set; }
+    public int ExerciceId { get; set; }
+    public required string CodeEpn { get; set; }
+    public StatutFiche Statut { get; set; }
+    public int NumeroVersion { get; set; }
+    public DateTime Le { get; set; }
+    public required string Par { get; set; }
+    public string? Motif { get; set; }
+    public DateTime RecueLe { get; set; }
+}

@@ -64,12 +64,17 @@ jobs:
             $raccourci = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\$($editions[$edition][1]).lnk"
             if (-not (Test-Path -LiteralPath $raccourci)) { throw "$edition : raccourci du menu Démarrer absent ($raccourci)" }
             Write-Host "$edition installée : $((Get-Item "$app\SIGEMAS.exe").VersionInfo.ProductVersion)"
+            $type = @{ ChefEquipe = 'SIGEMAS.Paquet'; ChargeEtude = 'SIGEMAS.Retour' }[$edition]
+            $commande = (Get-ItemProperty "HKCU:\Software\Classes\$type\shell\open\command").'(default)'
+            if ($commande -notlike "*$($editions[$edition][0])\SIGEMAS.exe*%1*") { throw "$edition : association de fichier absente ($commande)" }
           }
           foreach ($edition in $editions.Keys) {
             $app = "$env:LOCALAPPDATA\Programs\$($editions[$edition][0])"
             Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
             Start-Sleep -Seconds 3
             if (Test-Path "$app\SIGEMAS.exe") { throw "$edition : SIGEMAS.exe encore présent après la désinstallation" }
+            $type = @{ ChefEquipe = 'SIGEMAS.Paquet'; ChargeEtude = 'SIGEMAS.Retour' }[$edition]
+            if (Test-Path "HKCU:\Software\Classes\$type") { throw "$edition : association de fichier restée après la désinstallation" }
           }
           if (-not (Test-Path "$donnees\temoin.txt")) { throw "La désinstallation a supprimé les données du poste" }
       - uses: actions/upload-artifact@v4
