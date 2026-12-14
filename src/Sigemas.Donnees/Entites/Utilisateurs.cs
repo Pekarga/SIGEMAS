@@ -16,6 +16,12 @@ public class Utilisateur
     public bool Actif { get; set; } = true;
     public required string HacheMotDePasse { get; set; }
     public DateTime CreeLe { get; set; }
+
+    /// <summary>Adresse de messagerie : destinataire des retours du chef d'équipe.</summary>
+    public string? Courriel { get; set; }
+
+    /// <summary>Chargé d'étude : adresse de son chef d'équipe, à qui il envoie ses paquets (le chef n'a pas de compte sur son poste).</summary>
+    public string? CourrielChef { get; set; }
 }
 
 /// <summary>EPN affecté à un utilisateur, par code (vaut pour toutes les exercices).</summary>

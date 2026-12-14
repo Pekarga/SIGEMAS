@@ -45,6 +45,9 @@ public sealed partial class FicheViewModel : ViewModelBase
 
     public bool PeutValider { get; }
 
+    /// <summary>Chargé d'étude : envoie le paquet de l'EPN à son chef d'équipe par la messagerie.</summary>
+    public bool PeutEnvoyerAuChef => !PeutValider;
+
     /// <summary>Ajustements et observations : chef d'équipe seulement (§2).</summary>
     public bool PeutAjuster => PeutValider;
     public ObservableCollection<LigneHistorique> Historique { get; } = [];
@@ -60,6 +63,9 @@ public sealed partial class FicheViewModel : ViewModelBase
     [ObservableProperty] private string _commentaire = "";
     [ObservableProperty] private string _priseEnCompte = "";
     [ObservableProperty] private string? _information;
+
+    /// <summary>Poste du chargé d'étude : dernière décision du chef d'équipe reçue pour cette fiche, ou null.</summary>
+    [ObservableProperty] private string? _decisionChef;
 
     partial void OnLigneChoisieChanged(LigneFiche? value)
     {
@@ -93,6 +99,11 @@ public sealed partial class FicheViewModel : ViewModelBase
         Alertes.Clear();
         foreach (var a in new ServiceControles(db).ControlerFiche(_exerciceId, _epnId))
             Alertes.Add(new AlerteAffichee(a, commentaires.GetValueOrDefault((a.Code, a.Cle))));
+
+        DecisionChef = db.DecisionsChef.AsNoTracking().Where(d => d.ExerciceId == _exerciceId && d.CodeEpn == _codeEpn).AsEnumerable()
+            .Select(d => $"Décision du chef d'équipe : fiche {(d.Statut == Donnees.Entites.StatutFiche.Validee ? "validée" : "à revoir")} "
+                + $"(version {d.NumeroVersion} du {d.Le:dd/MM/yyyy}, {d.Par})." + (string.IsNullOrWhiteSpace(d.Motif) ? "" : $" Motif : {d.Motif}"))
+            .SingleOrDefault();
 
         var v = new ServiceValidation(db).DerniereVersion(_exerciceId, _epnId);
         StatutFiche = v?.Statut switch
@@ -235,6 +246,36 @@ public sealed partial class FicheViewModel : ViewModelBase
         Ecrire(chemin, contenu.ToArray());
         service.JournaliserExport(_exerciceId, _epnId, chemin);
         Information = $"Courrier enregistré : {chemin}";
+    });
+
+    /// <summary>Messagerie : prépare dans Outlook un message au chef d'équipe avec le paquet de l'EPN en pièce jointe.</summary>
+    [RelayCommand]
+    private void EnvoyerAuChef() => Executer(() =>
+    {
+        Information = null;
+        string? a;
+        string nom;
+        using (var db = _fabrique.Ouvrir())
+        {
+            var moi = db.Utilisateurs.AsNoTracking().Single(u => u.Id == _fabrique.Session!.UtilisateurId);
+            (a, nom) = (moi.CourrielChef, moi.NomComplet);
+            if (a is null)
+            {
+                a = _dialogues.Demander("Adresse de messagerie de votre chef d'équipe :");
+                if (string.IsNullOrWhiteSpace(a)) return;
+                new ServiceComptes(db).DefinirCourrielChef(a);
+                a = a.Trim();
+            }
+        }
+        byte[] octets;
+        ResumePaquet r;
+        using (var db = _fabrique.Ouvrir()) (octets, r) = new ServicePaquets(db).Exporter(_exerciceId, _epnId);
+        var fichier = ServicePaquets.NomFichier(_codeEpn, _exerciceN1, DateTime.Now);
+        var corps = $"Bonjour,\n\nVeuillez trouver ci-joint le paquet SIGEMAS de l'EPN {r.CodeEpn} ({r.Sigle}) pour l'exercice {r.ExerciceN1} : "
+            + $"{r.Agents} agent(s), {r.Mouvements} mouvement(s).\nEmpreinte SHA-256 : {r.Empreinte}\n\n"
+            + "Pour l'intégrer, double-cliquez sur la pièce jointe (SIGEMAS, version chef d'équipe).\n\n" + nom;
+        Messagerie.PreparerBrouillon(_dialogues, a, $"SIGEMAS · paquet {r.CodeEpn} · exercice {r.ExerciceN1}", corps, fichier, octets);
+        Information = Messagerie.Prepare(a);
     });
 
     /// <summary>ADR-002 : paquet d'échange de l'EPN, à transmettre au poste qui consolide.</summary>

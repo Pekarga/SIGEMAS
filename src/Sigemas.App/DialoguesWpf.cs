@@ -24,6 +24,9 @@ public sealed class DialoguesWpf : IDialogues
         return d.ShowDialog() == true ? d.FileName : null;
     }
 
+    public void Ouvrir(string chemin)
+        => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(chemin) { UseShellExecute = true });
+
     public bool Confirmer(string question)
         => MessageBox.Show(question, "SIGEMAS", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 

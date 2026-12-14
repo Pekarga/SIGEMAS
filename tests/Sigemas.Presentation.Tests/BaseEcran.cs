@@ -26,7 +26,11 @@ public sealed class DialoguesTest : IDialogues
     public string? ChoisirEmplacement(string filtre, string nomPropose) { NomPropose = nomPropose; return Emplacement; }
     public string? DerniereQuestion { get; private set; }
     public bool Confirmer(string question) { DerniereQuestion = question; return Reponse; }
-    public string? Demander(string question) => Textes.Count > 0 ? Textes.Dequeue() : null;
+    public string? Demander(string question) { Questions.Add(question); return Textes.Count > 0 ? Textes.Dequeue() : null; }
+    public List<string> Questions { get; } = [];
+    /// <summary>Fichiers ouverts avec leur programme habituel (brouillons de mail).</summary>
+    public List<string> Ouverts { get; } = [];
+    public void Ouvrir(string chemin) => Ouverts.Add(chemin);
 }
 
 /// <summary>

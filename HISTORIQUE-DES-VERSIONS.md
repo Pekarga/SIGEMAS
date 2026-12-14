@@ -3,6 +3,17 @@
 Chaque version a son numéro (affiché dans l'application et dans l'installateur) et la liste de ce qui a changé.
 Le téléchargement de chaque version reste disponible sur la page des versions du dépôt.
 
+## Version 1.3.0 (14/12/2026)
+
+- Les deux versions communiquent par la messagerie (Outlook) :
+  - **chargé d'étude** : sur la fiche, « Envoyer au chef d'équipe… » prépare un message avec le paquet de l'EPN en pièce jointe ;
+  - **chef d'équipe** : à l'accueil, « Envoyer le retour… » prépare pour le chargé d'étude de l'EPN choisi un fichier de retour : décision sur chaque fiche (validée ou à revoir, avec le motif), cadrage de l'exercice et EPN qui lui sont affectés.
+  - SIGEMAS n'envoie rien lui-même : l'utilisateur relit le message puis clique sur Envoyer.
+- Double-cliquer sur la pièce jointe reçue ouvre SIGEMAS et l'intègre après la connexion (paquets avec la version chef d'équipe, retours avec la version chargé d'étude). Le bouton « Fichiers reçus… » de l'accueil fait de même.
+- La fiche du chargé d'étude affiche la dernière décision du chef d'équipe.
+- Adresses de messagerie : demandées une seule fois puis gardées (adresse du chef sur le poste du chargé, adresse de chaque chargé sur le poste du chef).
+- Chaque fichier échangé reste contrôlé par son empreinte SHA-256.
+
 ## Version 1.2.0 (14/12/2026)
 
 - Deux versions de SIGEMAS, chacune avec son installateur :

@@ -40,3 +40,13 @@ Désinstallation silencieuse : `"%LOCALAPPDATA%\Programs\SIGEMAS Charge etude\un
 2. Ajouter en tête de `HISTORIQUE-DES-VERSIONS.md` une section `## Version X.Y.Z (date)` (un test le vérifie).
 3. À la fusion dans main, la CI construit les deux installateurs (`-p:Edition=ChargeEtude` et `ChefEquipe`), l'essaie (installation, mise à jour, désinstallation),
    publie la release `vX.Y.Z` et met à jour `derniere-version`.
+
+## Échanges entre le chargé d'étude et le chef d'équipe (messagerie)
+
+- Chargé d'étude : fiche de l'EPN > « Envoyer au chef d'équipe… ». SIGEMAS demande une fois l'adresse du chef,
+  puis ouvre un message prêt dans la messagerie (Outlook) avec le paquet en pièce jointe : relire puis cliquer sur Envoyer.
+- Chef d'équipe : un double-clic sur la pièce jointe `.sgp` ouvre SIGEMAS (version chef d'équipe), qui l'intègre après la connexion.
+  Pour répondre : accueil > choisir l'EPN > « Envoyer le retour… » (décisions, cadrage, EPN affectés au chargé d'étude).
+- Chargé d'étude : un double-clic sur la pièce jointe `.sgr` ouvre SIGEMAS (version chargé d'étude), qui l'intègre ;
+  la décision du chef s'affiche sur la fiche.
+- Sans double-clic : enregistrer la pièce jointe puis accueil > « Fichiers reçus… ».

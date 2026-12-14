@@ -69,7 +69,8 @@
                     <Border Style="{StaticResource Carte}" Margin="0,16,0,0" Padding="12">
                         <StackPanel>
                             <TextBlock Text="Importer" Style="{StaticResource SousTitre}" Margin="8,4,0,8" />
-                            <Button Content="Paquets d'échange…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}" />
+                            <Button Content="Fichiers reçus…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}"
+                                    ToolTip="Paquets d'EPN (.sgp) et retours du chef d'équipe (.sgr)" />
                             <Button Content="Grille indiciaire…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterGrilleCommand}" Style="{StaticResource BoutonOutil}" />
                             <Button Content="Liste des EPN…" local:Ui.Glyphe="&#xE8F1;" Command="{Binding ImporterListeEpnCommand}" Style="{StaticResource BoutonOutil}"
                                     ToolTip="Depuis le référentiel des EPN ou le récapitulatif" />
@@ -97,6 +98,9 @@
                                     <Button Content="Prendre en charge" local:Ui.Glyphe="&#xE8FA;" Command="{Binding PrendreEnChargeCommand}"
                                             ToolTip="Ajoute l'EPN choisi du référentiel à vos EPN"
                                             Visibility="{Binding AfficherToutLeReferentiel, Converter={StaticResource Visible}}" />
+                                    <Button Content="Envoyer le retour…" local:Ui.Glyphe="&#xE724;" Command="{Binding EnvoyerRetourCommand}"
+                                            ToolTip="Prépare dans votre messagerie le retour au chargé d'étude de cet EPN : décisions, cadrage, EPN affectés"
+                                            Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
                                     <Button Content="Ouvrir l'EPN" local:Ui.Glyphe="&#xE8A7;" Command="{Binding OuvrirEpnCommand}" Style="{StaticResource BoutonPrincipal}" Margin="0" />
                                 </StackPanel>
                                 <CheckBox DockPanel.Dock="Right" Content="Tout le référentiel" IsChecked="{Binding AfficherToutLeReferentiel}" VerticalAlignment="Center" Margin="16,0,16,0"

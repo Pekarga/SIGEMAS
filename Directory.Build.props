@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
     <!-- Numéro de version de SIGEMAS : à relever à chaque livraison, avec une section dans HISTORIQUE-DES-VERSIONS.md. -->
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Company>Direction du Contrôle Budgétaire</Company>
     <!-- Édition livrée : ChefEquipe (complète, par défaut) ou ChargeEtude (sans les écrans du chef d'équipe).
          dotnet publish src/Sigemas.App -p:Edition=ChargeEtude -->

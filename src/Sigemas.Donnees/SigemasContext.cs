@@ -30,6 +30,7 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
     public DbSet<IndiceGrille> IndicesGrille => Set<IndiceGrille>();
     public DbSet<Cadrage> Cadrages => Set<Cadrage>();
     public DbSet<FicheFigee> FichesFigees => Set<FicheFigee>();
+    public DbSet<DecisionChef> DecisionsChef => Set<DecisionChef>();
 
     /// <summary>Utilisateur connecté ; obligatoire pour toute écriture (sauf installation).</summary>
     public Session? Session { get; set; }
@@ -179,6 +180,16 @@ public class SigemasContext(DbContextOptions<SigemasContext> options) : DbContex
             e.HasIndex(x => x.Identifiant).IsUnique();
             e.Property(x => x.Identifiant).HasMaxLength(60);
             e.HasOne<Utilisateur>().WithMany().HasForeignKey(x => x.ChefEquipeId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Courriel).HasMaxLength(200);
+            e.Property(x => x.CourrielChef).HasMaxLength(200);
+        });
+        m.Entity<DecisionChef>(e =>
+        {
+            e.HasIndex(x => new { x.ExerciceId, x.CodeEpn }).IsUnique();
+            e.HasOne<Exercice>().WithMany().HasForeignKey(x => x.ExerciceId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.CodeEpn).HasMaxLength(50);
+            e.Property(x => x.Par).HasMaxLength(60);
+            e.Property(x => x.Motif).HasMaxLength(500);
         });
         m.Entity<VersionFiche>(e =>
         {

@@ -45,6 +45,36 @@ public class ServiceComptes(SigemasContext db)
         return u;
     }
 
+    /// <summary>Adresse de messagerie d'un compte : la sienne, ou celle de tout compte pour le chef d'équipe.</summary>
+    public void DefinirCourriel(int utilisateurId, string? courriel)
+    {
+        var session = Droits.Exiger(db);
+        if (utilisateurId != session.UtilisateurId && !session.GereLePoste)
+            throw new AccesRefuse("Seul le chef d'équipe peut changer l'adresse d'un autre compte.");
+        var u = db.Utilisateurs.Single(x => x.Id == utilisateurId);
+        u.Courriel = Adresse(courriel);
+        db.SaveChanges();
+    }
+
+    /// <summary>Chargé d'étude : adresse de son chef d'équipe, destinataire de ses paquets.</summary>
+    public void DefinirCourrielChef(string? courriel)
+    {
+        var session = Droits.Exiger(db);
+        var u = db.Utilisateurs.Single(x => x.Id == session.UtilisateurId);
+        u.CourrielChef = Adresse(courriel);
+        db.SaveChanges();
+    }
+
+    private static string? Adresse(string? courriel)
+    {
+        if (string.IsNullOrWhiteSpace(courriel)) return null;
+        var a = courriel.Trim();
+        var arobase = a.IndexOf('@');
+        if (arobase <= 0 || arobase == a.Length - 1 || a.Contains(' ') || a.Length > 200)
+            throw new ErreurMetier($"Adresse de messagerie invalide : « {a} ».");
+        return a;
+    }
+
     public void Affecter(int utilisateurId, string codeEpn)
     {
         Droits.ExigerChefEquipe(db);
