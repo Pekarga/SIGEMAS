@@ -70,10 +70,12 @@
                 <StackPanel Visibility="{Binding PremierLancement, Converter={StaticResource Visible}}">
                     <TextBlock Text="Nom complet" Style="{StaticResource Etiquette}" />
                     <TextBox Text="{Binding NomComplet, UpdateSourceTrigger=PropertyChanged}" MinHeight="44" Padding="12,8" />
-                    <TextBlock Text="Profil" Style="{StaticResource Etiquette}" />
-                    <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,0,0,12" MinHeight="44">
-                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <StackPanel Visibility="{Binding ChoixDuProfil, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Profil" Style="{StaticResource Etiquette}" />
+                        <ComboBox ItemsSource="{Binding Profils}" SelectedItem="{Binding ProfilChoisi}" Margin="0,0,0,12" MinHeight="44">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource LibelleProfil}}" /></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
                 </StackPanel>
                 <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}" />
                 <PasswordBox x:Name="Mdp" PasswordChanged="MdpChange" MinHeight="44" Padding="12,8" />
