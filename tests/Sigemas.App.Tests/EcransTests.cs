@@ -20,7 +20,7 @@ public class EcransTests() : BaseEcran(avecDonnees: true)
     [Fact]
     public void TousLesEcrans_SAffichentSansErreur() => EnSta(() =>
     {
-        if (Application.Current is null) new App().InitializeComponent();
+        if (Application.Current is null) { var app = new App(); app.InitializeComponent(); app.AjouterEcransDuChef(); }
         Directory.CreateDirectory(Dossier);
 
         var p = new PrincipalViewModel(Fabrique(), Dialogues);

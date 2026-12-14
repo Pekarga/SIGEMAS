@@ -2,10 +2,14 @@
 
 ## Pour l'utilisateur
 
-1. Télécharger l'installateur de la dernière version :
-   https://github.com/Pekarga/SIGEMAS/releases/download/derniere-version/SIGEMAS-Installation.exe
+1. Télécharger l'installateur de la dernière version qui correspond à votre profil :
+   - chargé d'étude : https://github.com/Pekarga/SIGEMAS/releases/download/derniere-version/SIGEMAS-Installation-ChargeEtude.exe
+   - chef d'équipe : https://github.com/Pekarga/SIGEMAS/releases/download/derniere-version/SIGEMAS-Installation-ChefEquipe.exe
+
+   La version chargé d'étude n'accepte que les comptes chargé d'étude et ne contient pas les écrans du chef d'équipe.
+   La version chef d'équipe est complète.
 2. Le lancer et suivre les écrans (en français). Aucun droit d'administrateur n'est demandé :
-   SIGEMAS s'installe pour l'utilisateur de la session, dans `%LOCALAPPDATA%\Programs\SIGEMAS`.
+   SIGEMAS s'installe pour l'utilisateur de la session, dans `%LOCALAPPDATA%\Programs\SIGEMAS Charge etude` ou `SIGEMAS Chef equipe`.
 3. SIGEMAS apparaît dans le menu Démarrer et, si la case est cochée, sur le Bureau.
 
 Windows SmartScreen peut afficher « Windows a protégé votre ordinateur » car l'installateur n'est pas signé :
@@ -27,12 +31,12 @@ les données ne servent plus.
 
 ## Pour le service informatique
 
-Installation silencieuse : `SIGEMAS-Installation-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`
-Désinstallation silencieuse : `"%LOCALAPPDATA%\Programs\SIGEMAS\unins000.exe" /VERYSILENT`
+Installation silencieuse : `SIGEMAS-ChargeEtude-Installation-1.2.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`
+Désinstallation silencieuse : `"%LOCALAPPDATA%\Programs\SIGEMAS Charge etude\unins000.exe" /VERYSILENT`
 
 ## Publier une nouvelle version (développeurs)
 
 1. Relever `<Version>` dans `Directory.Build.props`.
 2. Ajouter en tête de `HISTORIQUE-DES-VERSIONS.md` une section `## Version X.Y.Z (date)` (un test le vérifie).
-3. À la fusion dans main, la CI construit l'installateur, l'essaie (installation, mise à jour, désinstallation),
+3. À la fusion dans main, la CI construit les deux installateurs (`-p:Edition=ChargeEtude` et `ChefEquipe`), l'essaie (installation, mise à jour, désinstallation),
    publie la release `vX.Y.Z` et met à jour `derniere-version`.

@@ -10,6 +10,11 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
   </ItemGroup>
 
+  <!-- Édition chargé d'étude : l'écran Comptes et affectations du chef d'équipe n'est pas compilé. -->
+  <ItemGroup Condition="'$(Edition)' == 'ChargeEtude'">
+    <Compile Remove="ViewModels\ComptesViewModel.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Sigemas.Presentation.Tests" />
   </ItemGroup>

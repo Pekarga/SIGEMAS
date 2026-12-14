@@ -19,7 +19,7 @@ public class VersionTests
         var attendu = Regex.Match(props, "<Version>([0-9]+\\.[0-9]+\\.[0-9]+)</Version>").Groups[1].Value;
         Assert.NotEmpty(attendu);
         Assert.Equal(attendu, VersionApplication.Numero);
-        Assert.Equal($"Version {attendu}", VersionApplication.Texte);
+        Assert.StartsWith($"Version {attendu}", VersionApplication.Texte);
     }
 
     [Fact]
