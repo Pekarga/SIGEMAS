@@ -10,6 +10,12 @@
     <Product>SIGEMAS</Product>
   </PropertyGroup>
 
+  <!-- Édition chargé d'étude : pas d'écran Comptes et affectations. -->
+  <ItemGroup Condition="'$(Edition)' == 'ChargeEtude'">
+    <Page Remove="Vues\ComptesVue.xaml" />
+    <Compile Remove="Vues\ComptesVue.xaml.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Sigemas.Presentation\Sigemas.Presentation.csproj" />
   </ItemGroup>

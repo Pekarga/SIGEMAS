@@ -6,7 +6,8 @@ public static class VersionApplication
     /// <summary>Numéro à trois chiffres, par exemple « 1.1.0 ».</summary>
     public static string Numero { get; } = typeof(VersionApplication).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
-    public static string Texte => $"Version {Numero}";
+    /// <summary>« Version 1.2.0 · chargé d'étude » : numéro et édition, affichés à la connexion et dans la barre latérale.</summary>
+    public static string Texte => $"Version {Numero} · {EditionApplication.Libelle(EditionApplication.Courante)}";
 
     /// <summary>Lignes de la section « ## Version {numero} » de l'historique, sans le titre ; vide si la version n'y est pas.</summary>
     public static string Nouveautes(string historique, string numero)

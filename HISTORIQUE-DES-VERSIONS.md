@@ -3,6 +3,14 @@
 Chaque version a son numéro (affiché dans l'application et dans l'installateur) et la liste de ce qui a changé.
 Le téléchargement de chaque version reste disponible sur la page des versions du dépôt.
 
+## Version 1.2.0 (14/12/2026)
+
+- Deux versions de SIGEMAS, chacune avec son installateur :
+  - **chargé d'étude** (`SIGEMAS-ChargeEtude-Installation`) : calcul de la masse salariale de ses EPN ; n'accepte que les comptes chargé d'étude et ne contient pas les écrans du chef d'équipe ;
+  - **chef d'équipe** (`SIGEMAS-ChefEquipe-Installation`) : version complète (comptes et affectations, validation, consolidation des paquets, cadrage, clôture).
+- L'écran de connexion et la barre latérale indiquent la version et l'édition (par exemple « Version 1.2.0 · chargé d'étude »).
+- Les deux versions peuvent être installées sur le même poste ; elles partagent la base du poste.
+
 ## Version 1.1.0 (14/12/2026)
 
 - Installateur Windows `SIGEMAS-Installation-1.1.0.exe` : installation sans droits d'administrateur, raccourcis dans le menu Démarrer et sur le Bureau, désinstallation depuis « Applications installées » de Windows.

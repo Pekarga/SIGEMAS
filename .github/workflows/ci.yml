@@ -11,6 +11,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet test SIGEMAS.slnx
+      - name: Compilation de l'édition chargé d'étude
+        run: dotnet build src/Sigemas.App -p:Edition=ChargeEtude -p:EnableWindowsTargeting=true
   windows:
     runs-on: windows-latest
     steps:
@@ -25,39 +27,50 @@ jobs:
         with:
           name: SIGEMAS-captures-ecrans
           path: tests/Sigemas.App.Tests/bin/Release/net10.0-windows/captures/
-      - name: Programme Windows autonome
-        run: dotnet publish src/Sigemas.App/Sigemas.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publication
-      - uses: actions/upload-artifact@v4
-        with:
-          name: SIGEMAS-win-x64
-          path: publication/
-      - name: Installateur Windows (Inno Setup)
+      - name: Programmes Windows autonomes (éditions chef d'équipe et chargé d'étude)
+        shell: pwsh
+        run: |
+          foreach ($edition in 'ChefEquipe', 'ChargeEtude') {
+            dotnet publish src/Sigemas.App/Sigemas.App.csproj -c Release -r win-x64 --self-contained -p:Edition=$edition -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "publication-$edition"
+            if ($LASTEXITCODE -ne 0) { throw "Publication $edition en échec" }
+          }
+          # L'édition chargé d'étude ne doit pas contenir l'écran du chef d'équipe.
+          if (Select-String -Path publication-ChargeEtude\SIGEMAS.exe -Pattern 'ComptesViewModel' -SimpleMatch -Quiet) { throw "L'édition chargé d'étude contient l'écran Comptes" }
+          if (-not (Select-String -Path publication-ChefEquipe\SIGEMAS.exe -Pattern 'ComptesViewModel' -SimpleMatch -Quiet)) { throw "L'édition chef d'équipe n'a pas l'écran Comptes" }
+      - name: Installateurs Windows (Inno Setup)
         shell: pwsh
         run: |
           $version = (Select-String -Path Directory.Build.props -Pattern '<Version>([^<]+)</Version>').Matches[0].Groups[1].Value
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc "/DVersionSigemas=$version" "/DPublication=$pwd\publication" installateur\SIGEMAS.iss
-          if ($LASTEXITCODE -ne 0) { throw "ISCC a échoué ($LASTEXITCODE)" }
-      - name: Essai de l'installateur (installation sans droits, mise à jour, désinstallation, données conservées)
+          foreach ($edition in 'ChefEquipe', 'ChargeEtude') {
+            & $iscc "/DVersionSigemas=$version" "/DEdition=$edition" "/DPublication=$pwd\publication-$edition" installateur\SIGEMAS.iss
+            if ($LASTEXITCODE -ne 0) { throw "ISCC a échoué pour $edition ($LASTEXITCODE)" }
+          }
+      - name: Essai des installateurs (sans droits, mise à jour, désinstallation, données conservées)
         shell: pwsh
         run: |
-          $setup = (Get-ChildItem sortie\SIGEMAS-Installation-*.exe).FullName
-          $app = "$env:LOCALAPPDATA\Programs\SIGEMAS"
           $donnees = "$env:LOCALAPPDATA\SIGEMAS"
           New-Item -ItemType Directory -Force $donnees | Out-Null
           Set-Content "$donnees\temoin.txt" "base du poste"
-          foreach ($passage in 1, 2) {
-            Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=sortie\installation-$passage.log" -Wait
-            if (-not (Test-Path "$app\SIGEMAS.exe")) { throw "SIGEMAS.exe absent après l'installation $passage" }
+          $editions = @{ ChefEquipe = @('SIGEMAS Chef equipe', "SIGEMAS - Chef d'équipe"); ChargeEtude = @('SIGEMAS Charge etude', "SIGEMAS - Chargé d'étude") }
+          foreach ($edition in $editions.Keys) {
+            $setup = (Get-ChildItem "sortie\SIGEMAS-$edition-Installation-*.exe").FullName
+            $app = "$env:LOCALAPPDATA\Programs\$($editions[$edition][0])"
+            foreach ($passage in 1, 2) {
+              Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=sortie\installation-$edition-$passage.log" -Wait
+              if (-not (Test-Path "$app\SIGEMAS.exe")) { throw "$edition : SIGEMAS.exe absent après l'installation $passage" }
+            }
+            $raccourci = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\$($editions[$edition][1]).lnk"
+            if (-not (Test-Path -LiteralPath $raccourci)) { throw "$edition : raccourci du menu Démarrer absent ($raccourci)" }
+            Write-Host "$edition installée : $((Get-Item "$app\SIGEMAS.exe").VersionInfo.ProductVersion)"
           }
-          $raccourci = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\SIGEMAS.lnk"
-          if (-not (Test-Path $raccourci)) { throw "Raccourci du menu Démarrer absent" }
-          $version = (Get-Item "$app\SIGEMAS.exe").VersionInfo.ProductVersion
-          Write-Host "Version installée : $version"
-          Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
-          Start-Sleep -Seconds 3
-          if (Test-Path "$app\SIGEMAS.exe") { throw "SIGEMAS.exe encore présent après la désinstallation" }
+          foreach ($edition in $editions.Keys) {
+            $app = "$env:LOCALAPPDATA\Programs\$($editions[$edition][0])"
+            Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+            Start-Sleep -Seconds 3
+            if (Test-Path "$app\SIGEMAS.exe") { throw "$edition : SIGEMAS.exe encore présent après la désinstallation" }
+          }
           if (-not (Test-Path "$donnees\temoin.txt")) { throw "La désinstallation a supprimé les données du poste" }
       - uses: actions/upload-artifact@v4
         with:
@@ -74,10 +87,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: SIGEMAS-win-x64
-          path: publication
-      - uses: actions/download-artifact@v4
-        with:
           name: SIGEMAS-installation
           path: sortie
       - name: Releases « vX.Y.Z » et « derniere-version »
@@ -87,20 +96,25 @@ jobs:
         run: |
           version=$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props)
           awk -v t="## Version $version" 'index($0,t)==1{f=1;next} /^## /{f=0} f' HISTORIQUE-DES-VERSIONS.md > nouveautes.md
-          printf '\n\nInstaller : télécharger SIGEMAS-Installation-%s.exe et le lancer (aucun droit administrateur requis). La base de données du poste est conservée lors des mises à jour.\n' "$version" >> nouveautes.md
-          (cd publication && zip -qr "../SIGEMAS-$version-win-x64.zip" .)
-          setup="sortie/SIGEMAS-Installation-$version.exe"
+          cat >> nouveautes.md <<FIN
+
+          **Deux installateurs**, sans droit administrateur ; la base de données du poste est conservée lors des mises à jour :
+          - chargé d'étude : SIGEMAS-ChargeEtude-Installation-$version.exe
+          - chef d'équipe : SIGEMAS-ChefEquipe-Installation-$version.exe
+          FIN
+          charge="sortie/SIGEMAS-ChargeEtude-Installation-$version.exe"
+          chef="sortie/SIGEMAS-ChefEquipe-Installation-$version.exe"
           # Une release par version, gardée ; si la version n'a pas été relevée, ses fichiers sont remplacés.
           if gh release view "v$version" > /dev/null 2>&1; then
-            gh release upload "v$version" "$setup" "SIGEMAS-$version-win-x64.zip" --clobber
+            gh release upload "v$version" "$charge" "$chef" --clobber
             gh release edit "v$version" --notes-file nouveautes.md
           else
-            gh release create "v$version" "$setup" "SIGEMAS-$version-win-x64.zip" --target "$GITHUB_SHA" \
+            gh release create "v$version" "$charge" "$chef" --target "$GITHUB_SHA" \
               --title "SIGEMAS $version" --notes-file nouveautes.md --latest=false
           fi
           # Liens fixes vers la dernière version (noms sans numéro).
-          cp "$setup" SIGEMAS-Installation.exe
-          cp "SIGEMAS-$version-win-x64.zip" SIGEMAS-win-x64.zip
+          cp "$charge" SIGEMAS-Installation-ChargeEtude.exe
+          cp "$chef" SIGEMAS-Installation-ChefEquipe.exe
           gh release delete derniere-version --yes --cleanup-tag || true
-          gh release create derniere-version SIGEMAS-Installation.exe SIGEMAS-win-x64.zip --target "$GITHUB_SHA" --latest \
+          gh release create derniere-version SIGEMAS-Installation-ChargeEtude.exe SIGEMAS-Installation-ChefEquipe.exe --target "$GITHUB_SHA" --latest \
             --title "SIGEMAS - dernière version ($version)" --notes-file nouveautes.md

@@ -1,10 +1,26 @@
 ﻿; Installateur Windows de SIGEMAS (Inno Setup 6).
-; Construit par la CI : ISCC /DVersionSigemas=1.1.0 /DPublication=<dossier du programme publié> installateur\SIGEMAS.iss
+; Construit par la CI pour chaque édition :
+;   ISCC /DVersionSigemas=1.2.0 /DEdition=ChargeEtude /DPublication=<dossier du programme publié> installateur\SIGEMAS.iss
+;   ISCC /DVersionSigemas=1.2.0 /DEdition=ChefEquipe  /DPublication=<dossier du programme publié> installateur\SIGEMAS.iss
 ; Installation pour l'utilisateur courant, sans droits d'administrateur (postes verrouillés de l'administration).
 ; La base de données reste dans %LOCALAPPDATA%\SIGEMAS : ni la mise à jour ni la désinstallation n'y touchent.
 
 #ifndef VersionSigemas
   #define VersionSigemas "0.0.0"
+#endif
+#ifndef Edition
+  #define Edition "ChefEquipe"
+#endif
+#if Edition == "ChargeEtude"
+  #define NomEdition "Chargé d'étude"
+  ; Les deux éditions peuvent cohabiter sur un poste : identifiants et dossiers distincts.
+  #define IdApplication "{{5E0D2C41-7B3A-4F86-9C2E-8A1F3D6B4C97}"
+  #define Dossier "SIGEMAS Charge etude"
+#else
+  #define NomEdition "Chef d'équipe"
+  ; Même identifiant que l'installateur 1.1.0 : la version chef d'équipe le remplace.
+  #define IdApplication "{{C7BDC3AC-08AD-41BB-8A3E-D10CD13DA577}"
+  #define Dossier "SIGEMAS Chef equipe"
 #endif
 #ifndef Publication
   #define Publication "..\publication"
@@ -12,28 +28,28 @@
 
 [Setup]
 ; Identifiant fixe : chaque nouvelle version remplace la précédente au lieu de s'installer à côté.
-AppId={{C7BDC3AC-08AD-41BB-8A3E-D10CD13DA577}
-AppName=SIGEMAS
+AppId={#IdApplication}
+AppName=SIGEMAS - {#NomEdition}
 AppVersion={#VersionSigemas}
-AppVerName=SIGEMAS {#VersionSigemas}
+AppVerName=SIGEMAS - {#NomEdition} {#VersionSigemas}
 AppPublisher=Direction du Contrôle Budgétaire
 AppComments=Projection de la masse salariale des EPN
 VersionInfoVersion={#VersionSigemas}
-VersionInfoDescription=Installation de SIGEMAS {#VersionSigemas}
+VersionInfoDescription=Installation de SIGEMAS {#VersionSigemas} - {#NomEdition}
 PrivilegesRequired=lowest
-DefaultDirName={autopf}\SIGEMAS
+DefaultDirName={autopf}\{#Dossier}
 DisableDirPage=yes
-DefaultGroupName=SIGEMAS
+DefaultGroupName=SIGEMAS - {#NomEdition}
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\sortie
-OutputBaseFilename=SIGEMAS-Installation-{#VersionSigemas}
+OutputBaseFilename=SIGEMAS-{#Edition}-Installation-{#VersionSigemas}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
-UninstallDisplayName=SIGEMAS {#VersionSigemas}
+UninstallDisplayName=SIGEMAS - {#NomEdition} {#VersionSigemas}
 UninstallDisplayIcon={app}\SIGEMAS.exe
 
 [Languages]
@@ -47,9 +63,9 @@ Source: "{#Publication}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 Source: "..\HISTORIQUE-DES-VERSIONS.md"; DestDir: "{app}"; DestName: "Historique des versions.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\SIGEMAS"; Filename: "{app}\SIGEMAS.exe"; Comment: "Projection de la masse salariale des EPN"
-Name: "{autoprograms}\Historique des versions de SIGEMAS"; Filename: "{app}\Historique des versions.txt"
-Name: "{autodesktop}\SIGEMAS"; Filename: "{app}\SIGEMAS.exe"; Tasks: bureau
+Name: "{autoprograms}\SIGEMAS - {#NomEdition}"; Filename: "{app}\SIGEMAS.exe"; Comment: "Projection de la masse salariale des EPN"
+Name: "{autoprograms}\SIGEMAS - {#NomEdition} - historique des versions"; Filename: "{app}\Historique des versions.txt"
+Name: "{autodesktop}\SIGEMAS - {#NomEdition}"; Filename: "{app}\SIGEMAS.exe"; Tasks: bureau
 
 [Run]
-Filename: "{app}\SIGEMAS.exe"; Description: "Lancer SIGEMAS"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SIGEMAS.exe"; Description: "Lancer SIGEMAS ({#NomEdition})"; Flags: nowait postinstall skipifsilent
