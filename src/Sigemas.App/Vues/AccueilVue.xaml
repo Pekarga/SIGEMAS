@@ -68,10 +68,10 @@
 
                     <Border Style="{StaticResource Carte}" Margin="0,16,0,0" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="Échanges et référentiels" Style="{StaticResource SousTitre}" Margin="8,4,0,8" />
-                            <Button Content="Importer des paquets d'échange…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}" />
-                            <Button Content="Importer une grille indiciaire…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterGrilleCommand}" Style="{StaticResource BoutonOutil}" />
-                            <Button Content="Reprendre la liste des EPN…" local:Ui.Glyphe="&#xE8F1;" Command="{Binding ImporterListeEpnCommand}" Style="{StaticResource BoutonOutil}"
+                            <TextBlock Text="Importer" Style="{StaticResource SousTitre}" Margin="8,4,0,8" />
+                            <Button Content="Paquets d'échange…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}" />
+                            <Button Content="Grille indiciaire…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterGrilleCommand}" Style="{StaticResource BoutonOutil}" />
+                            <Button Content="Liste des EPN…" local:Ui.Glyphe="&#xE8F1;" Command="{Binding ImporterListeEpnCommand}" Style="{StaticResource BoutonOutil}"
                                     ToolTip="Depuis le référentiel des EPN ou le récapitulatif"
                                     Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
                             <Button Content="Clôturer l'exercice…" local:Ui.Glyphe="&#xE72E;" Command="{Binding CloturerExerciceCommand}" Style="{StaticResource BoutonOutil}"

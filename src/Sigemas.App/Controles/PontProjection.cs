@@ -65,9 +65,16 @@ public sealed class PontProjection : FrameworkElement
             ("Projet N+1", 0, t.Projet, accent, Court(t.Projet), true),
         };
 
-        var max = barres.Max(b => Math.Max(b.De, b.A));
-        var min = Math.Min(0, barres.Min(b => Math.Min(b.De, b.A)));
+        // Les totaux (milliards) écraseraient les mouvements (millions) : l'axe part sous le plus bas des cumuls,
+        // les barres « Actuel N » et « Projet N+1 » partent de ce plancher. Les montants restent écrits en clair.
+        var niveaux = new[] { t.Actuel, apresSorties, apresEntrees, t.Projet };
+        var max = niveaux.Max();
+        var bas0 = niveaux.Min();
+        var ecart = max - bas0;
+        var min = ecart == 0 ? Math.Min(0, bas0) : Math.Max(Math.Min(0, bas0), bas0 - ecart * 0.8m);
         if (max == min) max = min + 1;
+        barres[0].De = min;
+        barres[4].De = min;
 
         const double haut = 22, bas = 26;
         var zone = h - haut - bas;
@@ -75,7 +82,7 @@ public sealed class PontProjection : FrameworkElement
 
         var pas = w / barres.Length;
         var largeur = Math.Min(56, pas * 0.5);
-        dc.DrawLine(trait, new Point(0, Y(0) + 0.5), new Point(w, Y(0) + 0.5));
+        dc.DrawLine(trait, new Point(0, Y(min) + 0.5), new Point(w, Y(min) + 0.5));
 
         for (var i = 0; i < barres.Length; i++)
         {
