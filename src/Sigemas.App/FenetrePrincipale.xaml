@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Sigemas.App"
         Title="SIGEMAS · masse salariale des EPN" Height="800" Width="1320" MinWidth="1100" MinHeight="680"
-        WindowStartupLocation="CenterScreen" WindowState="Maximized" FontFamily="Segoe UI" FontSize="13"
+        Icon="/Assets/sigemas.ico" WindowStartupLocation="CenterScreen" WindowState="Maximized" FontFamily="Segoe UI" FontSize="13"
         Background="{StaticResource Fond}" Foreground="{StaticResource Texte}"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
     <Window.Resources>
@@ -17,10 +17,13 @@
         <Border DockPanel.Dock="Left" Width="248" Background="{StaticResource Surface}" BorderBrush="{StaticResource Separateur}" BorderThickness="0,0,1,0"
                 Visibility="{Binding EstConnecte, Converter={StaticResource Visible}}">
             <DockPanel Margin="16,20,16,16">
-                <StackPanel DockPanel.Dock="Top" Margin="8,0,0,28">
-                    <TextBlock Text="SIGEMAS" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
-                    <TextBlock Text="Masse salariale des EPN" Style="{StaticResource Etiquette}" Margin="0,2,0,0" />
-                </StackPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="8,0,0,28">
+                    <Image Source="{StaticResource Logo}" Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Center" AutomationProperties.Name="Logo SIGEMAS" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="SIGEMAS" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Texte}" />
+                        <TextBlock Text="Masse salariale des EPN" Style="{StaticResource Etiquette}" Margin="0" />
+                    </StackPanel>
+                </DockPanel>
 
                 <!-- Utilisateur et déconnexion -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Separateur}" BorderThickness="0,1,0,0" Padding="8,16,0,0">
@@ -54,6 +57,18 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <ContentControl Content="{Binding Courant}" Margin="32,24,32,24" Focusable="False" />
+        <ContentControl Content="{Binding Courant}" Focusable="False">
+            <ContentControl.Style>
+                <Style TargetType="ContentControl">
+                    <Setter Property="Margin" Value="32,24,32,24" />
+                    <Style.Triggers>
+                        <!-- L'écran de connexion occupe toute la fenêtre -->
+                        <DataTrigger Binding="{Binding EstConnecte}" Value="False">
+                            <Setter Property="Margin" Value="0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ContentControl.Style>
+        </ContentControl>
     </DockPanel>
 </Window>

@@ -8,7 +8,12 @@
     <AssemblyName>SIGEMAS</AssemblyName>
     <RootNamespace>Sigemas.App</RootNamespace>
     <Product>SIGEMAS</Product>
+    <ApplicationIcon>Assets\sigemas.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\sigemas.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Sigemas.Presentation\Sigemas.Presentation.csproj" />

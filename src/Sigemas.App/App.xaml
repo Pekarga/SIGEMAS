@@ -8,6 +8,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Theme/Theme.xaml" />
+                <ResourceDictionary Source="Theme/Logo.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <local:LibelleProfil x:Key="LibelleProfil" />
             <DataTemplate DataType="{x:Type vm:ConnexionViewModel}"><v:ConnexionVue /></DataTemplate>
