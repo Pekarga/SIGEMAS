@@ -23,7 +23,7 @@
                                     Visibility="{Binding ExerciceChoisi, Converter={StaticResource NonNul}}" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Discret}" Margin="0,4,0,0">
-                    <Run Text="{Binding Epns.Count, Mode=OneWay}" /> EPN dans votre périmètre · double-cliquez sur un EPN pour ouvrir ses agents, mouvements et fiche
+                    <Run Text="{Binding Epns.Count, Mode=OneWay}" /> EPN affichés · double-cliquez sur un EPN pour ouvrir ses agents, mouvements et fiche
                 </TextBlock>
             </StackPanel>
         </DockPanel>
@@ -72,8 +72,7 @@
                             <Button Content="Paquets d'échange…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterPaquetCommand}" Style="{StaticResource BoutonOutil}" />
                             <Button Content="Grille indiciaire…" local:Ui.Glyphe="&#xE8B5;" Command="{Binding ImporterGrilleCommand}" Style="{StaticResource BoutonOutil}" />
                             <Button Content="Liste des EPN…" local:Ui.Glyphe="&#xE8F1;" Command="{Binding ImporterListeEpnCommand}" Style="{StaticResource BoutonOutil}"
-                                    ToolTip="Depuis le référentiel des EPN ou le récapitulatif"
-                                    Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
+                                    ToolTip="Depuis le référentiel des EPN ou le récapitulatif" />
                             <Button Content="Clôturer l'exercice…" local:Ui.Glyphe="&#xE72E;" Command="{Binding CloturerExerciceCommand}" Style="{StaticResource BoutonOutil}"
                                     Foreground="{StaticResource Danger}" Margin="0,8,0,0"
                                     Visibility="{Binding EstChefEquipe, Converter={StaticResource Visible}}" />
@@ -95,8 +94,14 @@
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <Button Content="Modifier" local:Ui.Glyphe="&#xE70F;" Command="{Binding ModifierEpnChoisiCommand}" />
                                     <Button Content="Supprimer" local:Ui.Glyphe="&#xE74D;" Command="{Binding SupprimerEpnChoisiCommand}" Style="{StaticResource BoutonDanger}" />
+                                    <Button Content="Prendre en charge" local:Ui.Glyphe="&#xE8FA;" Command="{Binding PrendreEnChargeCommand}"
+                                            ToolTip="Ajoute l'EPN choisi du référentiel à vos EPN"
+                                            Visibility="{Binding AfficherToutLeReferentiel, Converter={StaticResource Visible}}" />
                                     <Button Content="Ouvrir l'EPN" local:Ui.Glyphe="&#xE8A7;" Command="{Binding OuvrirEpnCommand}" Style="{StaticResource BoutonPrincipal}" Margin="0" />
                                 </StackPanel>
+                                <CheckBox DockPanel.Dock="Right" Content="Tout le référentiel" IsChecked="{Binding AfficherToutLeReferentiel}" VerticalAlignment="Center" Margin="16,0,16,0"
+                                          ToolTip="Afficher tous les EPN du poste pour choisir ceux que vous prenez en charge"
+                                          Visibility="{Binding PeutPrendreEnCharge, Converter={StaticResource Visible}}" />
                                 <Grid Width="320" HorizontalAlignment="Left">
                                     <TextBox x:Name="Recherche" TextChanged="RechercheChange" Padding="32,5,8,5" Margin="0"
                                              AutomationProperties.Name="Rechercher un EPN" ToolTip="Code, sigle ou nom" />

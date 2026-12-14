@@ -11,7 +11,7 @@ using Sigemas.Noyau;
 namespace Sigemas.Imports;
 
 /// <summary>Données que l'utilisateur fait correspondre à une colonne du fichier.</summary>
-public enum Donnee { Vote, Actuel, Execution, TransfertSolde, Avancement, PrimeExceptionnelle, SpecialiteMedicale, AutreAvantage, Recouvre }
+public enum Donnee { Vote, Actuel, Execution, TransfertSolde, Avancement, PrimeExceptionnelle, SpecialiteMedicale, AutreAvantage, Recouvre, Demande }
 
 public static class Correspondances
 {
@@ -19,6 +19,7 @@ public static class Correspondances
     {
         TypeImport.Budget => [Donnee.Vote, Donnee.Actuel, Donnee.Execution],
         TypeImport.Recettes => [Donnee.Recouvre],
+        TypeImport.ProjetEpn => [Donnee.Demande],
         _ => [Donnee.TransfertSolde, Donnee.Avancement, Donnee.PrimeExceptionnelle, Donnee.SpecialiteMedicale, Donnee.AutreAvantage],
     };
 
@@ -34,9 +35,18 @@ public static class Correspondances
     /// <summary>Correspondances proposées pour le fichier lu.</summary>
     /// <remarks>Situation d'exécution annexe SIGOBE : exécution = liquidations visées par le contrôle financier.</remarks>
     public static IReadOnlyDictionary<Donnee, int> ParDefaut(TypeImport type, TableauLu tableau)
-        => type == TypeImport.Budget && tableau.Modele == ModeleFichier.SigobeAnnexe
-            ? new Dictionary<Donnee, int> { [Donnee.Vote] = 1, [Donnee.Actuel] = 2, [Donnee.Execution] = 4 }
-            : ParDefaut(type, tableau.EstPdf);
+    {
+        if (type == TypeImport.Budget && tableau.Modele == ModeleFichier.SigobeAnnexe)
+            return new Dictionary<Donnee, int> { [Donnee.Vote] = 1, [Donnee.Actuel] = 2, [Donnee.Execution] = 4 };
+        // Projet de l'EPN : la colonne dont l'intitulé parle du projet, sinon la dernière colonne de montants.
+        if (type == TypeImport.ProjetEpn && tableau.Lignes.SelectMany(l => l.Montants.Keys).Distinct().Order().ToList() is { Count: > 0 } avecMontants)
+            return new Dictionary<Donnee, int>
+            {
+                [Donnee.Demande] = avecMontants.FirstOrDefault(c => tableau.Colonnes.TryGetValue(c, out var t) && t.Contains("projet", StringComparison.OrdinalIgnoreCase),
+                    avecMontants[^1]),
+            };
+        return ParDefaut(type, tableau.EstPdf);
+    }
 
     public static string Libelle(Donnee d) => d switch
     {
@@ -48,6 +58,7 @@ public static class Correspondances
         Donnee.PrimeExceptionnelle => "Prime exceptionnelle",
         Donnee.SpecialiteMedicale => "Spécialité médicale",
         Donnee.Recouvre => "Recettes recouvrées",
+        Donnee.Demande => "Projet de l'EPN (N+1)",
         _ => "Autre avantage communiqué par la Solde",
     };
 
@@ -180,11 +191,11 @@ public sealed class ServiceImports(SigemasContext db)
         db.SaveChanges();
 
         var retenues = analyse.Lignes.Where(l => l.Rejet is null).ToList();
-        if (analyse.Type == TypeImport.Budget) IntegrerBudget(exerciceId, epnId, retenues);
+        if (analyse.Type is TypeImport.Budget or TypeImport.ProjetEpn) IntegrerBudget(exerciceId, epnId, retenues);
         else if (analyse.Type == TypeImport.Solde) IntegrerSolde(exerciceId, epnId, fichier, retenues);
 
         new ServiceJournal(db).Ecrire(ActionJournal.Import, nameof(FichierImporte), fichier.Id.ToString(CultureInfo.InvariantCulture), code,
-            $"{analyse.Type switch { TypeImport.Budget => "Budget et exécution", TypeImport.Recettes => "Recettes recouvrées", _ => "Données de la Solde" }} : {analyse.NomFichier}, {analyse.LignesRetenues} lignes, empreinte {analyse.Empreinte[..16]}");
+            $"{analyse.Type switch { TypeImport.Budget => "Budget et exécution", TypeImport.Recettes => "Recettes recouvrées", TypeImport.ProjetEpn => "Projet de l'EPN", _ => "Données de la Solde" }} : {analyse.NomFichier}, {analyse.LignesRetenues} lignes, empreinte {analyse.Empreinte[..16]}");
         db.SaveChanges();
         transaction.Commit();
     }
@@ -199,6 +210,7 @@ public sealed class ServiceImports(SigemasContext db)
             if (l.Montants.TryGetValue(Donnee.Vote, out var v)) ligne.Vote = Franc(v);
             if (l.Montants.TryGetValue(Donnee.Actuel, out var a)) ligne.Actuel = Franc(a);
             if (l.Montants.TryGetValue(Donnee.Execution, out var x)) ligne.Execution = Franc(x);
+            if (l.Montants.TryGetValue(Donnee.Demande, out var d)) ligne.Demande = Franc(d);
         }
         db.SaveChanges();
     }
@@ -257,7 +269,9 @@ public sealed class ServiceImports(SigemasContext db)
     /// </summary>
     public (int Ajoutes, int Corriges, int Existants) ImporterListeEpn(int exerciceId, string nomFichier, byte[] contenu)
     {
-        Droits.ExigerChefEquipe(db);
+        // Chef d'équipe, ou chargé d'étude sur son poste (ABDEL, 14/12) : les EPN repris ne lui sont pas affectés,
+        // il prend ensuite en charge les siens ; il ne corrige que ceux qu'il a déjà en charge.
+        var session = Droits.Exiger(db);
         if (contenu.Length > TailleMax) throw new ErreurMetier("Le fichier dépasse 20 Mo.");
         var liste = LecteurListeEpn.Lire(contenu);
         var referentiels = new ServiceReferentiels(db);
@@ -275,10 +289,10 @@ public sealed class ServiceImports(SigemasContext db)
                 epn = existants.FirstOrDefault(x => string.Equals(x.Sigle, e.Sigle, StringComparison.OrdinalIgnoreCase));
             if (epn is null)
             {
-                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA, codeSigobe: e.CodeSigobe);
+                referentiels.AjouterEpn(exerciceId, e.CodeSection, e.LibelleSection, e.Code, e.Sigle, e.Nom, TypeEpn.EPA, null, e.CodeSigobe, prendreEnCharge: false);
                 ajoutes++;
             }
-            else if (e.Referentiel && (epn.Nom != e.Nom || epn.Sigle != e.Sigle || epn.CodeSigobe != e.CodeSigobe || sections[epn.SectionId].Code != e.CodeSection))
+            else if (e.Referentiel && session.PeutSaisir(epn.Code) && (epn.Nom != e.Nom || epn.Sigle != e.Sigle || epn.CodeSigobe != e.CodeSigobe || sections[epn.SectionId].Code != e.CodeSection))
             {
                 referentiels.ModifierEpn(epn.Id, e.CodeSection, e.LibelleSection.Length > 0 ? e.LibelleSection : sections[epn.SectionId].Libelle,
                     epn.Code, e.Sigle, e.Nom, epn.Type, epn.ChargeEtude, e.CodeSigobe);
@@ -294,7 +308,7 @@ public sealed class ServiceImports(SigemasContext db)
 
     /// <summary>Onglet proposé d'office : fiche « …_BP_… » pour le budget, « Données de la Solde » pour la Solde.</summary>
     public static IReadOnlyList<string> OngletsPreferes(TypeImport type)
-        => type switch { TypeImport.Budget => ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"], TypeImport.Recettes => ["RECETTE"], _ => ["SOLDE"] };
+        => type switch { TypeImport.Budget => ["_BP", "BP_", "FICHE", "BUDGET", "SIGOBE"], TypeImport.Recettes => ["RECETTE"], TypeImport.ProjetEpn => ["PROJET", "_BP", "BP_", "BUDGET"], _ => ["SOLDE"] };
 
     private static decimal Franc(decimal m) => Math.Round(m, 0, MidpointRounding.AwayFromZero);
 }

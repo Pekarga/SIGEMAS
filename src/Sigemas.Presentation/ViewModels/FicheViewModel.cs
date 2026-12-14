@@ -165,6 +165,20 @@ public sealed partial class FicheViewModel : ViewModelBase
         Charger();
     });
 
+    /// <summary>Le projet retenu part du projet de l'EPN : l'ajustement de chaque compte demandé comble l'écart.</summary>
+    [RelayCommand]
+    private void PartirDuProjetEpn() => Executer(() =>
+    {
+        Information = null;
+        if (!_dialogues.Confirmer("Partir du projet de l'EPN ? Pour chaque compte où l'EPN a fait une demande, l'ajustement sera recalculé pour que le projet retenu égale cette demande. Vous pourrez ensuite corriger compte par compte."))
+            return;
+        int n;
+        using (var db = _fabrique.Ouvrir())
+            n = new ServiceBudget(db).ReprendreProjetEpn(_exerciceId, _epnId);
+        Charger();
+        Information = $"Projet de l'EPN repris sur {n} compte(s).";
+    });
+
     [RelayCommand]
     private void EnregistrerComplements() => Executer(() =>
     {

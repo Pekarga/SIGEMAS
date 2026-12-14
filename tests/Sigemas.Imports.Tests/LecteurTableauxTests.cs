@@ -75,7 +75,12 @@ public class LecteurTableauxTests
 
     [Fact]
     public void Fichier_FormatInconnu_Refuse()
-        => Assert.Equal("Format de fichier non pris en charge : utilisez un classeur Excel (.xlsx) ou un PDF.",
+        => Assert.Equal("Format de fichier non pris en charge : utilisez un classeur Excel (.xlsx), un PDF ou un document Word (.docx).",
+            Assert.Throws<ErreurMetier>(() => LecteurTableaux.Lire("note.odt", [1, 2, 3])).Message);
+
+    [Fact]
+    public void Word_Illisible_MessageClair()
+        => Assert.StartsWith("Le fichier « note.docx » est illisible",
             Assert.Throws<ErreurMetier>(() => LecteurTableaux.Lire("note.docx", [1, 2, 3])).Message);
 
     [Fact]

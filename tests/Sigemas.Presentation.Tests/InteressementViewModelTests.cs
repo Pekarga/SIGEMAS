@@ -22,7 +22,7 @@ public class InteressementViewModelTests : BaseEcran
 
     [Fact]
     public void Types_SansPaquet_AvecRecettes()
-        => Assert.Equal([TypeImport.Budget, TypeImport.Solde, TypeImport.Recettes], Vm().Types.Select(t => t.Key));
+        => Assert.Equal([TypeImport.Budget, TypeImport.Solde, TypeImport.Recettes, TypeImport.ProjetEpn], Vm().Types.Select(t => t.Key));
 
     [Fact]
     public void SansRecettes_InviteAImporter()

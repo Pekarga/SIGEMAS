@@ -5,5 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
+    <!-- Numéro de version de SIGEMAS : à relever à chaque livraison, avec une section dans HISTORIQUE-DES-VERSIONS.md. -->
+    <Version>1.1.0</Version>
+    <Company>Direction du Contrôle Budgétaire</Company>
   </PropertyGroup>
 </Project>

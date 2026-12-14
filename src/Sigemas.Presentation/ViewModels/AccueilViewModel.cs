@@ -27,6 +27,14 @@ public sealed partial class AccueilViewModel : ViewModelBase
     /// <summary>Chef d'équipe : comptes, liste des EPN, clôture ; le chargé d'étude calcule ses EPN.</summary>
     public bool EstChefEquipe { get; }
     public string LibelleProfil => EstChefEquipe ? "Chef d'équipe" : "Chargé d'étude";
+
+    /// <summary>Chargé d'étude : choisit dans le référentiel du poste les EPN qu'il prend en charge.</summary>
+    public bool PeutPrendreEnCharge => !EstChefEquipe;
+
+    /// <summary>Chargé d'étude : affiche tout le référentiel du poste au lieu de ses seuls EPN.</summary>
+    [ObservableProperty] private bool _afficherToutLeReferentiel;
+
+    partial void OnAfficherToutLeReferentielChanged(bool value) => ChargerEpns(EpnChoisi?.Id);
     public string Utilisateur => _fabrique.Session?.Identifiant ?? "";
     public ObservableCollection<Exercice> Exercices { get; } = [];
     public ObservableCollection<Epn> Epns { get; } = [];
@@ -82,7 +90,8 @@ public sealed partial class AccueilViewModel : ViewModelBase
         Epns.Clear();
         if (ExerciceChoisi is null) return;
         using var db = _fabrique.Ouvrir();
-        foreach (var e in new ServiceReferentiels(db).EpnAccessibles(ExerciceChoisi.Id)) Epns.Add(e);
+        var referentiels = new ServiceReferentiels(db);
+        foreach (var e in AfficherToutLeReferentiel ? referentiels.EpnDuPoste(ExerciceChoisi.Id) : referentiels.EpnAccessibles(ExerciceChoisi.Id)) Epns.Add(e);
         EpnChoisi = Epns.FirstOrDefault(e => e.Id == choisir) ?? Epns.FirstOrDefault();
     }
 
@@ -92,6 +101,17 @@ public sealed partial class AccueilViewModel : ViewModelBase
         NouveauCode = NouveauSigle = NouveauNom = NouveauChargeEtude = NouveauCodeSigobe = "";
         NouveauType = TypeEpn.EPA;
     }
+
+    /// <summary>Chargé d'étude : l'EPN choisi dans le référentiel entre dans son périmètre.</summary>
+    [RelayCommand]
+    private void PrendreEnCharge() => Executer(() =>
+    {
+        if (EpnChoisi is not { } e) throw new ErreurMetier("Choisissez l'EPN à prendre en charge.");
+        using (var db = _fabrique.Ouvrir()) new ServiceReferentiels(db).PrendreEnCharge(e.Id);
+        AfficherToutLeReferentiel = false;
+        ChargerEpns(e.Id);
+        Information = $"{e.Code} fait maintenant partie de vos EPN.";
+    });
 
     [RelayCommand]
     private void OuvrirExercice() => Executer(() =>
@@ -202,6 +222,7 @@ public sealed partial class AccueilViewModel : ViewModelBase
         using (var db = _fabrique.Ouvrir()) r = new ServiceImports(db).ImporterListeEpn(ExerciceChoisi.Id, Path.GetFileName(chemin), contenu);
         ChargerEpns(EpnChoisi?.Id);
         Information = $"Liste des EPN reprise : {r.Ajoutes} ajouté(s), {r.Corriges} corrigé(s), {r.Existants} déjà présent(s). D'autres EPN peuvent être ajoutés à la main.";
+        if (PeutPrendreEnCharge) Information += " Cochez « Tout le référentiel », choisissez vos EPN et cliquez sur « Prendre en charge ».";
     });
 
     /// <summary>ADR-002 : remplace les données d'un EPN par celles d'un paquet reçu d'un autre poste, après confirmation.</summary>

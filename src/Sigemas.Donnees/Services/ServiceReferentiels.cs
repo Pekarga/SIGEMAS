@@ -19,7 +19,30 @@ public sealed class ServiceReferentiels(SigemasContext db)
             .Where(e => session.PeutSaisir(e.Code)).ToList();
     }
 
+    /// <summary>Tous les EPN de l'exercice sur ce poste (référentiel), en lecture : le chargé d'étude y choisit ceux qu'il prend en charge.</summary>
+    public IReadOnlyList<Epn> EpnDuPoste(int exerciceId)
+    {
+        Droits.Exiger(db);
+        return db.Epns.AsNoTracking().Where(e => e.ExerciceId == exerciceId).OrderBy(e => e.Code).ToList();
+    }
+
+    /// <summary>Le chargé d'étude prend en charge un EPN du référentiel de son poste : il entre dans son périmètre.</summary>
+    public void PrendreEnCharge(int epnId)
+    {
+        var session = Droits.Exiger(db);
+        var code = db.Epns.Where(e => e.Id == epnId).Select(e => e.Code).SingleOrDefault() ?? throw new ErreurMetier("EPN introuvable.");
+        if (!db.Affectations.Any(a => a.UtilisateurId == session.UtilisateurId && a.CodeEpn == code))
+        {
+            db.Affectations.Add(new Affectation { UtilisateurId = session.UtilisateurId, CodeEpn = code });
+            db.SaveChanges();
+        }
+        session.AjouterEpn(code);
+    }
+
     public Epn AjouterEpn(int exerciceId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude = null, string? codeSigobe = null)
+        => AjouterEpn(exerciceId, codeSection, libelleSection, code, sigle, nom, type, chargeEtude, codeSigobe, prendreEnCharge: true);
+
+    internal Epn AjouterEpn(int exerciceId, string codeSection, string libelleSection, string code, string sigle, string nom, TypeEpn type, string? chargeEtude, string? codeSigobe, bool prendreEnCharge)
     {
         // Le chargé d'étude ajoute sur son poste les EPN qu'il a en charge : ils lui sont affectés d'office.
         var session = Droits.Exiger(db);
@@ -37,10 +60,10 @@ public sealed class ServiceReferentiels(SigemasContext db)
             CodeSigobe = string.IsNullOrWhiteSpace(codeSigobe) ? null : codeSigobe.Trim(),
         };
         db.Epns.Add(epn);
-        if (!session.GereLePoste && !db.Affectations.Any(a => a.UtilisateurId == session.UtilisateurId && a.CodeEpn == code))
+        if (prendreEnCharge && !session.GereLePoste && !db.Affectations.Any(a => a.UtilisateurId == session.UtilisateurId && a.CodeEpn == code))
             db.Affectations.Add(new Affectation { UtilisateurId = session.UtilisateurId, CodeEpn = code });
         db.SaveChanges();
-        session.AjouterEpn(code);
+        if (prendreEnCharge) session.AjouterEpn(code);
         return epn;
     }
 

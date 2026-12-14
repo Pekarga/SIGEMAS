@@ -55,7 +55,8 @@ public static partial class LecteurTableaux
             {
                 ".xlsx" or ".xlsm" => LireExcel(contenu, onglet, preferes ?? []),
                 ".pdf" => LirePdf(contenu),
-                _ => throw new ErreurMetier("Format de fichier non pris en charge : utilisez un classeur Excel (.xlsx) ou un PDF."),
+                ".docx" => LireWord(contenu),
+                _ => throw new ErreurMetier("Format de fichier non pris en charge : utilisez un classeur Excel (.xlsx), un PDF ou un document Word (.docx)."),
             };
         }
         catch (ErreurMetier) { throw; }
@@ -168,6 +169,61 @@ public static partial class LecteurTableaux
         if (v.IsNumber) return (decimal)v.GetNumber();
         if (v.IsText && LireNombre(v.GetText(), out var m)) return m;
         return null;
+    }
+
+    /// <summary>
+    /// Document Word : lignes des tableaux qui portent un code de compte. Les colonnes sont numérotées dans l'ordre des cellules
+    /// (1, 2, 3…) et prennent l'intitulé de la ligne d'en-tête du tableau ; la population vient des titres (paragraphes ou lignes sans code).
+    /// </summary>
+    private static TableauLu LireWord(byte[] contenu)
+    {
+        using var doc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(contenu), false);
+        var corps = doc.MainDocumentPart?.Document?.Body ?? throw new ErreurMetier("Document Word vide.");
+        static string TexteDe(DocumentFormat.OpenXml.OpenXmlElement e) => string.Concat(e.Descendants<DocumentFormat.OpenXml.Wordprocessing.Text>().Select(t => t.Text)).Trim();
+        var lignes = new List<LigneLue>();
+        var colonnes = new Dictionary<int, string>();
+        var population = Population.Permanent;
+        var numero = 0;
+        foreach (var element in corps.Elements())
+        {
+            if (element is DocumentFormat.OpenXml.Wordprocessing.Paragraph p)
+            {
+                if (PopulationDuTitre(TexteDe(p)) is Population titre) population = titre;
+                continue;
+            }
+            if (element is not DocumentFormat.OpenXml.Wordprocessing.Table table) continue;
+            Dictionary<int, string>? entete = null;
+            foreach (var rangee in table.Elements<DocumentFormat.OpenXml.Wordprocessing.TableRow>())
+            {
+                numero++;
+                var cellules = rangee.Elements<DocumentFormat.OpenXml.Wordprocessing.TableCell>().Select(TexteDe).ToList();
+                var index = cellules.FindIndex(c => Code(c) is not null);
+                if (index < 0 || index > 2)
+                {
+                    if (PopulationDuTitre(string.Join(" ", cellules)) is Population titre) population = titre;
+                    else if (entete is null && cellules.Any(c => c.Length > 0) && cellules.All(c => !LireNombre(c, out _)))
+                        entete = cellules.Select((c, i) => (c, i)).ToDictionary(x => x.i + 1, x => x.c);
+                    continue;
+                }
+                var (code, forcee) = Code(cellules[index])!.Value;
+                var montants = new Dictionary<int, decimal>();
+                var illisibles = new List<string>();
+                var libelle = "";
+                for (var i = index + 1; i < cellules.Count; i++)
+                {
+                    var texte = cellules[i];
+                    if (texte.Length == 0) continue;
+                    if (LireNombre(texte, out var m)) montants[i + 1] = m;
+                    else if (ResembleAUnMontant().IsMatch(texte)) illisibles.Add(texte);
+                    else if (libelle.Length == 0 && montants.Count == 0) libelle = texte;
+                }
+                foreach (var c in montants.Keys.Where(c => !colonnes.ContainsKey(c)))
+                    colonnes[c] = entete?.GetValueOrDefault(c) is { Length: > 0 } t ? t : $"Colonne {c}";
+                lignes.Add(new LigneLue(numero, code, forcee ?? population, libelle, montants, illisibles));
+            }
+        }
+        if (lignes.Count == 0) throw new ErreurMetier("Aucun code de compte trouvé dans les tableaux de ce document Word.");
+        return new TableauLu(["Document"], null, false, colonnes.OrderBy(c => c.Key).ToDictionary(c => c.Key, c => c.Value), lignes);
     }
 
     private sealed record CellulePdf(string Texte, double Gauche, double Droite);

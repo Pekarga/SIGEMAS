@@ -15,7 +15,7 @@ public static class FicheExcel
 
     // Colonnes : A code, B libellé, C (a) voté, D (b) actuel, E (c) exécution, F (d) sorties, G (e) entrées,
     // H (f) projection, I (g) ajustements, J (h) projet, K (i) demande, L (j) observations.
-    private const int PremiereColonneMontant = 3, DerniereColonneMontant = 11, ColonneObservations = 12;
+    private const int PremiereColonneMontant = 3, DerniereColonneMontant = 12, ColonneObservations = 13;
 
     public static void Ecrire(EtatFiche etat, Stream sortie)
     {
@@ -61,18 +61,18 @@ public static class FicheExcel
         f.Cell(ligne, 3).Value = "EXERCICE EN COURS";
         f.Range(ligne, 3, ligne, 5).Merge();
         f.Cell(ligne, 6).Value = $"PROJECTION PROJET DE BUDGET {n1}";
-        f.Range(ligne, 6, ligne, 12).Merge();
-        StyleEntete(f.Range(ligne, 3, ligne, 12));
+        f.Range(ligne, 6, ligne, 13).Merge();
+        StyleEntete(f.Range(ligne, 3, ligne, 13));
         ligne++;
         string[] titres = ["Compte", "Libellé", $"Budget voté {n}", $"Budget actuel {n}", etat.EnTete.LibelleExecution, "Sorties", "Entrées",
-            "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Observations"];
-        string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j )"];
+            "Résultat projection", "Ajustements", $"Projet de budget {n1}", $"Demande {n1} de l'EPN", "Écart projet − demande", "Observations"];
+        string[] lettres = ["", "", "( a )", "( b )", "( c )", "( d )", "( e )", "( f ) = b - d + e", "( g )", "( h ) = f + g", "( i )", "( j ) = h - i", "( k )"];
         for (var c = 0; c < titres.Length; c++)
         {
             f.Cell(ligne, c + 1).Value = titres[c];
             f.Cell(ligne + 1, c + 1).Value = lettres[c];
         }
-        StyleEntete(f.Range(ligne, 1, ligne + 1, 12));
+        StyleEntete(f.Range(ligne, 1, ligne + 1, 13));
         f.Row(ligne).Style.Alignment.WrapText = true;
         ligne += 2;
 
@@ -97,7 +97,7 @@ public static class FicheExcel
                     groupeCourant = ligne;
                     groupes.Add(ligne);
                     f.Cell(ligne, 1).Value = l.Libelle;
-                    Style(f.Range(ligne, 1, ligne, 12), Gris, gras: true);
+                    Style(f.Range(ligne, 1, ligne, 13), Gris, gras: true);
                     break;
                 case GenreLigne.Compte:
                     f.Cell(ligne, 1).Value = l.Code;
@@ -108,6 +108,7 @@ public static class FicheExcel
                     f.Cell(ligne, 9).Value = l.Ajustement;
                     f.Cell(ligne, 10).FormulaA1 = $"H{ligne}+I{ligne}";
                     f.Cell(ligne, 11).Value = l.Demande;
+                    f.Cell(ligne, 12).FormulaA1 = $"J{ligne}-K{ligne}";
                     if (l.Observation is not null) f.Cell(ligne, ColonneObservations).Value = l.Observation;
                     comptes.Add(ligne);
                     lignesComptes.TryAdd(l.Code, []);
@@ -116,7 +117,7 @@ public static class FicheExcel
                 case GenreLigne.SousTotal:
                     f.Cell(ligne, 1).Value = l.Libelle;
                     Formules(f, ligne, comptes, plage: true);
-                    Style(f.Range(ligne, 1, ligne, 12), GrisClair, gras: true);
+                    Style(f.Range(ligne, 1, ligne, 13), GrisClair, gras: true);
                     sousTotaux.Add(ligne);
                     comptes.Clear();
                     break;
@@ -125,14 +126,14 @@ public static class FicheExcel
                     groupeCourant = null;
                     f.Cell(ligne, 1).Value = l.Libelle;
                     Formules(f, ligne, groupes, plage: false);
-                    Style(f.Range(ligne, 1, ligne, 12), Gris, gras: true);
+                    Style(f.Range(ligne, 1, ligne, 13), Gris, gras: true);
                     break;
             }
             if (l.Genre != GenreLigne.Compte) f.Range(ligne, 1, ligne, 2).Merge();
             f.Range(ligne, PremiereColonneMontant, ligne, DerniereColonneMontant).Style.NumberFormat.Format = FormatMontant;
             ligne++;
         }
-        var tableau = f.Range(ligne - etat.Lignes.Count - 2, 1, ligne - 1, 12);
+        var tableau = f.Range(ligne - etat.Lignes.Count - 2, 1, ligne - 1, 13);
         tableau.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         tableau.Style.Border.OutsideBorder = XLBorderStyleValues.Medium;
         return ligne;
@@ -240,7 +241,7 @@ public static class FicheExcel
     {
         Titre(f, ligne, titre);
         f.Cell(ligne + 1, 1).Value = texte ?? "";
-        var zone = f.Range(ligne + 1, 1, ligne + 1, 12).Merge();
+        var zone = f.Range(ligne + 1, 1, ligne + 1, 13).Merge();
         zone.Style.Alignment.WrapText = true;
         zone.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         zone.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
@@ -277,7 +278,7 @@ public static class FicheExcel
         p.PaperSize = XLPaperSize.A4Paper;
         p.FitToPages(1, 0);
         p.SetRowsToRepeatAtTop(debutTableau, debutTableau + 2);
-        p.PrintAreas.Add(1, 1, fin, 12);
+        p.PrintAreas.Add(1, 1, fin, 13);
         p.Margins.Left = p.Margins.Right = 0.4;
         p.Footer.Left.AddText(etat.Identification.Texte);
         p.Footer.Right.AddText("Page ");

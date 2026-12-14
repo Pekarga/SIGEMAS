@@ -1,6 +1,7 @@
 namespace Sigemas.Donnees.Entites;
 
-public enum TypeImport { Budget, Solde, Paquet, Recettes }
+/// <summary>ProjetEpn : projet de masse salariale N+1 proposé par l'EPN (ABDEL, 14/12).</summary>
+public enum TypeImport { Budget, Solde, Paquet, Recettes, ProjetEpn }
 
 /// <summary>Fichier importé pour un EPN (CI-07 : empreinte SHA-256), conservé avec son contenu pour le contrôle.</summary>
 public class FichierImporte : IAppartientAExercice
